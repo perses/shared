@@ -94,7 +94,7 @@ export function ExemplarMetadataTooltip({
   // not controlled by Perses, so an unsafe one (e.g. javascript:) is never rendered as a link.
   // An empty URL (e.g. built from a missing label) would open the current page, so it is not rendered either.
   const safeLinks = (exemplar.links ?? []).filter(
-    (link) => link.url.trim() !== '' && sanitizeUrl(link.url) !== undefined,
+    (link) => typeof link?.url === 'string' && link.url.trim() !== '' && sanitizeUrl(link.url) !== undefined,
   );
   if (safeLinks.length > 0) {
     sections.push({ key: 'links', content: <LinkList links={safeLinks} /> });
@@ -201,7 +201,7 @@ function LinkList({ links }: { links: ExemplarLink[] }): ReactElement {
               fontWeight={700}
               sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, wordBreak: 'break-all' }}
             >
-              {link.name ?? link.url}
+              {link.name?.trim() || link.url}
               <LaunchIcon aria-hidden sx={{ fontSize: 14, flexShrink: 0 }} />
             </Link>
           </Box>
