@@ -18,6 +18,7 @@ export type {
   ComponentsProviderProps,
   ComponentsContextValue,
 } from './contexts/ComponentsProvider';
+export { defaultComponents, defaultIcons } from './primitives/defaults';
 
 export type { PersesCSSProperties, SlotStyleProps } from './types';
 

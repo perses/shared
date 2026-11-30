@@ -12,6 +12,7 @@
 // limitations under the License.
 
 import { ChartsProvider, SnackbarProvider, testChartsTheme } from '@perses-dev/components';
+import { ComponentsProvider, defaultComponents, defaultIcons } from '@perses-dev/components/next';
 import { mockPluginRegistry, PluginRegistry } from '@perses-dev/plugin-system';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -86,7 +87,9 @@ export function renderWithContext(
                   }}
                 >
                   <PanelFocusProvider>
-                    <DatasourceStoreProvider {...defaultDatasourceProps}>{ui}</DatasourceStoreProvider>
+                    <ComponentsProvider components={defaultComponents} icons={defaultIcons}>
+                      <DatasourceStoreProvider {...defaultDatasourceProps}>{ui}</DatasourceStoreProvider>
+                    </ComponentsProvider>
                   </PanelFocusProvider>
                 </HotkeysProvider>
               </PluginRegistry>

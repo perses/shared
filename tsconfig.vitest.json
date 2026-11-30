@@ -3,6 +3,7 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "paths": {
+      "@perses-dev/components/next": ["./components/src/next"],
       "@perses-dev/*": ["./*/src"]
     }
   }

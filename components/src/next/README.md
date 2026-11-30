@@ -11,7 +11,7 @@ This directory contains the next-generation reusable components. This guide docu
 
 ### Adding and registering a component
 
-Consumers swap primitives through `ComponentsProvider`, so a component is only usable once it is registered. For a new `ComponentName`:
+Consumers swap primitives through `ComponentsProvider`, so a component is only usable once it is registered. Hosts mount the provider once with the published registries, `defaultComponents` and `defaultIcons` from `@perses-dev/components/next`, and library packages such as `dashboards` read them through `useComponents()`. For a new `ComponentName`:
 
 - Create `primitives/ComponentName/` with the implementation, stylesheet, tests, stories, and an `index.ts` barrel.
 - Export the barrel from [`primitives/index.ts`](./primitives/index.ts) and add the component and its prop types to [`exports.test.tsx`](./primitives/exports.test.tsx).
