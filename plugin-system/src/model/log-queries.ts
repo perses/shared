@@ -19,7 +19,6 @@ import type { Plugin } from './plugin-base';
 export interface LogQueryResult {
   logs: LogData;
   timeRange: AbsoluteTimeRange;
-  /** Metadata for the query result, including notices displayed in the panel header. */
   metadata?: LogMetadata;
 }
 
