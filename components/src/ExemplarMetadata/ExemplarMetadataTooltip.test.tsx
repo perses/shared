@@ -113,6 +113,26 @@ describe('ExemplarMetadataTooltip', () => {
     expect(unnamed).toHaveAttribute('href', '/explore?explorer=Tempo-TempoExplorer');
   });
 
+  it('uses the URL as the link text when the name is empty or blank', () => {
+    renderComponent({
+      exemplar: {
+        ...exemplar,
+        links: [
+          { name: '', url: 'http://localhost:16686/trace/empty' },
+          { name: '   ', url: 'http://localhost:16686/trace/blank' },
+        ],
+      },
+    });
+    expect(screen.getByRole('link', { name: 'http://localhost:16686/trace/empty' })).toHaveAttribute(
+      'href',
+      'http://localhost:16686/trace/empty',
+    );
+    expect(screen.getByRole('link', { name: 'http://localhost:16686/trace/blank' })).toHaveAttribute(
+      'href',
+      'http://localhost:16686/trace/blank',
+    );
+  });
+
   it('does not render links with an unsafe URL', () => {
     renderComponent({
       exemplar: {
