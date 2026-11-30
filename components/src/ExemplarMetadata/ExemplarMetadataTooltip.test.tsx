@@ -133,6 +133,19 @@ describe('ExemplarMetadataTooltip', () => {
     );
   });
 
+  it('renders an exact duplicate link only once', () => {
+    const link = { name: 'View trace', url: 'http://localhost:16686/trace/abc-123' };
+    renderComponent({
+      exemplar: {
+        ...exemplar,
+        links: [link, { ...link }, { name: 'Other trace view', url: link.url }],
+      },
+    });
+
+    expect(screen.getAllByRole('link', { name: 'View trace' })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Other trace view' })).toHaveAttribute('href', link.url);
+  });
+
   it('does not render links with an unsafe URL', () => {
     renderComponent({
       exemplar: {

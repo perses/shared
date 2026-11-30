@@ -93,9 +93,19 @@ export function ExemplarMetadataTooltip({
   // view by long label sets. The URLs are built from exemplar labels, i.e. from data that is
   // not controlled by Perses, so an unsafe one (e.g. javascript:) is never rendered as a link.
   // An empty URL (e.g. built from a missing label) would open the current page, so it is not rendered either.
-  const safeLinks = (exemplar.links ?? []).filter(
-    (link) => typeof link?.url === 'string' && link.url.trim() !== '' && sanitizeUrl(link.url) !== undefined,
-  );
+  // Links come from plugins and can repeat; an exact duplicate (same name and URL) is shown once.
+  const seenLinks = new Set<string>();
+  const safeLinks = (exemplar.links ?? []).filter((link) => {
+    if (typeof link?.url !== 'string' || link.url.trim() === '' || sanitizeUrl(link.url) === undefined) {
+      return false;
+    }
+    const key = linkKey(link);
+    if (seenLinks.has(key)) {
+      return false;
+    }
+    seenLinks.add(key);
+    return true;
+  });
   if (safeLinks.length > 0) {
     sections.push({ key: 'links', content: <LinkList links={safeLinks} /> });
   }
@@ -183,6 +193,10 @@ export function ExemplarMetadataTooltip({
   );
 }
 
+function linkKey(link: ExemplarLink): string {
+  return `${link.name ?? ''}|${link.url}`;
+}
+
 function LinkList({ links }: { links: ExemplarLink[] }): ReactElement {
   return (
     <Box>
@@ -191,7 +205,7 @@ function LinkList({ links }: { links: ExemplarLink[] }): ReactElement {
       </Typography>
       <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {links.map((link) => (
-          <Box component="li" key={`${link.name ?? ''}|${link.url}`}>
+          <Box component="li" key={linkKey(link)}>
             <Link
               href={link.url}
               target="_blank"
