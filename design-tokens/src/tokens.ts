@@ -138,7 +138,17 @@ export const tokens = {
   },
 
   zIndex: {
+    drawer: 'var(--perses-z-index-drawer)',
     overlay: 'var(--perses-z-index-overlay)',
+  },
+
+  motion: {
+    duration: {
+      fast: 'var(--perses-motion-duration-fast)',
+    },
+    easing: {
+      default: 'var(--perses-motion-easing-default)',
+    },
   },
 
   radius: {
