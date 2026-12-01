@@ -15,18 +15,21 @@ import type { Theme } from '@mui/material';
 import { Chip, IconButton, Menu, MenuItem } from '@mui/material';
 import { InfoTooltip } from '@perses-dev/components';
 import type { VariableStateMap } from '@perses-dev/plugin-system';
-import { useReplaceVariablesInString } from '@perses-dev/plugin-system';
+import {
+  DashboardResourceStoreContext,
+  useListDashboards,
+  useReplaceVariablesInString,
+} from '@perses-dev/plugin-system';
 import type { TimeRangeValue } from '@perses-dev/spec';
-import { useQuery } from '@tanstack/react-query';
 import LaunchIcon from 'mdi-material-ui/Launch';
 import type { MouseEvent, ReactElement } from 'react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 
-import { useDashboard, useDashboardCatalog } from '../../context';
+import { useDashboard } from '../../context';
 import type { DashboardLink } from './dashboard-link';
 import { WithTimeRange, WithVariables } from './link-state';
 import type { TagLinkTarget } from './tag-links';
-import { tagLinkTargets } from './tag-links';
+import { appendLinkState, tagLinkTargets } from './tag-links';
 
 type TagLinkAppearance = 'chip' | 'button' | 'item';
 
@@ -139,38 +142,31 @@ function TagLinkMenuFrame({
   timeRange?: TimeRangeValue;
   variables?: VariableStateMap;
 }): ReactElement {
-  const catalog = useDashboardCatalog();
+  const store = useContext(DashboardResourceStoreContext);
   const tags = link.tags ?? [];
-  const query = useQuery({
-    queryKey: catalog ? catalog.queryKey(project, tags) : ['tag-links', 'unavailable'],
-    queryFn: () => {
-      if (!catalog) {
-        return Promise.reject(new Error('missing dashboard catalog'));
-      }
-      return catalog.search(project, tags);
-    },
-    enabled: catalog !== undefined && project !== '' && tags.length > 0,
-  });
-  const targets = query.data === undefined ? [] : tagLinkTargets(query.data, currentName);
+  const query = useListDashboards(
+    { project, tags },
+    { enabled: store !== undefined && project !== '' && tags.length > 0 },
+  );
+  const targets = query.data === undefined ? [] : tagLinkTargets(query.data, { project, name: currentName });
+  const linkState = {
+    keepTime: link.keepTime === true && timeRange !== undefined,
+    includeVariables: link.includeVariables === true && variables !== undefined,
+    timeRange,
+    variables,
+  };
   const items = tagLinkMenuItems({
     project,
-    pending: query.isPending,
-    failed: catalog === undefined || query.isError,
+    pending: store !== undefined && query.isFetching,
+    failed: store === undefined || query.isError,
     targets,
     targetBlank: link.targetBlank === true,
     href: (target) => {
-      if (!catalog) {
-        return '';
+      const base = store?.buildDashboardUrl({ project: target.project, name: target.name });
+      if (!base) {
+        return undefined;
       }
-      return catalog.href({
-        project,
-        name: target.name,
-        keepTime: link.keepTime === true && timeRange !== undefined,
-        includeVariables: link.includeVariables === true && variables !== undefined,
-        timeRange,
-        variables,
-        variableNames: target.variableNames,
-      });
+      return appendLinkState(base, linkState);
     },
   });
 
@@ -187,8 +183,12 @@ function tagLinkMenuItems(input: {
   failed: boolean;
   targets: TagLinkTarget[];
   targetBlank: boolean;
-  href: (target: TagLinkTarget) => string;
+  href: (target: TagLinkTarget) => string | undefined;
 }): ReactElement[] {
+  const entries = input.targets.flatMap((target) => {
+    const href = input.href(target);
+    return href ? [{ target, href }] : [];
+  });
   if (input.project === '' || (!input.pending && !input.failed && input.targets.length === 0)) {
     return [
       <MenuItem key="empty" disabled>
@@ -203,18 +203,18 @@ function tagLinkMenuItems(input: {
       </MenuItem>,
     ];
   }
-  if (input.failed) {
+  if (input.failed || entries.length === 0) {
     return [
       <MenuItem key="error" disabled>
         Could not load dashboards
       </MenuItem>,
     ];
   }
-  return input.targets.map((target) => (
+  return entries.map(({ target, href }) => (
     <MenuItem
-      key={target.name}
+      key={`${target.project}/${target.name}`}
       component="a"
-      href={input.href(target)}
+      href={href}
       target={input.targetBlank ? '_blank' : undefined}
       rel={input.targetBlank ? 'noopener noreferrer' : undefined}
     >

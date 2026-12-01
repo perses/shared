@@ -11,34 +11,32 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { DashboardSummary } from '@perses-dev/client';
 import { encodeTimeRangeValue } from '@perses-dev/plugin-system';
 import type { TimeRangeValue, VariableValue } from '@perses-dev/spec';
 import { isRelativeTimeRange } from '@perses-dev/spec';
 
 import { encodeVariableValue } from '../../context/VariableProvider/query-params';
 
-export interface TagLinkHit {
-  name: string;
-  label: string;
-  variableNames?: string[];
-}
-
 export interface TagLinkTarget {
+  project: string;
   name: string;
   label: string;
-  variableNames: string[];
 }
 
-export function tagLinkTargets(hits: TagLinkHit[], currentName: string): TagLinkTarget[] {
+export function tagLinkTargets(
+  summaries: DashboardSummary[],
+  current: { project: string; name: string },
+): TagLinkTarget[] {
   const targets: TagLinkTarget[] = [];
-  for (const hit of hits) {
-    if (hit.name === currentName) {
+  for (const summary of summaries) {
+    if (summary.metadata.project === current.project && summary.metadata.name === current.name) {
       continue;
     }
     targets.push({
-      name: hit.name,
-      label: hit.label.trim() || hit.name,
-      variableNames: hit.variableNames ?? [],
+      project: summary.metadata.project,
+      name: summary.metadata.name,
+      label: summary.displayName?.trim() || summary.metadata.name,
     });
   }
   return targets.toSorted(
@@ -54,7 +52,6 @@ export function appendLinkState(
     includeVariables: boolean;
     timeRange?: TimeRangeValue;
     variables?: Record<string, { value: VariableValue }>;
-    variableNames?: string[];
   },
 ): string {
   if ((!input.keepTime && !input.includeVariables) || url === '') {
@@ -80,7 +77,6 @@ function linkStateParams(input: {
   includeVariables: boolean;
   timeRange?: TimeRangeValue;
   variables?: Record<string, { value: VariableValue }>;
-  variableNames?: string[];
 }): { replace: Set<string>; additions: string[] } {
   const replace = new Set<string>();
   const additions: string[] = [];
@@ -88,11 +84,7 @@ function linkStateParams(input: {
     appendTimeRange(replace, additions, input.timeRange);
   }
   if (input.includeVariables && input.variables) {
-    const allowed = input.variableNames === undefined ? undefined : new Set(input.variableNames);
     for (const name of Object.keys(input.variables).toSorted()) {
-      if (allowed && !allowed.has(name)) {
-        continue;
-      }
       const encoded = encodeVariableValue(input.variables[name]?.value ?? null);
       if (!encoded) {
         continue;

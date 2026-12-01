@@ -82,7 +82,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
     if (canRenderAsChips) {
       return (
         <Stack direction="row" spacing={1}>
-          {visibleLinks.map((link: DashboardLink) =>)
+          {visibleLinks.map((link: DashboardLink) =>
             isTagLink(link) ? (
               <TagLinkMenu key={linkKey(link)} link={link} appearance="chip" />
             ) : (
@@ -121,7 +121,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
           'aria-labelledby': buttonId,
         }}
       >
-        {visibleLinks.map((link: DashboardLink) =>)
+        {visibleLinks.map((link: DashboardLink) =>
           isTagLink(link) ? (
             <TagLinkMenu key={linkKey(link)} link={link} appearance="item" />
           ) : (

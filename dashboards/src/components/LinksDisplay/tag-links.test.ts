@@ -11,29 +11,38 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { DashboardSummary } from '@perses-dev/client';
 import { describe, expect, it } from 'vitest';
 
 import { isDashboardLinkValid, isTagLink, normalizeDashboardLink } from './dashboard-link';
 import { appendLinkState, tagLinkTargets } from './tag-links';
-import type { TagLinkHit } from './tag-links';
 
-const hits: TagLinkHit[] = [
-  { name: 'current', label: 'Current', variableNames: ['env'] },
-  { name: 'service-detail', label: 'Service detail', variableNames: ['env', 'region'] },
-  { name: 'billing', label: 'Billing' },
+const summaries: DashboardSummary[] = [
+  { metadata: { name: 'current', project: 'demo' }, displayName: 'Current' },
+  { metadata: { name: 'service-detail', project: 'demo' }, displayName: 'Service detail' },
+  { metadata: { name: 'billing', project: 'demo' } },
 ];
 
 describe('tagLinkTargets', () => {
   it('drops the current dashboard and sorts by label', () => {
-    expect(tagLinkTargets(hits, 'current').map((target) => target.name)).toEqual(['billing', 'service-detail']);
+    expect(tagLinkTargets(summaries, { project: 'demo', name: 'current' }).map((target) => target.name)).toEqual([
+      'billing',
+      'service-detail',
+    ]);
   });
 
-  it('keeps the variable names returned by the search', () => {
-    expect(tagLinkTargets(hits, 'current').find((target) => target.name === 'service-detail')).toEqual({
-      name: 'service-detail',
-      label: 'Service detail',
-      variableNames: ['env', 'region'],
-    });
+  it('uses the display name, then the resource name', () => {
+    expect(tagLinkTargets(summaries, { project: 'demo', name: 'current' })).toEqual([
+      { project: 'demo', name: 'billing', label: 'billing' },
+      { project: 'demo', name: 'service-detail', label: 'Service detail' },
+    ]);
+  });
+
+  it('keeps a dashboard that has the same name in another project', () => {
+    const elsewhere: DashboardSummary = { metadata: { name: 'current', project: 'other' }, displayName: 'Current' };
+    expect(tagLinkTargets([elsewhere], { project: 'demo', name: 'current' })).toEqual([
+      { project: 'other', name: 'current', label: 'Current' },
+    ]);
   });
 });
 
@@ -75,8 +84,8 @@ describe('appendLinkState', () => {
   });
 });
 
-describe('appendLinkState variable filter', () => {
-  it('forwards only the variables named by the caller', () => {
+describe('appendLinkState variables', () => {
+  it('appends every current variable, including one the destination does not declare', () => {
     expect(
       appendLinkState('/perses/projects/demo/dashboards/service-detail', {
         keepTime: true,
@@ -87,9 +96,8 @@ describe('appendLinkState variable filter', () => {
           missing: { value: 'nope' },
           empty: { value: '' },
         },
-        variableNames: ['env', 'region'],
       }),
-    ).toBe('/perses/projects/demo/dashboards/service-detail?start=1h&var-env=production');
+    ).toBe('/perses/projects/demo/dashboards/service-detail?start=1h&var-env=production&var-missing=nope');
   });
 
   it('encodes an absolute time range in unix milliseconds', () => {

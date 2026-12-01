@@ -12,18 +12,16 @@
 // limitations under the License.
 
 import { ThemeProvider, createTheme } from '@mui/material/styles';
-import { DataQueriesProvider, TimeRangeProviderBasic } from '@perses-dev/plugin-system';
+import type { DashboardApi, DashboardSummary, ListDashboardsFilters } from '@perses-dev/client';
+import { DashboardResourceStoreProvider, DataQueriesProvider, TimeRangeProviderBasic } from '@perses-dev/plugin-system';
 import type { Link, VariableDefinition } from '@perses-dev/spec';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 
-import type { DashboardCatalog } from '../../context';
-import { AnnotationProvider, DashboardCatalogProvider, DashboardProvider, VariableProvider } from '../../context';
+import { AnnotationProvider, DashboardProvider, VariableProvider } from '../../context';
 import { getTestDashboard, renderWithContext } from '../../test';
 import { LinksDisplay } from './LinksDisplay';
-import { appendLinkState } from './tag-links';
-import type { TagLinkHit } from './tag-links';
 
 const testTheme = createTheme({
   transitions: { create: () => 'none' },
@@ -228,9 +226,9 @@ describe('LinksDisplay', () => {
   });
 
   describe('tag links', () => {
-    const hits: TagLinkHit[] = [
-      { name: 'Node Stats', label: 'Node Stats' },
-      { name: 'service detail', label: 'Service detail' },
+    const summaries: DashboardSummary[] = [
+      { metadata: { name: 'Node Stats', project: 'perses' }, displayName: 'Node Stats' },
+      { metadata: { name: 'service detail', project: 'perses' }, displayName: 'Service detail' },
     ];
 
     function renderTagLink(
@@ -241,38 +239,39 @@ describe('LinksDisplay', () => {
         includeVariables?: boolean;
         targetBlank?: boolean;
       },
-      catalogHits: TagLinkHit[] = hits,
+      listed: DashboardSummary[] = summaries,
       variableDefinitions: VariableDefinition[] = [],
-      search?: (project: string, tags: string[]) => Promise<TagLinkHit[]>,
-    ): { search: ReturnType<typeof vi.fn> } {
-      const searchImpl = vi.fn(async (project: string, tags: string[]) =>
-        search ? search(project, tags) : catalogHits,
+      listDashboards?: (filters: ListDashboardsFilters) => Promise<DashboardSummary[]>,
+      options?: { omitStore?: boolean },
+    ): { listDashboards: ReturnType<typeof vi.fn> } {
+      const listImpl = vi.fn(async (filters: ListDashboardsFilters) =>
+        listDashboards ? listDashboards(filters) : listed,
       );
-      const catalog: DashboardCatalog = {
-        search: searchImpl,
-        queryKey: (project, tags) => ['dashboards', '__INTERNAL_SEARCH_KEY__', 'tags', project, tags],
-        href: (input) => {
-          const path = `/projects/${encodeURIComponent(input.project)}/dashboards/${encodeURIComponent(input.name)}`;
-          return appendLinkState(path, input);
-        },
+      const dashboardApi: DashboardApi = {
+        listDashboards: listImpl,
+        buildDashboardUrl: ({ project, name }) =>
+          `/projects/${encodeURIComponent(project)}/dashboards/${encodeURIComponent(name)}`,
       };
+      const menu = <LinksDisplay links={[link]} variant="dashboard" />;
       renderLinks(
         <AnnotationProvider initialAnnotationSpecs={[]}>
           <DashboardProvider initialState={{ dashboardResource: getTestDashboard() }}>
-            <DashboardCatalogProvider catalog={catalog}>
-              <LinksDisplay links={[link]} variant="dashboard" />
-            </DashboardCatalogProvider>
+            {options?.omitStore ? (
+              menu
+            ) : (
+              <DashboardResourceStoreProvider dashboardApi={dashboardApi}>{menu}</DashboardResourceStoreProvider>
+            )}
           </DashboardProvider>
         </AnnotationProvider>,
         variableDefinitions,
       );
-      return { search: searchImpl };
+      return { listDashboards: listImpl };
     }
 
     it('loads matching dashboards when the menu opens', async () => {
-      const { search } = renderTagLink({ name: 'Related', tags: ['ops'] });
+      const { listDashboards } = renderTagLink({ name: 'Related', tags: ['ops'] });
 
-      expect(search).not.toHaveBeenCalled();
+      expect(listDashboards).not.toHaveBeenCalled();
       userEvent.click(screen.getByText('Related'));
 
       expect(await screen.findByRole('menuitem', { name: 'Service detail' })).toHaveAttribute(
@@ -280,7 +279,7 @@ describe('LinksDisplay', () => {
         '/projects/perses/dashboards/service%20detail',
       );
       expect(screen.queryByRole('menuitem', { name: 'Node Stats' })).not.toBeInTheDocument();
-      expect(search).toHaveBeenCalledWith('perses', ['ops']);
+      expect(listDashboards).toHaveBeenCalledWith({ project: 'perses', tags: ['ops'] });
     });
 
     it('keeps the current time range on a tag link when keepTime is set', async () => {
@@ -302,29 +301,33 @@ describe('LinksDisplay', () => {
       expect(await screen.findByRole('menuitem', { name: 'No matching dashboards' })).toBeInTheDocument();
     });
 
-    it('says when the catalog cannot be loaded', async () => {
-      renderTagLink({ name: 'Related', tags: ['ops'] }, hits, [], vi.fn().mockRejectedValue(new Error('offline')));
+    it('says when the list cannot be loaded', async () => {
+      renderTagLink({ name: 'Related', tags: ['ops'] }, summaries, [], vi.fn().mockRejectedValue(new Error('offline')));
 
       userEvent.click(screen.getByText('Related'));
 
       expect(await screen.findByRole('menuitem', { name: 'Could not load dashboards' })).toBeInTheDocument();
     });
 
-    it('forwards only the variables declared on the destination', async () => {
-      renderTagLink(
-        { name: 'Related', tags: ['ops'], includeVariables: true },
-        [{ name: 'service detail', label: 'Service detail', variableNames: ['env'] }],
-        [
-          { kind: 'TextVariable', spec: { name: 'env', value: 'prod' } },
-          { kind: 'TextVariable', spec: { name: 'region', value: 'eu' } },
-        ],
-      );
+    it('says when the dashboard store is missing', async () => {
+      renderTagLink({ name: 'Related', tags: ['ops'] }, summaries, [], undefined, { omitStore: true });
+
+      userEvent.click(screen.getByText('Related'));
+
+      expect(await screen.findByRole('menuitem', { name: 'Could not load dashboards' })).toBeInTheDocument();
+    });
+
+    it('appends every current variable', async () => {
+      renderTagLink({ name: 'Related', tags: ['ops'], includeVariables: true }, summaries, [
+        { kind: 'TextVariable', spec: { name: 'env', value: 'prod' } },
+        { kind: 'TextVariable', spec: { name: 'region', value: 'eu' } },
+      ]);
 
       userEvent.click(screen.getByText('Related'));
 
       expect(await screen.findByRole('menuitem', { name: 'Service detail' })).toHaveAttribute(
         'href',
-        '/projects/perses/dashboards/service%20detail?var-env=prod',
+        '/projects/perses/dashboards/service%20detail?var-env=prod&var-region=eu',
       );
     });
 
