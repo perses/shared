@@ -11,8 +11,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { PopperProps } from '@mui/material';
-import { TextField, Popper, Checkbox, Autocomplete, createFilterOptions, Chip, Box } from '@mui/material';
+import { TextField } from '@mui/material';
+import type { SelectValue } from '@perses-dev/components/next/primitives';
+import { useComponents } from '@perses-dev/components/next';
 import type { SortMethodName, VariableOption, VariableState } from '@perses-dev/plugin-system';
 import { SORT_METHODS, useListVariablePluginValues } from '@perses-dev/plugin-system';
 import type {
@@ -29,7 +30,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { MAX_VARIABLE_WIDTH, MIN_VARIABLE_WIDTH } from '../../constants';
 import { useVariableDefinitionAndState, useVariableDefinitionActions } from '../../context';
-import { ListVariableListBoxProvider, ListVariableListBox } from './ListVariableListBox';
 
 type VariableProps = {
   name: VariableName;
@@ -153,10 +153,6 @@ export function useListVariableState(
   return { value, loading, options, selectedOptions, viewOptions };
 }
 
-const StyledPopper = (props: PopperProps): ReactElement => (
-  <Popper {...props} sx={{ minWidth: 'fit-content' }} placement="bottom-start" />
-);
-
 const LETTER_HSIZE = 8; // approximation
 const ARROW_OFFSET = 40; // right offset for list variables (= take into account the dropdown toggle size)
 const getWidthPx = (inputValue: string, kind: 'list' | 'text'): number => {
@@ -171,6 +167,7 @@ const getWidthPx = (inputValue: string, kind: 'list' | 'text'): number => {
 };
 
 function ListVariable({ name, source }: VariableProps): ReactElement {
+  const { Select } = useComponents().components;
   const ctx = useVariableDefinitionAndState(name, source);
   const definition = ctx.definition as ListVariableDefinition;
   const variablesOptionsQuery = useListVariablePluginValues(definition);
@@ -180,20 +177,16 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
     ctx.state,
     variablesOptionsQuery,
   );
-  const [inputWidth, setInputWidth] = useState(MIN_VARIABLE_WIDTH);
   // Used for multiple value variables, it will not clear variable input when selecting an option
   const [inputValue, setInputValue] = useState('');
+  // Single value variables grow with the typed text; before typing, with the selected label
+  const [typedText, setTypedText] = useState<string>();
 
   const title = definition?.spec.display?.name ?? name;
   const allowMultiple = definition?.spec.allowMultiple === true;
   const allowAllValue = definition?.spec.allowAllValue === true;
 
-  const filterOptions = createFilterOptions<VariableOption>({});
-
-  const filteredOptions = useMemo(
-    () => filterOptions(viewOptions, { inputValue, getOptionLabel: (o) => o.label }),
-    [inputValue, viewOptions, filterOptions],
-  );
+  const items = useMemo(() => viewOptions.map(({ value, label }) => ({ value, label })), [viewOptions]);
 
   // Update value when changed
   useEffect(() => {
@@ -214,131 +207,55 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
     }
   }, [setVariableOptions, name, options, source]);
 
-  const handleGlobalSelect = useCallback(
-    (options: VariableOption[]): void => {
-      setVariableValue(name, variableOptionToVariableValue(options), source);
+  const handleValueChange = useCallback(
+    (next: SelectValue | SelectValue[] | null): void => {
+      const isEmpty = next === null || (Array.isArray(next) && next.length === 0);
+      if (isEmpty && allowAllValue) {
+        setVariableValue(name, DEFAULT_ALL_VALUE, source);
+        return;
+      }
+      setVariableValue(name, Array.isArray(next) ? next.map(String) : next === null ? null : String(next), source);
     },
-    [name, setVariableValue, source],
+    [allowAllValue, name, setVariableValue, source],
   );
 
-  const listBoxProviderValue = useMemo(
-    () => ({
-      options: viewOptions,
-      selectedOptions: selectedOptions as VariableOption[], // Only used when allowMultiple is true => selectedOptions is always an array
-      filteredOptions: filteredOptions,
-      allowAllValue,
-      onChange: handleGlobalSelect,
-    }),
-    [allowAllValue, filteredOptions, handleGlobalSelect, selectedOptions, viewOptions],
-  );
-
-  const autocompleteComponent = useMemo(() => {
+  if (allowMultiple) {
+    const selectedValues = (selectedOptions as VariableOption[]).map((o) => o.value);
     return (
-      <Autocomplete
-        disablePortal
+      <Select
+        searchable
+        multiple
+        chips
+        limitChips={3}
+        size="sm"
+        label={title}
         loading={loading}
-        disableCloseOnSelect={allowMultiple}
-        multiple={allowMultiple}
-        fullWidth
-        limitTags={3}
-        size="small"
-        disableClearable
-        slotProps={{ listbox: { component: allowMultiple ? ListVariableListBox : undefined } }}
-        slots={{ popper: StyledPopper }}
-        sx={{
-          '& .MuiInputBase-root': {
-            minHeight: '38px',
-          },
-          '& .MuiAutocomplete-tag': {
-            margin: '1px 2px', // Default margin of 2px (Y axis) make min height of the autocomplete 40px
-          },
-        }}
-        filterOptions={filterOptions}
-        options={viewOptions}
-        value={selectedOptions}
-        onChange={(_, value) => {
-          if ((value === null || (Array.isArray(value) && value.length === 0)) && allowAllValue) {
-            setVariableValue(name, DEFAULT_ALL_VALUE, source);
-          } else {
-            setVariableValue(name, variableOptionToVariableValue(value as VariableOption), source);
-          }
-        }}
-        inputValue={allowMultiple ? inputValue : undefined}
-        onInputChange={(_, newInputValue) => {
-          if (!allowMultiple) {
-            setInputWidth(getWidthPx(newInputValue, 'list'));
-          }
-        }}
-        onBlur={() => {
-          if (allowMultiple) {
-            setInputValue('');
-          }
-        }}
-        renderInput={(params) => {
-          return allowMultiple ? (
-            <TextField {...params} label={title} onChange={(e) => setInputValue(e.target.value)} />
-          ) : (
-            <TextField {...params} label={title} style={{ width: `${inputWidth}px` }} />
-          );
-        }}
-        renderOption={(props, option, { selected }) => {
-          const { key, ...optionProps } = props;
-          return (
-            <li key={key} {...optionProps} style={{ padding: 0 }}>
-              <Checkbox style={{ marginRight: 8 }} checked={selected} />
-              {option.label}
-            </li>
-          );
-        }}
-        renderTags={(value, getTagProps, ownerState) => {
-          // When focused, if there are too much value selected, it will use all screen place. Putting limit to 200px (~6 lines of chips)
-          if (ownerState.focused) {
-            return (
-              <Box sx={{ maxHeight: 200, overflowY: 'auto' }}>
-                {value.map((option, index) => (
-                  <Chip {...getTagProps({ index })} key={index} label={option.label} size="small" />
-                ))}
-              </Box>
-            );
-          }
-
-          const limitTags: number | undefined = ownerState.limitTags;
-          const numTags: number = value.length;
-
-          return (
-            <>
-              {value.slice(0, limitTags).map((option, index) => (
-                <Chip {...getTagProps({ index })} key={index} label={option.label} size="small" />
-              ))}
-
-              {limitTags && numTags > limitTags && ` +${numTags - limitTags}`}
-            </>
-          );
+        items={items}
+        value={selectedValues}
+        onValueChange={handleValueChange}
+        inputValue={inputValue}
+        onInputValueChange={setInputValue}
+        onOpenChange={(open) => {
+          if (!open) setInputValue('');
         }}
       />
     );
-  }, [
-    allowAllValue,
-    allowMultiple,
-    filterOptions,
-    inputValue,
-    inputWidth,
-    loading,
-    name,
-    selectedOptions,
-    setVariableValue,
-    source,
-    title,
-    viewOptions,
-  ]);
-
-  if (allowMultiple) {
-    return (
-      <ListVariableListBoxProvider value={listBoxProviderValue}>{autocompleteComponent}</ListVariableListBoxProvider>
-    );
   }
 
-  return autocompleteComponent;
+  const selected = selectedOptions as VariableOption;
+  return (
+    <Select
+      searchable
+      size="sm"
+      label={title}
+      loading={loading}
+      items={items}
+      value={selected.value}
+      onValueChange={handleValueChange}
+      onInputValueChange={setTypedText}
+      width={`${getWidthPx(typedText ?? selected.label, 'list')}px`}
+    />
+  );
 }
 
 function TextVariable({ name, source }: VariableProps): ReactElement {
