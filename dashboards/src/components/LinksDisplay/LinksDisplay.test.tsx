@@ -241,10 +241,10 @@ describe('LinksDisplay', () => {
       },
       listed: DashboardSummary[] = summaries,
       variableDefinitions: VariableDefinition[] = [],
-      listDashboards?: (filters: ListDashboardsFilters) => Promise<DashboardSummary[]>,
+      listDashboards?: (filters?: ListDashboardsFilters) => Promise<DashboardSummary[]>,
       options?: { omitStore?: boolean },
     ): { listDashboards: ReturnType<typeof vi.fn> } {
-      const listImpl = vi.fn(async (filters: ListDashboardsFilters) =>
+      const listImpl = vi.fn(async (filters?: ListDashboardsFilters) =>
         listDashboards ? listDashboards(filters) : listed,
       );
       const dashboardApi: DashboardApi = {
