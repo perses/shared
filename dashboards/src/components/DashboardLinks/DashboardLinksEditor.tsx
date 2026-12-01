@@ -25,7 +25,7 @@ import {
   TableRow,
   Collapse,
 } from '@mui/material';
-import { InfoTooltip, LinkEditorForm } from '@perses-dev/components';
+import { InfoTooltip, isURLLink, LinkEditorForm } from '@perses-dev/components';
 import type { FormEditorHandle } from '@perses-dev/components';
 import type { Link, URLLink } from '@perses-dev/spec';
 import ArrowDown from 'mdi-material-ui/ArrowDown';
@@ -44,18 +44,6 @@ export interface DashboardLinksEditorProps {
   links: Link[];
   onChange: (links: Link[]) => void;
   onCancel: () => void;
-}
-
-function urlLink(link: Link, patch: Partial<URLLink> = {}): URLLink {
-  return {
-    name: patch.name ?? link.name,
-    tooltip: patch.tooltip ?? link.tooltip,
-    url: patch.url ?? link.url ?? '',
-    renderVariables: patch.renderVariables ?? link.renderVariables,
-    targetBlank: patch.targetBlank ?? link.targetBlank,
-    keepTime: link.keepTime,
-    includeVariables: link.includeVariables,
-  };
 }
 
 const DEFAULT_LINK: Link = {
@@ -148,7 +136,8 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
     });
   };
 
-  const isValid = links.every((link) => (link.url ?? '').trim().length > 0);
+  // Tag links have no URL. This editor does not edit them, but it keeps them.
+  const isValid = links.every((link) => !isURLLink(link) || (link.url ?? '').trim().length > 0);
 
   return (
     <>
@@ -243,13 +232,23 @@ function LinkTableRow({
   onMoveDown,
 }: LinkTableRowProps): ReactElement {
   const displayName = link.name?.trim() || `Link ${index + 1}`;
-  const url = link.url ?? '';
-  const hasError = url.trim().length === 0;
+  const urlLink = isURLLink(link) ? link : undefined;
+  // The URL is defaulted, as persisted links that predate the schema can have neither a URL nor tags.
+  const hasError = urlLink !== undefined && (urlLink.url ?? '').trim().length === 0;
+  const target = urlLink ? urlLink.url || '(no URL)' : `Tags: ${link.tags?.join(', ') ?? ''}`;
 
   return (
     <>
       <TableRow>
-        <TableCell component="th" scope="row" sx={{ fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        <TableCell
+          component="th"
+          scope="row"
+          sx={{
+            fontWeight: 'bold',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+          }}
+        >
           {displayName}
         </TableCell>
         <TableCell
@@ -260,8 +259,8 @@ function LinkTableRow({
             color: hasError ? 'error.main' : undefined,
           }}
         >
-          <InfoTooltip description={url} enterDelay={100}>
-            {url || '(no URL)'}
+          <InfoTooltip description={target} enterDelay={100}>
+            {target}
           </InfoTooltip>
         </TableCell>
         <TableCell>{link.targetBlank ? 'Yes' : 'No'}</TableCell>
@@ -272,7 +271,11 @@ function LinkTableRow({
           <IconButton onClick={onMoveDown} disabled={isLast} aria-label="Move link down">
             <ArrowDown />
           </IconButton>
-          <IconButton onClick={onToggleExpand} aria-label={isExpanded ? 'Collapse link editor' : 'Edit link'}>
+          <IconButton
+            onClick={onToggleExpand}
+            disabled={urlLink === undefined}
+            aria-label={isExpanded ? 'Collapse link editor' : 'Edit link'}
+          >
             {isExpanded ? <ChevronUp /> : <PencilIcon />}
           </IconButton>
           <IconButton onClick={onRemove} aria-label="Remove link">
@@ -281,43 +284,67 @@ function LinkTableRow({
         </TableCell>
       </TableRow>
       <TableRow>
-        <TableCell colSpan={4} sx={{ paddingBottom: 0, paddingTop: 0, border: isExpanded ? undefined : 'none' }}>
-          <Collapse in={isExpanded} timeout="auto" unmountOnExit>
-            <Box sx={{ margin: 2 }}>
-              <LinkEditorForm
-                mode="modalEmbedded"
-                url={{
-                  value: url,
-                  label: 'URL',
-                  error: { hasError: hasError, helperText: hasError ? 'URL is required' : undefined },
-                  placeholder: 'https://example.com/dashboard?var=$variable',
-                  onChange: (nextUrl) => onUpdate(urlLink(link, { url: nextUrl })),
-                }}
-                name={{
-                  value: link.name ?? '',
-                  label: 'Display Name',
-                  onChange: (name) => onUpdate(urlLink(link, { name })),
-                }}
-                tooltip={{
-                  value: link.tooltip ?? '',
-                  label: 'Tooltip',
-                  onChange: (tooltip) => onUpdate(urlLink(link, { tooltip })),
-                }}
-                renderVariables={{
-                  value: link.renderVariables ?? true,
-                  label: 'Replace variables in URL',
-                  onChange: (renderVariables) => onUpdate(urlLink(link, { renderVariables })),
-                }}
-                newTabOpen={{
-                  value: link.targetBlank ?? true,
-                  label: 'Open in new tab',
-                  onChange: (targetBlank) => onUpdate(urlLink(link, { targetBlank })),
-                }}
-              />
-            </Box>
+        <TableCell
+          colSpan={4}
+          sx={{
+            paddingBottom: 0,
+            paddingTop: 0,
+            border: isExpanded ? undefined : 'none',
+          }}
+        >
+          <Collapse in={isExpanded && urlLink !== undefined} timeout="auto" unmountOnExit>
+            {urlLink && <UrlLinkForm link={urlLink} hasError={hasError} onUpdate={onUpdate} />}
           </Collapse>
         </TableCell>
       </TableRow>
     </>
+  );
+}
+
+function UrlLinkForm({
+  link,
+  hasError,
+  onUpdate,
+}: {
+  link: URLLink;
+  hasError: boolean;
+  onUpdate: (link: Link) => void;
+}): ReactElement {
+  return (
+    <Box sx={{ margin: 2 }}>
+      <LinkEditorForm
+        mode="modalEmbedded"
+        url={{
+          value: link.url ?? '',
+          label: 'URL',
+          error: {
+            hasError: hasError,
+            helperText: hasError ? 'URL is required' : undefined,
+          },
+          placeholder: 'https://example.com/dashboard?var=$variable',
+          onChange: (url) => onUpdate({ ...link, url }),
+        }}
+        name={{
+          value: link.name ?? '',
+          label: 'Display Name',
+          onChange: (name) => onUpdate({ ...link, name }),
+        }}
+        tooltip={{
+          value: link.tooltip ?? '',
+          label: 'Tooltip',
+          onChange: (tooltip) => onUpdate({ ...link, tooltip }),
+        }}
+        renderVariables={{
+          value: link.renderVariables ?? true,
+          label: 'Replace variables in URL',
+          onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
+        }}
+        newTabOpen={{
+          value: link.targetBlank ?? true,
+          label: 'Open in new tab',
+          onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
+        }}
+      />
+    </Box>
   );
 }

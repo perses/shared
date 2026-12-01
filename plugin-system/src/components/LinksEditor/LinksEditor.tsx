@@ -12,8 +12,7 @@
 // limitations under the License.
 
 import { Divider, IconButton, Stack, Typography } from '@mui/material';
-import { LinkEditorForm } from '@perses-dev/components';
-import type { URLLink } from '@perses-dev/spec';
+import { isTagLink, LinkEditorForm } from '@perses-dev/components';
 import MinusIcon from 'mdi-material-ui/Minus';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { HTMLAttributes, ReactElement } from 'react';
@@ -62,19 +61,6 @@ export function LinksEditor({ control, ...props }: LinksEditorProps): ReactEleme
   );
 }
 
-function panelUrlLink(
-  link: { url?: string; name?: string; tooltip?: string; renderVariables?: boolean; targetBlank?: boolean } | undefined,
-  patch: Partial<URLLink>,
-): URLLink {
-  return {
-    url: patch.url ?? link?.url ?? '',
-    name: patch.name ?? link?.name,
-    tooltip: patch.tooltip ?? link?.tooltip,
-    renderVariables: patch.renderVariables ?? link?.renderVariables,
-    targetBlank: patch.targetBlank ?? link?.targetBlank,
-  };
-}
-
 function LinkControl({ control, index }: { control: Control<PanelEditorValues>; index: number }): ReactElement {
   const defaultLink = { url: '', name: '', tooltip: '', renderVariables: false, targetBlank: false };
   return (
@@ -82,6 +68,24 @@ function LinkControl({ control, index }: { control: Control<PanelEditorValues>; 
       control={control}
       name={`panelDefinition.spec.links.${index}`}
       render={({ field, field: { value: link }, fieldState }) => {
+        // A link has either a URL or tags. Tag links are not edited here, as setting a URL on one makes it invalid.
+        // The errors of a tag link (e.g. a missing name) are not tied to a field, so they are shown below it.
+        if (link && isTagLink(link)) {
+          return (
+            <Stack flexGrow={1}>
+              <Typography>{link.name}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                Tags: {link.tags.join(', ')}
+              </Typography>
+              {fieldState.error && (
+                <Typography variant="body2" color="error">
+                  {fieldState.error.message}
+                </Typography>
+              )}
+            </Stack>
+          );
+        }
+
         const safeLink = link ?? defaultLink;
         return (
           <LinkEditorForm
@@ -92,14 +96,14 @@ function LinkControl({ control, index }: { control: Control<PanelEditorValues>; 
               label: 'URL',
               error: { hasError: !!fieldState.error, helperText: fieldState.error?.message },
               onChange: (url) => {
-                field.onChange(panelUrlLink(link, { url }));
+                field.onChange({ ...link, url });
               },
             }}
             newTabOpen={{
               onBlur: field.onBlur,
               value: !!safeLink.targetBlank,
               onChange: (targetBlank) => {
-                field.onChange(panelUrlLink(link, { targetBlank }));
+                field.onChange({ ...link, targetBlank });
               },
               label: 'Open in new tab',
             }}
@@ -108,7 +112,7 @@ function LinkControl({ control, index }: { control: Control<PanelEditorValues>; 
               value: safeLink.name ?? '',
               label: 'Name',
               onChange: (name) => {
-                field.onChange(panelUrlLink(link, { name }));
+                field.onChange({ ...link, name });
               },
             }}
             renderVariables={{
@@ -116,7 +120,7 @@ function LinkControl({ control, index }: { control: Control<PanelEditorValues>; 
               value: !!safeLink.renderVariables,
               label: 'Render variables',
               onChange: (renderVariables) => {
-                field.onChange(panelUrlLink(link, { renderVariables }));
+                field.onChange({ ...link, renderVariables });
               },
             }}
             tooltip={{
@@ -124,7 +128,7 @@ function LinkControl({ control, index }: { control: Control<PanelEditorValues>; 
               value: safeLink.tooltip ?? '',
               label: 'Tooltip',
               onChange: (tooltip) => {
-                field.onChange(panelUrlLink(link, { tooltip }));
+                field.onChange({ ...link, tooltip });
               },
             }}
           />
