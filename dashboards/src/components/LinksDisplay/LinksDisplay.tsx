@@ -48,24 +48,26 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
     setAnchorEl(null);
   };
 
-  if (links.length === 0) {
+  // An empty URL reloads the current page. Tag links have no URL and stay visible.
+  const visibleLinks = links.filter((link) => isTagLink(link) || (link.url ?? '').trim().length > 0);
+  if (visibleLinks.length === 0) {
     return null;
   }
 
   // Panel variant: single link shows as icon button
-  if (variant === 'panel' && links.length === 1 && links[0]) {
-    if (isTagLink(links[0])) {
-      return <TagLinkMenu link={links[0]} appearance="button" />;
+  if (variant === 'panel' && visibleLinks.length === 1 && visibleLinks[0]) {
+    if (isTagLink(visibleLinks[0])) {
+      return <TagLinkMenu link={visibleLinks[0]} appearance="button" />;
     }
-    return <LinkButton link={links[0]} />;
+    return <LinkButton link={visibleLinks[0]} />;
   }
 
   // Dashboard variant: 1-3 links show as chips
   // Max character limit for the name and url to prevent overflow
   // in the dashboard title area, but if either the name or url is too long,
   // we will fall back to showing the links in a dropdown menu
-  if (variant === 'dashboard' && links.length <= 3) {
-    const canRenderAsChips = links.every((link) => {
+  if (variant === 'dashboard' && visibleLinks.length <= 3) {
+    const canRenderAsChips = visibleLinks.every((link) => {
       if (link.name) {
         return link.name.length < 30;
       }
@@ -80,7 +82,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
     if (canRenderAsChips) {
       return (
         <Stack direction="row" spacing={1}>
-          {links.map((link: DashboardLink) =>
+          {visibleLinks.map((link: DashboardLink) =>)
             isTagLink(link) ? (
               <TagLinkMenu key={linkKey(link)} link={link} appearance="chip" />
             ) : (
@@ -95,7 +97,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
   // Default: show dropdown menu for multiple links
   return (
     <>
-      <InfoTooltip description={`${links.length} links`} enterDelay={100}>
+      <InfoTooltip description={`${visibleLinks.length} links`} enterDelay={100}>
         <IconButton
           aria-label={`${capitalize(variant)}-links`}
           id={buttonId}
@@ -119,7 +121,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
           'aria-labelledby': buttonId,
         }}
       >
-        {links.map((link: DashboardLink) =>
+        {visibleLinks.map((link: DashboardLink) =>)
           isTagLink(link) ? (
             <TagLinkMenu key={linkKey(link)} link={link} appearance="item" />
           ) : (

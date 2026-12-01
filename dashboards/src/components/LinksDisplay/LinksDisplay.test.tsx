@@ -73,6 +73,22 @@ describe('LinksDisplay', () => {
     expect(buttons[0]?.id).not.toBe(buttons[1]?.id);
   });
 
+  describe('empty URLs', () => {
+    it('does not render URL links with an empty URL', () => {
+      const { container } = renderLinks(
+        <LinksDisplay
+          links={[
+            { name: 'Empty', url: '' },
+            { name: 'Blank', url: '  ' },
+          ]}
+          variant="dashboard"
+        />,
+      );
+
+      expect(container).toBeEmptyDOMElement();
+    });
+  });
+
   describe('link URL sanitization', () => {
     const javascriptUrl = 'javascript:alert(document.domain)';
 
