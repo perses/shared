@@ -47,8 +47,12 @@ describe('electricity formatValue', () => {
     expect(formatValue(-1256, { unit: 'V', shortValues: true, decimalPlaces: 2 })).toBe('-1.26 kV');
   });
 
-  it('keeps the added scale when replacing the input unit with a custom label', () => {
-    expect(formatValue(1500, { unit: 'W', customLabel: 'load' })).toBe('1.5 k load');
+  it.each([
+    [1500, 'W', '1.5 k load'],
+    [0.025, 'A', '25 m load'],
+    [-0.00012, 'Ah', '-120 µ load'],
+  ] as const)('preserves the SI prefix when labeling %s %s', (value, unit, expected) => {
+    expect(formatValue(value, { unit, customLabel: 'load' })).toBe(expected);
   });
 
   it('applies decimal places to the input value', () => {

@@ -11,6 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { ELECTRICITY_UNIT_CONFIG } from './electricity';
+
 /**
  * Optional display override on standard formats.
  * `unit` remains the stable key (multi-axis, maps, UI config);
@@ -51,6 +53,8 @@ const DATA_SIZE_UNITS = new Set([
   'bits/sec',
   'decbits/sec',
 ]);
+
+const ELECTRICITY_UNITS = new Set(Object.keys(ELECTRICITY_UNIT_CONFIG));
 
 const CURRENCY_UNITS = new Set([
   'usd',
@@ -115,6 +119,11 @@ export function applyCustomLabel(formatted: string, customLabel?: string, unit?:
 
   if (unit && DATA_SIZE_UNITS.has(unit)) {
     return applyDataSizeCustomLabel(formatted, label);
+  }
+
+  if (unit && ELECTRICITY_UNITS.has(unit) && formatted.endsWith(unit)) {
+    // Replace the base symbol while preserving the formatted quantity and its SI prefix.
+    return `${formatted.slice(0, -unit.length).trimEnd()} ${label}`;
   }
 
   if (unit && CURRENCY_UNITS.has(unit)) {
