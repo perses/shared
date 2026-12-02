@@ -26,3 +26,7 @@ myFormatWithCustomLabel: #format & {
 	shortValues:   true
 	decimalPlaces: 1
 }
+
+electricityFormats: [for u in ["W", "var", "VA", "Wh", "varh", "VAh", "Ah", "Ω", "V", "A", "Hz"] {
+	#format & {unit: u, decimalPlaces: 2, shortValues: true}
+}]

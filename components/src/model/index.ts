@@ -24,6 +24,7 @@ export * from './currency';
 export * from './percent';
 export * from './temperature';
 export * from './decimal';
+export * from './electricity';
 export * from './throughput';
 export * from './custom';
 export * from './formatterCache';

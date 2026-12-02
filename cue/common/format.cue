@@ -33,7 +33,7 @@ import "strings"
 }
 
 #shortenableFormat: {
-	unit?:          #decimalFormat.unit | #bitsFormat.unit | #bytesFormat.unit | #throughputFormat.unit
+	unit?:          #decimalFormat.unit | #bitsFormat.unit | #bytesFormat.unit | #throughputFormat.unit | #electricityFormat.unit
 	decimalPlaces?: number
 	shortValues?:   bool
 }
@@ -80,6 +80,12 @@ import "strings"
 #temperatureFormat: {
 	unit: "celsius" | "fahrenheit"
 	decimalPlaces?: number
+}
+
+#electricityFormat: {
+	unit: "W" | "var" | "VA" | "Wh" | "varh" | "VAh" | "Ah" | "Ω" | "V" | "A" | "Hz"
+	decimalPlaces?: number
+	shortValues?:   bool
 }
 
 #dateFormat: {
