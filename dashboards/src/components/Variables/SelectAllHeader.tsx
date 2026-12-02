@@ -11,27 +11,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Checkbox, Divider } from '@mui/material';
+import { useComponents } from '@perses-dev/components/next';
+import type { SelectListHeaderState } from '@perses-dev/components/next/primitives';
 import type { VariableOption } from '@perses-dev/plugin-system';
 import { DEFAULT_ALL_VALUE } from '@perses-dev/spec';
-import type { ForwardedRef, HTMLAttributes, ReactNode } from 'react';
-import React, { forwardRef, useContext, useMemo } from 'react';
-
-export interface ListVariableListBoxContextValue {
-  options: VariableOption[];
-  selectedOptions: VariableOption[];
-  filteredOptions: VariableOption[];
-  allowAllValue: boolean;
-  onChange: (selectedOptions: VariableOption[]) => void;
-}
-
-const ListVariableListBoxContext = React.createContext<ListVariableListBoxContextValue | undefined>(undefined);
-
-export function useListVariableListBoxContext(): ListVariableListBoxContextValue {
-  const ctx = useContext(ListVariableListBoxContext);
-  if (!ctx) throw new Error('ListVariableListBoxContext not found');
-  return ctx;
-}
+import type { ReactElement } from 'react';
 
 /*
  * Handles the logic for toggling the global select checkbox in the ListBox header.
@@ -47,7 +31,7 @@ export function useListVariableListBoxContext(): ListVariableListBoxContextValue
  * If allowAllValue is true, it will handle the special "All" option logic.
  * Main difference is if some options are selected and there is no filter, it will select the "All" option
  */
-function handleGlobalSelectToggle(
+export function handleGlobalSelectToggle(
   options: VariableOption[],
   selectedOptions: VariableOption[],
   filteredOptions: VariableOption[],
@@ -98,41 +82,38 @@ function handleGlobalSelectToggle(
   onChange(filteredOptions);
 }
 
-export function ListVariableListBoxProvider({
-  value,
-  children,
-}: {
-  value: ListVariableListBoxContextValue;
-  children: ReactNode;
-}): React.ReactElement {
-  return <ListVariableListBoxContext.Provider value={value}>{children}</ListVariableListBoxContext.Provider>;
+export interface SelectAllHeaderProps extends SelectListHeaderState {
+  options: VariableOption[];
+  selectedOptions: VariableOption[];
+  allowAllValue: boolean;
+  onChange: (selectedOptions: VariableOption[]) => void;
 }
 
-export const ListVariableListBox = forwardRef(function ListVariableListBox(
-  props: HTMLAttributes<HTMLUListElement>,
-  ref: ForwardedRef<HTMLUListElement>,
-) {
-  const { children, ...rest } = props;
-  const { options, selectedOptions, filteredOptions, allowAllValue, onChange } = useListVariableListBoxContext();
+/**
+ * Header of a multi-value list variable: a select-all checkbox and the selected count. The count and the checkbox
+ * state cover every option; the toggle only acts on the options currently shown in the list.
+ */
+export function SelectAllHeader({
+  options,
+  selectedOptions,
+  filteredValues,
+  allowAllValue,
+  onChange,
+}: SelectAllHeaderProps): ReactElement {
+  const { Checkbox, Divider, Stack } = useComponents().components;
+  const filteredOptions = options.filter((o) => filteredValues.includes(o.value));
+  const selectedCount = selectedOptions.length;
+  const isAllSelected = options.length > 0 && selectedCount === options.length;
+  const isIndeterminate = options.length > 0 && selectedCount > 0 && !isAllSelected;
 
-  // Derived selection metadata for context listbox header
-  const selectedCount = useMemo(() => selectedOptions.length, [selectedOptions]);
-  const isIndeterminate = useMemo(
-    () => options.length > 0 && selectedCount > 0 && selectedCount !== options.length,
-    [selectedCount, options],
-  );
-  const isAllSelected = useMemo(() => options.length > 0 && selectedCount === options.length, [selectedCount, options]);
-
-  // MUI Autocomplete requires this custom ul to retain listbox semantics; a native select cannot render its header.
-  /* oxlint-disable jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role */
   return (
-    <ul {...rest} ref={ref} role="listbox">
-      <li style={{ display: 'flex', alignItems: 'center' }}>
+    <>
+      <Stack direction="row" alignItems="center" spacing="sm">
         <Checkbox
-          indeterminate={isIndeterminate}
+          aria-label="Select all"
           checked={isAllSelected}
-          // intentionally not passing event to underlying handler to mimic previous behavior
-          onChange={() =>
+          indeterminate={isIndeterminate}
+          onCheckedChange={() =>
             handleGlobalSelectToggle(
               options,
               selectedOptions,
@@ -147,10 +128,8 @@ export const ListVariableListBox = forwardRef(function ListVariableListBox(
         <span>
           <strong>{selectedCount}</strong> Selected
         </span>
-      </li>
+      </Stack>
       <Divider />
-      {children}
-    </ul>
+    </>
   );
-  /* oxlint-enable jsx-a11y/no-noninteractive-element-to-interactive-role, jsx-a11y/prefer-tag-over-role */
-});
+}

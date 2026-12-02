@@ -12,8 +12,8 @@
 // limitations under the License.
 
 import { TextField } from '@mui/material';
-import type { SelectValue } from '@perses-dev/components/next/primitives';
 import { useComponents } from '@perses-dev/components/next';
+import type { SelectListHeaderState, SelectValue } from '@perses-dev/components/next/primitives';
 import type { SortMethodName, VariableOption, VariableState } from '@perses-dev/plugin-system';
 import { SORT_METHODS, useListVariablePluginValues } from '@perses-dev/plugin-system';
 import type {
@@ -30,6 +30,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { MAX_VARIABLE_WIDTH, MIN_VARIABLE_WIDTH } from '../../constants';
 import { useVariableDefinitionAndState, useVariableDefinitionActions } from '../../context';
+import { SelectAllHeader } from './SelectAllHeader';
 
 type VariableProps = {
   name: VariableName;
@@ -186,7 +187,7 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
   const allowMultiple = definition?.spec.allowMultiple === true;
   const allowAllValue = definition?.spec.allowAllValue === true;
 
-  const items = useMemo(() => viewOptions.map(({ value, label }) => ({ value, label })), [viewOptions]);
+  const items = useMemo(() => viewOptions.map((o) => ({ value: o.value, label: o.label })), [viewOptions]);
 
   // Update value when changed
   useEffect(() => {
@@ -209,18 +210,35 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
 
   const handleValueChange = useCallback(
     (next: SelectValue | SelectValue[] | null): void => {
-      const isEmpty = next === null || (Array.isArray(next) && next.length === 0);
-      if (isEmpty && allowAllValue) {
-        setVariableValue(name, DEFAULT_ALL_VALUE, source);
-        return;
+      if (next === null) {
+        setVariableValue(name, allowAllValue ? DEFAULT_ALL_VALUE : null, source);
+      } else if (Array.isArray(next)) {
+        const empty = next.length === 0 && allowAllValue;
+        setVariableValue(name, empty ? DEFAULT_ALL_VALUE : next.map(String), source);
+      } else {
+        setVariableValue(name, String(next), source);
       }
-      setVariableValue(name, Array.isArray(next) ? next.map(String) : next === null ? null : String(next), source);
     },
     [allowAllValue, name, setVariableValue, source],
   );
 
+  const handleGlobalSelect = useCallback(
+    (next: VariableOption[]): void => setVariableValue(name, variableOptionToVariableValue(next), source),
+    [name, setVariableValue, source],
+  );
+
   if (allowMultiple) {
-    const selectedValues = (selectedOptions as VariableOption[]).map((o) => o.value);
+    const multiSelected = selectedOptions as VariableOption[];
+    const selectedValues = multiSelected.map((o) => o.value);
+    const renderHeader = (state: SelectListHeaderState): ReactElement => (
+      <SelectAllHeader
+        {...state}
+        options={viewOptions}
+        selectedOptions={multiSelected}
+        allowAllValue={allowAllValue}
+        onChange={handleGlobalSelect}
+      />
+    );
     return (
       <Select
         searchable
@@ -235,6 +253,7 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
         onValueChange={handleValueChange}
         inputValue={inputValue}
         onInputValueChange={setInputValue}
+        listHeader={renderHeader}
         onOpenChange={(open) => {
           if (!open) setInputValue('');
         }}
