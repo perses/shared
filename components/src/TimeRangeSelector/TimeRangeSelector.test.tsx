@@ -12,9 +12,11 @@
 // limitations under the License.
 
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import type { TimeOption } from '../model';
+import { CUSTOM_DURATIONS_STORAGE_KEY } from './storage';
 import { TimeRangeSelector } from './TimeRangeSelector';
 
 const TIME_OPTIONS: TimeOption[] = [
@@ -22,8 +24,20 @@ const TIME_OPTIONS: TimeOption[] = [
   { value: { pastDuration: '1h' as DurationString }, display: 'Last 1 hour' },
 ];
 
-function renderTimeRangeSelector(value: TimeRangeValue): void {
-  render(<TimeRangeSelector value={value} timeOptions={TIME_OPTIONS} onChange={vi.fn()} timeZone="UTC" />);
+const ONE_HOUR: TimeRangeValue = { pastDuration: '1h' as DurationString };
+
+function renderTimeRangeSelector(value: TimeRangeValue, onChange = vi.fn()): void {
+  render(<TimeRangeSelector value={value} timeOptions={TIME_OPTIONS} onChange={onChange} timeZone="UTC" />);
+}
+
+function openTimeRangeSelector(): void {
+  userEvent.click(screen.getByRole('combobox', { name: /Select time range/ }));
+}
+
+function typeInField(label: string, text: string): void {
+  const field = screen.getByLabelText(label);
+  userEvent.clear(field);
+  userEvent.type(field, text);
 }
 
 describe('TimeRangeSelector', () => {
@@ -44,5 +58,124 @@ describe('TimeRangeSelector', () => {
         name: 'Select time range. Currently set to 2026-03-09 09:00:00 - 2026-03-09 10:00:00',
       }),
     ).toBeInTheDocument();
+  });
+
+  describe('popover', () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('should show the current range in the fields and apply a quick range', () => {
+      const onChange = vi.fn();
+      renderTimeRangeSelector(ONE_HOUR, onChange);
+      openTimeRangeSelector();
+
+      expect(screen.getByLabelText('From')).toHaveValue('now-1h');
+      expect(screen.getByLabelText('To')).toHaveValue('now');
+      expect(screen.getByRole('button', { name: 'Last 1 hour' })).toHaveAttribute('aria-current', 'true');
+
+      userEvent.click(screen.getByRole('button', { name: 'Last 5 minutes' }));
+      expect(onChange).toHaveBeenCalledWith({ pastDuration: '5m' });
+    });
+
+    it('should apply a custom range and list it in the last searches', async () => {
+      const onChange = vi.fn();
+      renderTimeRangeSelector(ONE_HOUR, onChange);
+      openTimeRangeSelector();
+      expect(screen.getByText('There are no previous searches so far.')).toBeInTheDocument();
+
+      typeInField('From', '2026-03-09 09:00:00');
+      typeInField('To', '2026-03-09 10:00:00');
+      userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+      const expected = { start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') };
+      expect(onChange).toHaveBeenCalledWith(expected);
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      openTimeRangeSelector();
+      userEvent.click(screen.getByRole('button', { name: '2026-03-09 09:00:00 to 2026-03-09 10:00:00' }));
+      expect(onChange).toHaveBeenLastCalledWith(expected);
+    });
+
+    it('should not apply an invalid range', () => {
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+
+      typeInField('From', 'yesterday');
+      expect(screen.getByText(/Use yyyy-MM-dd HH:mm:ss or now-<duration>/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    });
+
+    it('should apply a duration typed in the search field', () => {
+      const onChange = vi.fn();
+      renderTimeRangeSelector(ONE_HOUR, onChange);
+      openTimeRangeSelector();
+
+      userEvent.type(screen.getByRole('textbox', { name: 'Search or type a relative time range' }), '5 sec{enter}');
+      expect(onChange).toHaveBeenCalledWith({ pastDuration: '5s' });
+    });
+
+    it('should save and remove custom "Last" ranges', () => {
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+
+      userEvent.click(screen.getByRole('button', { name: /Create a custom/ }));
+      userEvent.type(screen.getByRole('spinbutton', { name: 'Amount' }), '45');
+      userEvent.selectOptions(screen.getByRole('combobox', { name: 'Unit' }), 'seconds');
+      userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+      expect(screen.getByRole('button', { name: 'Last 45 seconds' })).toBeInTheDocument();
+      expect(JSON.parse(window.localStorage.getItem(CUSTOM_DURATIONS_STORAGE_KEY) ?? '')).toEqual(['45s']);
+
+      userEvent.click(screen.getByRole('button', { name: 'Remove Last 45 seconds' }));
+      expect(screen.queryByRole('button', { name: 'Last 45 seconds' })).not.toBeInTheDocument();
+      expect(JSON.parse(window.localStorage.getItem(CUSTOM_DURATIONS_STORAGE_KEY) ?? '')).toEqual([]);
+    });
+
+    it('should pick the start and end days from the calendar', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-15T12:00:00Z'));
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+
+      userEvent.click(screen.getByLabelText('From'));
+      expect(screen.getByText('Select start date')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Last 1 hour' })).not.toBeInTheDocument();
+      userEvent.click(screen.getByRole('gridcell', { name: '10' }));
+      expect(screen.getByLabelText('From')).toHaveValue('2026-03-10 00:00:00');
+
+      expect(screen.getByText('Select end date')).toBeInTheDocument();
+      userEvent.click(screen.getByRole('gridcell', { name: '12' }));
+      expect(screen.getByLabelText('To')).toHaveValue('2026-03-12 23:59:59');
+      expect(screen.getByRole('button', { name: 'Last 1 hour' })).toBeInTheDocument();
+    });
+
+    it('should start the calendar weeks on the configured day', () => {
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+      userEvent.click(screen.getByRole('button', { name: 'Choose start date' }));
+      expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Mo');
+
+      userEvent.click(screen.getByRole('button', { name: 'Edit time zone settings' }));
+      userEvent.selectOptions(screen.getByLabelText('Week starts on'), 'Sunday');
+      expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Su');
+    });
+
+    it('should paste a time range from the clipboard', async () => {
+      const readText = vi
+        .fn()
+        .mockResolvedValue(JSON.stringify({ from: '2026-03-09T09:00:00.000Z', to: '2026-03-09T10:00:00.000Z' }));
+      Object.defineProperty(navigator, 'clipboard', { value: { readText }, configurable: true });
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+
+      userEvent.click(screen.getByRole('button', { name: 'Paste time range' }));
+      expect(await screen.findByDisplayValue('2026-03-09 09:00:00')).toBeInTheDocument();
+      expect(screen.getByLabelText('To')).toHaveValue('2026-03-09 10:00:00');
+    });
   });
 });

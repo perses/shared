@@ -22,7 +22,7 @@ import {
 import type { DurationString } from '@perses-dev/spec';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { RenderOptions, RenderResult } from '@testing-library/react';
-import { screen, render, fireEvent } from '@testing-library/react';
+import { screen, render, fireEvent, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import React from 'react';
@@ -90,7 +90,7 @@ describe('TimeRangeControls', () => {
     expect(screen.getByText('Last 30 minutes')).toBeInTheDocument();
     const dateButton = await screen.findByLabelText(/time range/i, { selector: '[role="combobox"]' });
     userEvent.click(dateButton);
-    const firstSelected = screen.getByRole('option', { name: 'Last 5 minutes' });
+    const firstSelected = screen.getByRole('button', { name: 'Last 5 minutes' });
     userEvent.click(firstSelected);
     expect(dateButton).toHaveTextContent(/5 minutes/i);
   });
@@ -106,7 +106,9 @@ describe('TimeRangeControls', () => {
     );
     const dateButton = await screen.findByLabelText(/time range/i, { selector: '[role="combobox"]' });
     userEvent.click(dateButton);
-    const options = screen.getAllByRole('option').map((option) => option.textContent);
+    const options = within(screen.getByRole('list', { name: 'Relative' }))
+      .getAllByRole('button')
+      .map((option) => option.textContent);
     const insertedIndex = options.indexOf('Last 3 hours');
     expect(insertedIndex).toBeGreaterThan(-1);
     expect(options[insertedIndex - 1]).toBe('Last 1 hour');
