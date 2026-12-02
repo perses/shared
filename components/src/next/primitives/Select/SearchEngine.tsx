@@ -23,7 +23,7 @@ import { hasContent } from '../hasContent';
 import { SearchOption } from './SearchOption';
 import { SelectChips } from './SelectChips';
 import type { SelectValue } from './SelectItem';
-import { focusField, SelectShell } from './SelectShell';
+import { focusField, SelectListHeader, SelectShell } from './SelectShell';
 import type { SelectEngineProps, SelectShellProps } from './SelectShell';
 import { isEmptySelection, isMultipleValue, optionKey } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
@@ -49,6 +49,12 @@ function VisibleValues({ values, children }: { values: readonly SelectValue[]; c
   }, []);
   const visibility = useMemo(() => ({ known, visible, reportUnknown }), [known, visible, reportUnknown]);
   return <SelectVisibleValuesContext.Provider value={visibility}>{children}</SelectVisibleValuesContext.Provider>;
+}
+
+/** The header sees what the list shows: Base UI's filtered items, read inside the Combobox. */
+function SearchListHeader({ listHeader }: Pick<SelectEngineProps, 'listHeader'>): ReactElement | null {
+  const filteredValues = Combobox.useFilteredItems<SelectValue>();
+  return <SelectListHeader listHeader={listHeader} filteredValues={filteredValues} />;
 }
 
 /**
@@ -267,7 +273,7 @@ function SearchPopup({
           data-searchable
           data-pointer-highlight={pointerHighlight || undefined}
         >
-          {hasContent(listHeader) && <div className="ps-Select__list-header">{listHeader}</div>}
+          <SearchListHeader listHeader={listHeader} />
           {/* `SearchStatus` is the one live region; Empty's own `role="status"` would announce twice. */}
           <Combobox.Empty className="ps-Select__empty" role="presentation" aria-live="off">
             {loading ? loadingText : emptyText}

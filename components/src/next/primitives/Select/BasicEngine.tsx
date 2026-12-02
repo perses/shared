@@ -20,7 +20,7 @@ import { hasContent } from '../hasContent';
 import { Icon } from '../Icon';
 import { SelectChips } from './SelectChips';
 import type { SelectValue } from './SelectItem';
-import { SelectShell } from './SelectShell';
+import { SelectListHeader, SelectShell } from './SelectShell';
 import type { SelectEngineProps, SelectShellProps } from './SelectShell';
 import { isEmptySelection, isMultipleValue } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
@@ -42,6 +42,7 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
     emptyText,
     optionNodes,
   } = engine;
+  const allValues = useMemo(() => options.map((option) => option.value), [options]);
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
@@ -59,7 +60,7 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
           style={slotProps?.popup?.style}
           data-size={size}
         >
-          {hasContent(listHeader) && <div className="ps-Select__list-header">{listHeader}</div>}
+          <SelectListHeader listHeader={listHeader} filteredValues={allValues} />
           {options.length === 0 && <div className="ps-Select__empty">{loading ? loadingText : emptyText}</div>}
           <BaseSelect.List
             className={clsx('ps-Select__list', slotProps?.list?.className)}

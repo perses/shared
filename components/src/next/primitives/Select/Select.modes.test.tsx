@@ -15,6 +15,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { ThemeModeProvider } from '../../contexts/ThemeModeProvider';
+import { Checkbox } from '../Checkbox';
 import { Select } from './Select';
 import type { SelectProps, SelectSlotProps } from './Select';
 import {
@@ -448,6 +449,23 @@ describe.each(MODES)('%s mode', (mode) => {
 
       expect(spy).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('listbox')).toBeInTheDocument();
+    });
+
+    it('names a labelled control in listHeader by its own label, not the Select label', async () => {
+      renderSelect({ ...modeProps(mode), listHeader: <Checkbox label="Select all" /> });
+      await open();
+
+      const checkbox = screen.getByRole('checkbox', { name: 'Select all' });
+      expect(checkbox).not.toHaveAccessibleName('Unit');
+      expect(getTrigger()).toHaveAccessibleName('Unit');
+    });
+
+    it('passes every option value to a listHeader render prop', async () => {
+      const listHeader = vi.fn(() => <span>header</span>);
+      renderSelect({ ...modeProps(mode), listHeader });
+      await open();
+
+      expect(listHeader).toHaveBeenLastCalledWith({ filteredValues: ['bytes', 'seconds', 'percent'] });
     });
   });
 

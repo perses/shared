@@ -250,6 +250,16 @@ describe('Select searchable', () => {
     expect(getTrigger()).toHaveValue('');
   });
 
+  it('passes only the matching values to a listHeader render prop', async () => {
+    const listHeader = vi.fn(() => <span>header</span>);
+    renderSelect({ searchable: true, listHeader });
+
+    await userEvent.type(getTrigger(), 'se');
+    await screen.findByRole('listbox');
+
+    expect(listHeader).toHaveBeenLastCalledWith({ filteredValues: ['seconds'] });
+  });
+
   it('supports a controlled inputValue', async () => {
     const onInputValueChange = vi.fn();
     renderSelect({ searchable: true, inputValue: 'by', onInputValueChange, defaultOpen: true });

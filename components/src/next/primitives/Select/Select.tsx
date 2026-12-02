@@ -99,6 +99,12 @@ export interface SelectStyle extends CSSProperties {
 }
 
 /** A data-driven option for the `items` prop. */
+/** What a `listHeader` function receives. */
+export interface SelectListHeaderState {
+  /** The values currently shown in the list; only the matching ones while a search is typed. */
+  filteredValues: readonly SelectValue[];
+}
+
 export interface SelectItemData {
   value: SelectValue;
   /**
@@ -214,12 +220,16 @@ interface SelectBaseProps
    */
   loading?: boolean;
   /**
-   * Non-option content rendered above the options in the popup, outside the listbox. It is not in the list's keyboard
-   * path: Tab from the field closes the list, so interactive content here (buttons, links) can only be used by
-   * pointer while the list is open. Provide a keyboard equivalent, for example a keyboard-reachable "select all" item
-   * or a control elsewhere on the page.
+   * Non-option content rendered above the options in the popup, outside the listbox. A function receives the values
+   * currently shown in the list (all of them, or only the ones matching the typed text when `searchable`), for
+   * example to build a "select all visible" control. Controls inside keep their own accessible name; they are not
+   * named by the Select label.
+   *
+   * It is not in the list's keyboard path: Tab from the field closes the list, so interactive content here (buttons,
+   * links) can only be used by pointer while the list is open. Provide a keyboard equivalent, for example a
+   * keyboard-reachable "select all" item or a control elsewhere on the page.
    */
-  listHeader?: ReactNode;
+  listHeader?: ReactNode | ((state: SelectListHeaderState) => ReactNode);
   /** Shown when there are no options or none matches the search. Defaults to "No results". */
   emptyText?: ReactNode;
   /** Shown in the list while `loading` and there are no items. Defaults to "Loading…". */
