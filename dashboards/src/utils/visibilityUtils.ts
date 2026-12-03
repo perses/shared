@@ -15,21 +15,22 @@ import type { VariableStateMap } from '@perses-dev/plugin-system';
 import type { Visibility } from '@perses-dev/spec';
 
 // Anchored like a Prometheus matcher. A leading RE2 (?i) becomes the JS i flag.
-// Any other pattern the JS engine rejects never matches.
-function matchesPattern(pattern: string, value: string): boolean {
+// A pattern the JS engine rejects hides the group.
+function compilePattern(pattern: string): RegExp | undefined {
   const caseInsensitive = pattern.startsWith('(?i)');
   const source = caseInsensitive ? pattern.slice(4) : pattern;
   try {
-    return new RegExp(`^(?:${source})$`, caseInsensitive ? 'i' : '').test(value);
+    return new RegExp(`^(?:${source})$`, caseInsensitive ? 'i' : '');
   } catch {
-    return false;
+    return undefined;
   }
 }
 
 /**
  * A group without visibility is always visible. Otherwise the selected values of the variable are tested against
- * `visibility.value` with `visibility.operator` (default `equals`). An unknown variable, or one still loading
- * with no value yet, hides the group. A refresh that keeps the previous value leaves the group mounted.
+ * `visibility.value` with `visibility.operator` (default `equals`). An unknown variable, an empty selection, an
+ * invalid pattern, or a variable still loading with no value yet, hides the group. A refresh that keeps the previous
+ * value leaves the group mounted.
  */
 export function isPanelGroupVisible(visibility: Visibility | undefined, variableValues: VariableStateMap): boolean {
   if (!visibility) {
@@ -39,19 +40,25 @@ export function isPanelGroupVisible(visibility: Visibility | undefined, variable
   if (!state || (state.loading && state.value === null)) {
     return false;
   }
-  const selected: string[] = [state.value ?? []].flat();
-  const matchesAny = (value: string): boolean =>
-    visibility.operator === 'matches' || visibility.operator === 'notMatches'
-      ? visibility.value.some((pattern) => matchesPattern(pattern, value))
-      : visibility.value.includes(value);
-
-  switch (visibility.operator) {
-    case 'notEquals':
-    case 'notMatches':
-      return !selected.some(matchesAny);
-    default:
-      return selected.some(matchesAny);
+  const selected = [state.value ?? []].flat();
+  if (selected.length === 0) {
+    return false;
   }
+  const operator = visibility.operator ?? 'equals';
+  if (operator === 'matches' || operator === 'notMatches') {
+    const patterns: RegExp[] = [];
+    for (const pattern of visibility.value) {
+      const expression = compilePattern(pattern);
+      if (!expression) {
+        return false;
+      }
+      patterns.push(expression);
+    }
+    const matched = selected.some((value) => patterns.some((pattern) => pattern.test(value)));
+    return operator === 'notMatches' ? !matched : matched;
+  }
+  const listed = selected.some((value) => visibility.value.includes(value));
+  return operator === 'notEquals' ? !listed : listed;
 }
 
 export interface VisibilityNotice {
@@ -59,11 +66,11 @@ export interface VisibilityNotice {
   description: string;
 }
 
-const operatorText: Record<NonNullable<Visibility['operator']>, string> = {
-  equals: 'is',
-  notEquals: 'is not',
-  matches: 'matches',
-  notMatches: 'does not match',
+const operatorText: Readonly<Record<NonNullable<Visibility['operator']>, string>> = {
+  equals: 'is any of',
+  notEquals: 'is none of',
+  matches: 'matches any of',
+  notMatches: 'matches none of',
 };
 
 export function visibilityNotice(visibility: Visibility, variableValues: VariableStateMap): VisibilityNotice {

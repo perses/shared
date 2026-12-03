@@ -52,7 +52,6 @@ export function GridLayout(props: GridLayoutProps): ReactElement {
     [hasViewPanel, isEditMode, updatePanelGroupLayouts],
   );
 
-  // Edit mode keeps hidden groups reachable.
   if (!isEditMode && !isPanelGroupVisible(groupDefinition.visibility, variableValues)) {
     return <></>;
   }

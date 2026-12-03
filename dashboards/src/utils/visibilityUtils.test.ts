@@ -83,6 +83,11 @@ describe('isPanelGroupVisible', () => {
       expect(isPanelGroupVisible(notPrd, { phase: { value: 'DEV', loading: true } })).toBe(true);
       expect(isPanelGroupVisible(notPrd, {})).toBe(false);
     });
+
+    it('is hidden when the selection is empty', () => {
+      expect(isPanelGroupVisible(notPrd, { phase: { value: [], loading: false } })).toBe(false);
+      expect(isPanelGroupVisible(notPrd, { phase: { value: null, loading: false } })).toBe(false);
+    });
   });
 
   describe('matches', () => {
@@ -126,6 +131,12 @@ describe('isPanelGroupVisible', () => {
     it('is hidden when a selected value matches', () => {
       expect(isPanelGroupVisible(notPrd, { phase: { value: ['DEV', 'PRD2'], loading: false } })).toBe(false);
     });
+
+    it('is hidden when the selection is empty or a pattern is invalid', () => {
+      expect(isPanelGroupVisible(notPrd, { phase: { value: [], loading: false } })).toBe(false);
+      const invalid: Visibility = { variable: 'phase', operator: 'notMatches', value: ['('] };
+      expect(isPanelGroupVisible(invalid, { phase: { value: 'DEV', loading: false } })).toBe(false);
+    });
   });
 });
 
@@ -135,11 +146,11 @@ describe('visibilityNotice', () => {
   it('describes the rule and whether the current selection hides the group', () => {
     expect(visibilityNotice(rule, { phase: { value: 'DEV', loading: false } })).toEqual({
       hidden: false,
-      description: 'Shown when phase is not PRD',
+      description: 'Shown when phase is none of PRD',
     });
     expect(visibilityNotice(rule, { phase: { value: 'PRD', loading: false } })).toEqual({
       hidden: true,
-      description: 'Shown when phase is not PRD',
+      description: 'Shown when phase is none of PRD',
     });
   });
 
@@ -148,7 +159,7 @@ describe('visibilityNotice', () => {
       visibilityNotice({ variable: 'phase', value: ['DEV'] }, { phase: { value: 'DEV', loading: false } }),
     ).toEqual({
       hidden: false,
-      description: 'Shown when phase is DEV',
+      description: 'Shown when phase is any of DEV',
     });
   });
 });
