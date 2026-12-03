@@ -15,6 +15,8 @@ export * from './BuiltinVariableAccordions';
 export * from './FixedValueVariableProvider';
 export * from './EditVariablesButton';
 export * from './SelectAllHeader';
+export * from './ListVariable';
+export * from './TextVariable';
 export * from './Variable';
 export * from './VariableEditor';
 export * from './VariableList';
