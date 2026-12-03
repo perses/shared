@@ -11,7 +11,6 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { TextField } from '@mui/material';
 import { useComponents } from '@perses-dev/components/next';
 import type { SelectListHeaderState, SelectValue } from '@perses-dev/components/next/primitives';
 import type { SortMethodName, VariableOption, VariableState } from '@perses-dev/plugin-system';
@@ -278,6 +277,7 @@ function ListVariable({ name, source }: VariableProps): ReactElement {
 }
 
 function TextVariable({ name, source }: VariableProps): ReactElement {
+  const { TextField } = useComponents().components;
   const ctx = useVariableDefinitionAndState(name, source);
   const state = ctx.state;
   const definition = ctx.definition as TextVariableDefinition;
@@ -295,26 +295,14 @@ function TextVariable({ name, source }: VariableProps): ReactElement {
     <TextField
       title={tempValue as string}
       value={tempValue}
-      onChange={(e) => {
-        setTempValue(e.target.value);
-      }}
+      onChange={(e) => setTempValue(e.target.value)}
       onBlur={() => setVariableValue(name, tempValue, source)}
       placeholder={name}
       label={definition?.spec.display?.name ?? name}
-      slotProps={{
-        input: {
-          readOnly: definition?.spec.constant ?? false,
-        },
-      }}
-      sx={{
-        width: `${inputWidth}px`,
-        '& .MuiInputBase-root': {
-          minHeight: '38px',
-        },
-        '& .MuiInputBase-input': {
-          textOverflow: 'ellipsis',
-        },
-      }}
+      readOnly={definition?.spec.constant ?? false}
+      size="sm"
+      width={`${inputWidth}px`}
+      slotProps={{ input: { style: { textOverflow: 'ellipsis' } } }}
     />
   );
 }
