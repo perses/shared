@@ -12,28 +12,34 @@
 // limitations under the License.
 
 import { TZDate } from '@date-fns/tz';
-import { Box, Stack, Typography, Button } from '@mui/material';
-import { DateTimeField, LocalizationProvider, StaticDateTimePicker } from '@mui/x-date-pickers';
+import { Alert, Box, Divider, Stack, Typography, Button } from '@mui/material';
+import { DateCalendar, DateTimeField, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
 import type { AbsoluteTimeRange } from '@perses-dev/spec';
-import type { ReactElement } from 'react';
+import { isValid } from 'date-fns';
+import type { ReactElement, ReactNode } from 'react';
 import { useState } from 'react';
 
 import { ErrorAlert } from '../ErrorAlert';
 import { ErrorBoundary } from '../ErrorBoundary';
-import { DATE_TIME_FORMAT, validateDateRange } from './utils';
+import { DATE_TIME_FORMAT, formatTimeRange } from './utils';
 
 export interface AbsoluteTimeFormProps {
   initialTimeRange: AbsoluteTimeRange;
   onChange: (timeRange: AbsoluteTimeRange) => void;
   onCancel: () => void;
   timeZone: string;
+  /** Content shown in place of the calendar until a date field is focused. */
+  quickSelection?: ReactNode;
+  /** Recently applied custom ranges, newest first. */
+  recentRanges?: AbsoluteTimeRange[];
 }
 
+const EMPTY_RANGES: AbsoluteTimeRange[] = [];
+
 /**
- * Start and End datetime picker, allowing use to select a specific time range selecting two absolute dates and times.
- * TODO: Use directly the MUI X ``DateTimePicker`` for datetime selection which is better. https://next.mui.com/x/react-date-pickers/date-time-picker/
- *   Use ``DateTimeRangePicker`` directly would be cool but paid https://next.mui.com/x/react-date-pickers/date-time-range-picker/
+ * Editable absolute range fields with a date-only calendar.
+ * Calendar selections use the start or end of the day in the selected timezone.
  * @param initialTimeRange initial time range to pre-select.
  * @param onChange event received when start and end has been selected (click on apply)
  * @param onCancel event received when user click on cancel
@@ -44,154 +50,93 @@ export const DateTimeRangePicker = ({
   onChange,
   onCancel,
   timeZone,
+  quickSelection,
+  recentRanges = EMPTY_RANGES,
 }: AbsoluteTimeFormProps): ReactElement => {
   const stdTimeZone = ['local', 'browser'].includes(timeZone.toLowerCase())
     ? new Intl.DateTimeFormat().resolvedOptions().timeZone
     : timeZone;
   const [timeRange, setTimeRange] = useState<AbsoluteTimeRange>(initialTimeRange);
-  const [showStartCalendar, setShowStartCalendar] = useState<boolean>(true);
-
-  const changeTimeRange = (newTime: Date, segment: keyof AbsoluteTimeRange): void => {
-    setTimeRange((prevTimeRange) => {
-      return {
-        ...prevTimeRange,
-        [segment]: newTime,
-      };
-    });
-  };
-
-  const onChangeStartTime = (newStartTime: Date): void => {
-    changeTimeRange(newStartTime, 'start');
-  };
-
-  const onChangeEndTime = (newEndTime: Date): void => {
-    changeTimeRange(newEndTime, 'end');
-  };
-
-  const updateDateRange = (): { start: Date; end: Date } | undefined => {
-    const newDates = {
-      start: timeRange.start,
-      end: timeRange.end,
-    };
-    const isValidDateRange = validateDateRange(newDates.start, newDates.end);
-    if (isValidDateRange) {
-      return newDates;
-    }
-  };
-
-  const onApply = (): void => {
-    const newDates = updateDateRange();
-    if (newDates) {
-      onChange(newDates);
-    }
-  };
+  const [activeField, setActiveField] = useState<keyof AbsoluteTimeRange | null>(null);
+  let error: string | undefined;
+  if (!isValid(timeRange.start) || !isValid(timeRange.end)) {
+    error = 'Enter a valid start and end time.';
+  } else if (timeRange.start >= timeRange.end) {
+    error = 'End time must be after start time.';
+  }
 
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
-      <Stack
-        spacing={2}
-        sx={(theme) => ({
-          padding: theme.spacing(1, 0, 2),
-        })}
-      >
-        {showStartCalendar && (
-          <Box
-            sx={(theme) => ({
-              // TODO: create separate reusable calendar component
-              '.MuiPickersLayout-contentWrapper': {
-                backgroundColor: theme.palette.background.default,
-              },
-            })}
-          >
-            <Typography variant="h3" padding={1} paddingLeft={2}>
-              Select Start Time
-            </Typography>
-            <StaticDateTimePicker
-              timezone={stdTimeZone}
-              displayStaticWrapperAs="desktop"
-              openTo="day"
-              disableHighlightToday={true}
-              value={new TZDate(timeRange.start, stdTimeZone)}
-              onChange={(newValue) => {
-                if (newValue === null) return;
-                onChangeStartTime(newValue);
-              }}
-              onAccept={() => {
-                setShowStartCalendar(false);
-              }}
-            />
-          </Box>
-        )}
-        {!showStartCalendar && (
-          <Box
-            sx={(theme) => ({
-              '.MuiPickersLayout-contentWrapper': {
-                backgroundColor: theme.palette.background.default,
-              },
-            })}
-          >
-            <Typography variant="h3" padding={1} paddingLeft={2}>
-              Select End Time
-            </Typography>
-            <StaticDateTimePicker
-              timezone={stdTimeZone}
-              displayStaticWrapperAs="desktop"
-              openTo="day"
-              disableHighlightToday={true}
-              value={new TZDate(timeRange.end, stdTimeZone)}
-              minDateTime={new TZDate(timeRange.start, stdTimeZone)}
-              onChange={(newValue) => {
-                if (newValue === null) return;
-                onChangeEndTime(newValue);
-              }}
-              onAccept={(newValue) => {
-                if (newValue === null) return;
-                setShowStartCalendar(true);
-                onChangeEndTime(newValue);
-              }}
-            />
-          </Box>
-        )}
-        <Stack direction="row" alignItems="center" gap={1} pl={1} pr={1}>
-          <ErrorBoundary FallbackComponent={ErrorAlert}>
-            <DateTimeField
-              data-testid="start_time_input"
-              timezone={stdTimeZone}
-              label="Start Time"
-              value={new TZDate(timeRange.start, stdTimeZone)}
-              onChange={(event: Date | null) => {
-                if (event) {
-                  onChangeStartTime(event);
+      <Stack direction={{ xs: 'column', sm: 'row' }} divider={<Divider orientation="vertical" flexItem />}>
+        <Stack spacing={2} sx={{ p: 2, width: { sm: 320 } }}>
+          <Typography variant="subtitle1">Time range</Typography>
+          {(['start', 'end'] as const).map((field) => (
+            <ErrorBoundary key={field} FallbackComponent={ErrorAlert}>
+              <DateTimeField
+                data-testid={`${field}_time_input`}
+                timezone={stdTimeZone}
+                label={field === 'start' ? 'Start Time' : 'End Time'}
+                value={new TZDate(timeRange[field], stdTimeZone)}
+                onFocus={() => setActiveField(field)}
+                onClick={() => setActiveField(field)}
+                onChange={(date: Date | null) =>
+                  setTimeRange((previous) => ({ ...previous, [field]: date ?? new Date(NaN) }))
                 }
-              }}
-              onBlur={() => updateDateRange()}
-              format={DATE_TIME_FORMAT}
-            />
-          </ErrorBoundary>
-          <ErrorBoundary FallbackComponent={ErrorAlert}>
-            <DateTimeField
-              data-testid="end_time_input"
-              timezone={stdTimeZone}
-              label="End Time"
-              value={new TZDate(timeRange.end, stdTimeZone)}
-              onChange={(event: Date | null) => {
-                if (event) {
-                  onChangeEndTime(event);
-                }
-              }}
-              onBlur={() => updateDateRange()}
-              format={DATE_TIME_FORMAT}
-            />
-          </ErrorBoundary>
+                format={DATE_TIME_FORMAT}
+              />
+            </ErrorBoundary>
+          ))}
+          {error && <Alert severity="error">{error}</Alert>}
+          <Stack direction="row" gap={1}>
+            <Button variant="contained" disabled={Boolean(error)} onClick={() => onChange(timeRange)}>
+              Apply
+            </Button>
+            <Button variant="outlined" onClick={onCancel}>
+              Cancel
+            </Button>
+          </Stack>
+          <Divider />
+          <Typography variant="subtitle2">Last searches</Typography>
+          {recentRanges.length === 0 ? (
+            <Typography variant="body2" color="text.secondary">
+              There are no previous searches so far.
+            </Typography>
+          ) : (
+            recentRanges.map((range) => (
+              <Button key={`${+range.start}-${+range.end}`} onClick={() => onChange(range)}>
+                {formatTimeRange(range, timeZone)}
+              </Button>
+            ))
+          )}
         </Stack>
-        <Stack direction="row" sx={{ padding: (theme) => theme.spacing(0, 1) }} gap={1}>
-          <Button variant="contained" onClick={() => onApply()} fullWidth>
-            Apply
-          </Button>
-          <Button variant="outlined" onClick={() => onCancel()} fullWidth>
-            Cancel
-          </Button>
-        </Stack>
+        <Box sx={{ p: 2, width: { sm: 352 }, minWidth: 0 }}>
+          {activeField ? (
+            <Stack spacing={1}>
+              <Typography variant="subtitle1">
+                {activeField === 'start' ? 'Select start date' : 'Select end date'}
+              </Typography>
+              <DateCalendar
+                timezone={stdTimeZone}
+                value={isValid(timeRange[activeField]) ? new TZDate(timeRange[activeField], stdTimeZone) : null}
+                onChange={(date: Date | null, selectionState) => {
+                  if (selectionState !== 'finish' || !date || !isValid(date)) return;
+                  const boundary = new TZDate(date, stdTimeZone);
+                  boundary.setHours(
+                    activeField === 'start' ? 0 : 23,
+                    activeField === 'start' ? 0 : 59,
+                    activeField === 'start' ? 0 : 59,
+                    0,
+                  );
+                  setTimeRange((previous) => ({ ...previous, [activeField]: new Date(boundary) }));
+                  setActiveField(null);
+                }}
+              />
+              <Button onClick={() => setActiveField(null)}>Quick selections</Button>
+            </Stack>
+          ) : (
+            (quickSelection ?? <Typography color="text.secondary">Select a field to choose a date.</Typography>)
+          )}
+        </Box>
       </Stack>
     </LocalizationProvider>
   );

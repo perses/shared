@@ -11,13 +11,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box, MenuItem, Popover, Select, IconButton, TextField, Stack } from '@mui/material';
+import { Box, Button, Divider, Popover, TextField, Stack, Typography } from '@mui/material';
 import type { TimeRangeValue, AbsoluteTimeRange } from '@perses-dev/spec';
 import { isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
 import Calendar from 'mdi-material-ui/Calendar';
-import EarthIcon from 'mdi-material-ui/Earth';
 import type { ReactElement } from 'react';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
 import { useTimeZone } from '../context';
 import type { TimeOption } from '../model';
@@ -26,7 +25,8 @@ import { getTimeZoneOptions } from '../model/timeZoneOption';
 import { SettingsAutocomplete } from '../SettingsAutocomplete';
 import { getGMTOffset } from '../utils/format';
 import { DateTimeRangePicker } from './DateTimeRangePicker';
-import { buildCustomTimeOption, formatTimeRange } from './utils';
+import { QuickTimeRanges } from './QuickTimeRanges';
+import { formatTimeRange } from './utils';
 
 interface TimeRangeSelectorProps {
   /**
@@ -34,8 +34,7 @@ interface TimeRangeSelectorProps {
    */
   value: TimeRangeValue;
   /**
-   * The list of time options to display in the dropdown.
-   * The component will automatically add the last two options as a zoom out x2 and a custom absolute time range.
+   * Relative shortcuts displayed on the right of the popover.
    */
   timeOptions: TimeOption[];
   /**
@@ -43,11 +42,11 @@ interface TimeRangeSelectorProps {
    */
   onChange: (value: TimeRangeValue) => void;
   /**
-   * Custom line height for the select component.
+   * Custom line height for the trigger.
    */
   height?: string;
   /**
-   * Whether to show the custom time range option.
+   * Whether to show custom time range fields.
    * Defaults to true.
    */
   showCustomTimeRange?: boolean;
@@ -76,23 +75,9 @@ export function TimeRangeSelector({
   const { timeZone: ctxTimeZone } = useTimeZone();
   const timeZone = timeZoneProp ?? ctxTimeZone;
 
-  const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
-  const [showCustomDateSelector, setShowCustomDateSelector] = useState(false);
-
-  const convertedTimeRange = useMemo(() => {
-    return isRelativeTimeRange(value) ? toAbsoluteTimeRange(value) : value;
-  }, [value]);
-
-  const lastOption = useMemo(
-    () => buildCustomTimeOption(isRelativeTimeRange(value) ? undefined : value, timeZone),
-    [value, timeZone],
-  );
-
-  const [open, setOpen] = useState(false);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [recentRanges, setRecentRanges] = useState<AbsoluteTimeRange[]>([]);
   const tzOptions = timeZoneOptions ?? getTimeZoneOptions();
-  const [tzAnchorEl, setTzAnchorEl] = useState<HTMLElement | null>(null);
-  const tzOpen = Boolean(tzAnchorEl);
-  const tzLabel = tzOptions.find((o) => o.value === timeZone)?.display ?? timeZone;
   const tzOffset = getGMTOffset(timeZone);
   const localOffset = getGMTOffset('local');
   const tzAutocompleteOptions = tzOptions.map((o) => ({ id: o.value, label: o.display }));
@@ -101,125 +86,87 @@ export function TimeRangeSelector({
     timeOptions.find((opt) => formatTimeRange(opt.value, timeZone) === formatTimeRange(value, timeZone))?.display ??
     formatTimeRange(value, timeZone);
 
+  const selectRange = (range: TimeRangeValue): void => {
+    if (!isRelativeTimeRange(range)) {
+      setRecentRanges((previous) => [
+        range,
+        ...previous.filter((item) => +item.start !== +range.start || +item.end !== +range.end).slice(0, 4),
+      ]);
+    }
+    onChange(range);
+    setAnchorEl(null);
+  };
+  const quickSelection = <QuickTimeRanges value={value} timeOptions={timeOptions} onChange={selectRange} />;
+
   return (
     <>
-      <Popover
-        anchorEl={tzAnchorEl}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        open={tzOpen}
-        onClose={() => setTzAnchorEl(null)}
-        sx={(theme) => ({ padding: theme.spacing(1) })}
+      <Button
+        variant="outlined"
+        endIcon={<Calendar />}
+        aria-label={`Select time range. Currently set to ${displayValue}`}
+        aria-haspopup="dialog"
+        aria-expanded={Boolean(anchorEl)}
+        onClick={(event) => setAnchorEl(event.currentTarget)}
+        sx={height ? { lineHeight: height, py: 0 } : undefined}
       >
-        <Box
-          sx={{ p: 1, minWidth: 260 }}
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-        >
-          <SettingsAutocomplete
-            options={tzAutocompleteOptions}
-            value={tzAutocompleteValue}
-            onChange={(_e, option) => {
-              if (option) {
-                const selected = tzOptions.find((o) => o.value === option.id);
-                if (selected) onTimeZoneChange?.(selected);
-              }
-              setTzAnchorEl(null);
-            }}
-            disableClearable
-            renderInput={(params) => <TextField {...params} placeholder="Search timezones" size="small" />}
-          />
-        </Box>
-      </Popover>
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <span>{displayValue}</span>
+          {tzOffset !== localOffset && (
+            <Typography variant="caption" color="text.secondary">
+              {tzOffset}
+            </Typography>
+          )}
+        </Stack>
+      </Button>
       <Popover
         anchorEl={anchorEl}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        open={showCustomDateSelector}
-        onClose={() => setShowCustomDateSelector(false)}
-        sx={(theme) => ({ padding: theme.spacing(2) })}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
+        slotProps={{ paper: { role: 'dialog', 'aria-label': 'Select time range' } }}
       >
-        <DateTimeRangePicker
-          initialTimeRange={convertedTimeRange}
-          onChange={(value: AbsoluteTimeRange) => {
-            onChange(value);
-            setShowCustomDateSelector(false);
-            setOpen(false);
-          }}
-          onCancel={() => setShowCustomDateSelector(false)}
-          timeZone={timeZone}
-        />
+        <Box>
+          {showCustomTimeRange ? (
+            <DateTimeRangePicker
+              initialTimeRange={isRelativeTimeRange(value) ? toAbsoluteTimeRange(value) : value}
+              onChange={selectRange}
+              onCancel={() => setAnchorEl(null)}
+              timeZone={timeZone}
+              quickSelection={quickSelection}
+              recentRanges={recentRanges}
+            />
+          ) : (
+            <Box sx={{ p: 2, width: 320 }}>{quickSelection}</Box>
+          )}
+          <Divider />
+          <Box sx={{ p: 2 }}>
+            {onTimeZoneChange ? (
+              <SettingsAutocomplete
+                options={tzAutocompleteOptions}
+                value={tzAutocompleteValue}
+                onChange={(_event, option) => {
+                  const selected = tzOptions.find((item) => item.value === option?.id);
+                  if (selected) onTimeZoneChange(selected);
+                }}
+                disableClearable
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="Timezone"
+                    size="small"
+                    inputProps={{ ...params.inputProps, 'aria-label': 'Timezone' }}
+                  />
+                )}
+              />
+            ) : (
+              <Typography variant="body2">
+                Timezone: {tzOptions.find((option) => option.value === timeZone)?.display ?? timeZone}
+              </Typography>
+            )}
+          </Box>
+        </Box>
       </Popover>
-      <Box ref={setAnchorEl}>
-        <Select
-          open={open}
-          value={formatTimeRange(value, timeZone)}
-          onClick={() => setOpen(!open)}
-          IconComponent={Calendar}
-          renderValue={() => (
-            <Stack direction="row" alignItems="center" spacing={1}>
-              <span>{displayValue}</span>
-              {tzOffset !== localOffset && (
-                <Box sx={{ typography: 'caption', color: 'text.secondary' }}>· {tzOffset}</Box>
-              )}
-            </Stack>
-          )}
-          inputProps={{ 'aria-label': `Select time range. Currently set to ${displayValue}` }}
-          sx={{
-            '.MuiSelect-icon': { marginTop: '1px', transform: 'none' },
-            '.MuiSelect-select.MuiSelect-outlined.MuiInputBase-input': { paddingRight: '36px' },
-            '.MuiSelect-select': height ? { lineHeight: height, paddingY: 0 } : {},
-          }}
-        >
-          <MenuItem
-            disableRipple
-            onClick={(e: React.MouseEvent) => {
-              e.preventDefault();
-              e.stopPropagation();
-            }}
-            sx={{ cursor: 'default', '&:hover': { backgroundColor: 'transparent' }, py: 0.5, px: 1 }}
-          >
-            <Box sx={{ display: 'flex', alignItems: 'center', width: '100%', justifyContent: 'space-between' }}>
-              <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-                <Box sx={{ typography: 'subtitle1' }}>Time Range</Box>
-                <Box sx={{ color: 'text.secondary', typography: 'caption', mt: 0.25 }}>Timezone: {tzLabel}</Box>
-              </Box>
-              <Box sx={{ display: 'flex', alignItems: 'center', pr: 1, ml: 1.5 }}>
-                <IconButton
-                  size="small"
-                  aria-label="Select timezone"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setTzAnchorEl(e.currentTarget);
-                  }}
-                >
-                  <EarthIcon fontSize="small" />
-                </IconButton>
-              </Box>
-            </Box>
-          </MenuItem>
-          {timeOptions.map((item, idx) => (
-            <MenuItem
-              key={idx}
-              value={formatTimeRange(item.value, timeZone)}
-              onClick={() => {
-                onChange(item.value);
-              }}
-            >
-              {item.display}
-            </MenuItem>
-          ))}
-          {showCustomTimeRange && (
-            <MenuItem
-              value={formatTimeRange(lastOption.value, timeZone)}
-              onClick={() => setShowCustomDateSelector(true)}
-            >
-              {lastOption.display}
-            </MenuItem>
-          )}
-        </Select>
-      </Box>
     </>
   );
 }
