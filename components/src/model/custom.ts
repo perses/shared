@@ -54,7 +54,9 @@ const DATA_SIZE_UNITS = new Set([
   'decbits/sec',
 ]);
 
-const ELECTRICITY_UNITS = new Set(Object.keys(ELECTRICITY_UNIT_CONFIG));
+const ELECTRICITY_SYMBOLS = new Map(
+  Object.entries(ELECTRICITY_UNIT_CONFIG).map(([key, config]) => [key, config.symbol]),
+);
 
 const CURRENCY_UNITS = new Set([
   'usd',
@@ -121,9 +123,10 @@ export function applyCustomLabel(formatted: string, customLabel?: string, unit?:
     return applyDataSizeCustomLabel(formatted, label);
   }
 
-  if (unit && ELECTRICITY_UNITS.has(unit) && formatted.endsWith(unit)) {
+  const symbol = unit && ELECTRICITY_SYMBOLS.get(unit);
+  if (symbol && formatted.endsWith(symbol)) {
     // Replace the base symbol while preserving the formatted quantity and its SI prefix.
-    return `${formatted.slice(0, -unit.length).trimEnd()} ${label}`;
+    return `${formatted.slice(0, -symbol.length).trimEnd()} ${label}`;
   }
 
   if (unit && CURRENCY_UNITS.has(unit)) {

@@ -13,6 +13,8 @@
 
 package common
 
+import "github.com/perses/shared/cue/common/migrate"
+
 myFormat: #format & {
 	unit:          "decimal"
 	decimalPlaces: 0
@@ -27,6 +29,10 @@ myFormatWithCustomLabel: #format & {
 	decimalPlaces: 1
 }
 
-electricityFormats: [for u in ["W", "var", "VA", "Wh", "varh", "VAh", "Ah", "Ω", "V", "A", "Hz"] {
+electricityFormats: [for u in ["watts", "volt-amperes-reactive", "volt-amperes", "watt-hours", "volt-ampere-reactive-hours", "volt-ampere-hours", "ampere-hours", "ohms", "volts", "amperes", "hertz"] {
 	#format & {unit: u, decimalPlaces: 2, shortValues: true}
+}]
+
+migratedElectricityFormats: [for id in ["watt", "voltampreact", "voltamp", "watth", "amph", "ohm", "volt", "amp", "hertz"] {
+	#format & {unit: migrate.#mapping.unit[id]}
 }]

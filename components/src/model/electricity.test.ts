@@ -11,55 +11,56 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { UnitTestCase } from './types';
 import { formatValue } from './units';
 
+const ELECTRICITY_TESTS: UnitTestCase[] = [
+  { value: 1500, format: { unit: 'watts', shortValues: false }, expected: '1,500 W' },
+  { value: 1500, format: { unit: 'volt-amperes-reactive', shortValues: false }, expected: '1,500 var' },
+  { value: 1500, format: { unit: 'volt-amperes', shortValues: false }, expected: '1,500 VA' },
+  { value: 1500, format: { unit: 'watt-hours', shortValues: false }, expected: '1,500 Wh' },
+  { value: 1500, format: { unit: 'volt-ampere-reactive-hours', shortValues: false }, expected: '1,500 varh' },
+  { value: 1500, format: { unit: 'volt-ampere-hours', shortValues: false }, expected: '1,500 VAh' },
+  { value: 1500, format: { unit: 'ampere-hours', shortValues: false }, expected: '1,500 Ah' },
+  { value: 1500, format: { unit: 'ohms', shortValues: false }, expected: '1,500 Ω' },
+  { value: 1500, format: { unit: 'volts', shortValues: false }, expected: '1,500 V' },
+  { value: 1500, format: { unit: 'amperes', shortValues: false }, expected: '1,500 A' },
+  { value: 1500, format: { unit: 'hertz', shortValues: false }, expected: '1,500 Hz' },
+  { value: 999, format: { unit: 'watts' }, expected: '999 W' },
+  { value: 1000, format: { unit: 'watts' }, expected: '1 kW' },
+  { value: 1_500_000, format: { unit: 'watts' }, expected: '1.5 MW' },
+  { value: -1_500_000_000, format: { unit: 'watts' }, expected: '-1.5 GW' },
+  { value: 50_000, format: { unit: 'hertz' }, expected: '50 kHz' },
+  { value: 2500, format: { unit: 'watt-hours' }, expected: '2.5 kWh' },
+  { value: 0, format: { unit: 'amperes' }, expected: '0 A' },
+  { value: 0.025, format: { unit: 'amperes' }, expected: '25 mA' },
+  { value: -0.00012, format: { unit: 'volts' }, expected: '-120 µV' },
+  { value: 0.001, format: { unit: 'ampere-hours' }, expected: '1 mAh' },
+  { value: 1500, format: { unit: 'volt-ampere-reactive-hours' }, expected: '1.5 kvarh' },
+  { value: 1500, format: { unit: 'volt-ampere-hours' }, expected: '1.5 kVAh' },
+  { value: 1e6, format: { unit: 'ohms' }, expected: '1 MΩ' },
+  { value: 0.025, format: { unit: 'amperes', shortValues: false }, expected: '0.025 A' },
+  { value: -1256, format: { unit: 'volts', shortValues: true, decimalPlaces: 2 }, expected: '-1.26 kV' },
+  { value: -1.256, format: { unit: 'watts', decimalPlaces: 2 }, expected: '-1.26 W' },
+  { value: 50, format: { unit: 'hertz', customLabel: 'cycles/s' }, expected: '50 cycles/s' },
+  { value: 1500, format: { unit: 'watts', customLabel: 'load' }, expected: '1.5 k load' },
+  { value: 0.025, format: { unit: 'amperes', customLabel: 'load' }, expected: '25 m load' },
+  { value: -0.00012, format: { unit: 'ampere-hours', customLabel: 'load' }, expected: '-120 µ load' },
+  { value: 999.95, format: { unit: 'watts', shortValues: true }, expected: '1 kW' },
+  { value: 999.49, format: { unit: 'watts' }, expected: '999 W' },
+  { value: -999_950, format: { unit: 'watts' }, expected: '-1 MW' },
+  { value: 0.99995, format: { unit: 'amperes' }, expected: '1 A' },
+  { value: 999.95, format: { unit: 'watts', decimalPlaces: 1 }, expected: '1.0 kW' },
+  { value: 999.95, format: { unit: 'watts', decimalPlaces: 2 }, expected: '999.95 W' },
+  { value: 999.95, format: { unit: 'watts', shortValues: false, decimalPlaces: 1 }, expected: '1,000.0 W' },
+  { value: 9.9995e32, format: { unit: 'watts' }, expected: '1,000 QW' },
+];
+
 describe('electricity formatValue', () => {
-  it.each(['W', 'var', 'VA', 'Wh', 'varh', 'VAh', 'Ah', 'Ω', 'V', 'A', 'Hz'] as const)(
-    'preserves the selected unit %s',
-    (unit) => {
-      expect(formatValue(1500, { unit, shortValues: false })).toBe(`1,500 ${unit}`);
+  it.each(ELECTRICITY_TESTS)(
+    'returns $expected when $value is formatted with $format',
+    ({ value, format, expected }) => {
+      expect(formatValue(value, format)).toBe(expected);
     },
   );
-
-  it.each([
-    [999, 'W', '999 W'],
-    [1000, 'W', '1 kW'],
-    [1_500_000, 'W', '1.5 MW'],
-    [-1_500_000_000, 'W', '-1.5 GW'],
-    [50_000, 'Hz', '50 kHz'],
-    [2500, 'Wh', '2.5 kWh'],
-    [0, 'A', '0 A'],
-    [0.025, 'A', '25 mA'],
-    [-0.00012, 'V', '-120 µV'],
-    [0.001, 'Ah', '1 mAh'],
-    [1500, 'varh', '1.5 kvarh'],
-    [1500, 'VAh', '1.5 kVAh'],
-    [1e6, 'Ω', '1 MΩ'],
-  ] as const)('formats %s %s as %s by default', (value, unit, expected) => {
-    expect(formatValue(value, { unit })).toBe(expected);
-  });
-
-  it('keeps fractional measurements in the base unit when shortening is disabled', () => {
-    expect(formatValue(0.025, { unit: 'A', shortValues: false })).toBe('0.025 A');
-  });
-
-  it('applies requested precision after scaling', () => {
-    expect(formatValue(-1256, { unit: 'V', shortValues: true, decimalPlaces: 2 })).toBe('-1.26 kV');
-  });
-
-  it.each([
-    [1500, 'W', '1.5 k load'],
-    [0.025, 'A', '25 m load'],
-    [-0.00012, 'Ah', '-120 µ load'],
-  ] as const)('preserves the SI prefix when labeling %s %s', (value, unit, expected) => {
-    expect(formatValue(value, { unit, customLabel: 'load' })).toBe(expected);
-  });
-
-  it('applies decimal places to the input value', () => {
-    expect(formatValue(-1.256, { unit: 'W', decimalPlaces: 2 })).toBe('-1.26 W');
-  });
-
-  it('replaces the symbol when a custom label is set', () => {
-    expect(formatValue(50, { unit: 'Hz', customLabel: 'cycles/s' })).toBe('50 cycles/s');
-  });
 });

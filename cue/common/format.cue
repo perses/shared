@@ -83,7 +83,7 @@ import "strings"
 }
 
 #electricityFormat: {
-	unit: "W" | "var" | "VA" | "Wh" | "varh" | "VAh" | "Ah" | "Ω" | "V" | "A" | "Hz"
+	unit: "watts" | "volt-amperes-reactive" | "volt-amperes" | "watt-hours" | "volt-ampere-reactive-hours" | "volt-ampere-hours" | "ampere-hours" | "ohms" | "volts" | "amperes" | "hertz"
 	decimalPlaces?: number
 	shortValues?:   bool
 }

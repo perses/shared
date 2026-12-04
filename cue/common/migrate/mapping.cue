@@ -38,6 +38,16 @@ package migrate
 		// bytes units
 		bytes:    "bytes"
 		decbytes: "decbytes"
+		// Electricity units with matching input scales in Grafana and Perses.
+		watt:         "watts"
+		voltampreact: "volt-amperes-reactive"
+		voltamp:      "volt-amperes"
+		watth:        "watt-hours"
+		amph:         "ampere-hours"
+		ohm:          "ohms"
+		volt:         "volts"
+		amp:          "amperes"
+		hertz:        "hertz"
 		// throughput units
 		bps: "bits/sec"
 		binbps: "decbits/sec"

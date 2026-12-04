@@ -14,7 +14,7 @@
 import { MAX_SIGNIFICANT_DIGITS } from './constants';
 import { formatDecimal } from './decimal';
 import type { UnitConfig, UnitGroupConfig } from './types';
-import { shouldShortenValues } from './utils';
+import { limitDecimalPlaces, shouldShortenValues } from './utils';
 
 export const ELECTRICITY_GROUP_CONFIG: UnitGroupConfig = {
   label: 'Electricity',
@@ -23,30 +23,30 @@ export const ELECTRICITY_GROUP_CONFIG: UnitGroupConfig = {
 };
 
 type ElectricityUnit =
-     | 'watts'
-     | 'volt-amperes-reactive'
-     | 'volt-amperes'
-     | 'watt-hours'
-     | 'volt-ampere-reactive-hours'
-     | 'volt-ampere-hours'
-     | 'ampere-hours'
-     | 'ohms'
-     | 'volts'
-     | 'amperes'
-     | 'hertz';
+  | 'watts'
+  | 'volt-amperes-reactive'
+  | 'volt-amperes'
+  | 'watt-hours'
+  | 'volt-ampere-reactive-hours'
+  | 'volt-ampere-hours'
+  | 'ampere-hours'
+  | 'ohms'
+  | 'volts'
+  | 'amperes'
+  | 'hertz';
 
-export const ELECTRICITY_UNIT_CONFIG: Readonly<Record<ElectricityUnit, UnitConfig>> = {
-  W: { group: 'Electricity', label: 'Watts (W)' },
-  var: { group: 'Electricity', label: 'Volt-amperes reactive (var)' },
-  VA: { group: 'Electricity', label: 'Volt-amperes (VA)' },
-  Wh: { group: 'Electricity', label: 'Watt-hours (Wh)' },
-  varh: { group: 'Electricity', label: 'Reactive energy (varh)' },
-  VAh: { group: 'Electricity', label: 'Apparent energy (VAh)' },
-  Ah: { group: 'Electricity', label: 'Ampere-hours (Ah)' },
-  Ω: { group: 'Electricity', label: 'Ohms (Ω)' },
-  V: { group: 'Electricity', label: 'Volts (V)' },
-  A: { group: 'Electricity', label: 'Amperes (A)' },
-  Hz: { group: 'Electricity', label: 'Hertz (Hz)' },
+export const ELECTRICITY_UNIT_CONFIG: Readonly<Record<ElectricityUnit, UnitConfig & { symbol: string }>> = {
+  watts: { symbol: 'W', group: 'Electricity', label: 'Watts (W)' },
+  'volt-amperes-reactive': { symbol: 'var', group: 'Electricity', label: 'Volt-amperes reactive (var)' },
+  'volt-amperes': { symbol: 'VA', group: 'Electricity', label: 'Volt-amperes (VA)' },
+  'watt-hours': { symbol: 'Wh', group: 'Electricity', label: 'Watt-hours (Wh)' },
+  'volt-ampere-reactive-hours': { symbol: 'varh', group: 'Electricity', label: 'Reactive energy (varh)' },
+  'volt-ampere-hours': { symbol: 'VAh', group: 'Electricity', label: 'Apparent energy (VAh)' },
+  'ampere-hours': { symbol: 'Ah', group: 'Electricity', label: 'Ampere-hours (Ah)' },
+  ohms: { symbol: 'Ω', group: 'Electricity', label: 'Ohms (Ω)' },
+  volts: { symbol: 'V', group: 'Electricity', label: 'Volts (V)' },
+  amperes: { symbol: 'A', group: 'Electricity', label: 'Amperes (A)' },
+  hertz: { symbol: 'Hz', group: 'Electricity', label: 'Hertz (Hz)' },
 };
 
 export type ElectricityFormatOptions = {
@@ -98,11 +98,18 @@ export function formatElectricity(
       value *= 1000;
       scale--;
     }
+
+    // At the upper edge of a prefix, the rounded magnitude may already be 1,000.
+    const places = Math.trunc(limitDecimalPlaces(decimalPlaces) ?? MAX_SIGNIFICANT_DIGITS - 3);
+    if (scale < SI_PREFIXES.length - 1 && Math.abs(value) >= 1000 - 0.5 * 10 ** -places) {
+      value = Math.sign(value);
+      scale++;
+    }
   }
 
   const quantity =
     shorten && decimalPlaces === undefined
       ? shortNumberFormat.format(value)
       : formatDecimal(value, { decimalPlaces, shortValues: false });
-  return `${quantity} ${SI_PREFIXES[scale]}${unit}`;
+  return `${quantity} ${SI_PREFIXES[scale]}${ELECTRICITY_UNIT_CONFIG[unit].symbol}`;
 }
