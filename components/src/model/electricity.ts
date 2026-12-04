@@ -22,7 +22,18 @@ export const ELECTRICITY_GROUP_CONFIG: UnitGroupConfig = {
   shortValues: true,
 };
 
-type ElectricityUnit = 'W' | 'var' | 'VA' | 'Wh' | 'varh' | 'VAh' | 'Ah' | 'Ω' | 'V' | 'A' | 'Hz';
+type ElectricityUnit =
+     | 'watts'
+     | 'volt-amperes-reactive'
+     | 'volt-amperes'
+     | 'watt-hours'
+     | 'volt-ampere-reactive-hours'
+     | 'volt-ampere-hours'
+     | 'ampere-hours'
+     | 'ohms'
+     | 'volts'
+     | 'amperes'
+     | 'hertz';
 
 export const ELECTRICITY_UNIT_CONFIG: Readonly<Record<ElectricityUnit, UnitConfig>> = {
   W: { group: 'Electricity', label: 'Watts (W)' },
