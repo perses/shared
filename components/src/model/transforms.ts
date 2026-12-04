@@ -90,8 +90,8 @@ export const TRANSFORM_TEXT = {
   PivotByLabel: 'Pivot by label',
 };
 
-const TRANSFORMS_REQUIRING_EACH_SAMPLE = new Set<Transform['kind']>(['PivotByLabel']);
+const TRANSFORMS_REQUIRING_EACH_SAMPLE: ReadonlySet<Transform['kind']> = new Set(['PivotByLabel']);
 
-export function transformRequiresEachSample(kind: string): boolean {
-  return TRANSFORMS_REQUIRING_EACH_SAMPLE.has(kind as Transform['kind']);
+export function transformRequiresEachSample(kind: Transform['kind']): boolean {
+  return TRANSFORMS_REQUIRING_EACH_SAMPLE.has(kind);
 }
