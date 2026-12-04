@@ -18,7 +18,7 @@ import { ELECTRICITY_UNIT_CONFIG } from './electricity';
  * `unit` remains the stable key (multi-axis, maps, UI config);
  * `customLabel` only changes the text shown after the scaled quantity.
  *
- * Data sizes (bytes/bits): keep SI/IEC scale (Ki, Mi, K, M, …) and replace the
+ * Data sizes (bytes/bits) and Electricity (watts/ohms): keep SI/IEC scale (Ki, Mi, K, M, …) and replace the
  * base unit — e.g. "1.46 KiB" + "prout" → "1.46 Ki prout" (not "gigaprout").
  * Dates stay untouched (structured timestamps).
  */
