@@ -24,7 +24,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { LinkEditorForm } from '@perses-dev/components';
+import { isTagLink, LinkEditorForm } from '@perses-dev/components';
 import type { Link, TagLink, URLLink } from '@perses-dev/spec';
 import MinusIcon from 'mdi-material-ui/Minus';
 import PlusIcon from 'mdi-material-ui/Plus';
@@ -76,55 +76,99 @@ export function LinksEditor({ control, ...props }: LinksEditorProps): ReactEleme
 
 const EMPTY_URL_LINK: URLLink = { url: '', name: '', tooltip: '', renderVariables: false, targetBlank: false };
 
-function isTagLink(link: Link): link is TagLink {
-  return 'tags' in link && Array.isArray(link.tags);
-}
-
 function LinkControl({ control, index }: { control: Control<PanelEditorValues>; index: number }): ReactElement {
   return (
     <Controller
       control={control}
       name={`panelDefinition.spec.links.${index}`}
-      render={({ field, field: { value }, fieldState }) => {
-        const link = value ?? EMPTY_URL_LINK;
-        const update = (next: Link): void => {
-          field.onChange(next);
-        };
-        return (
-          <Stack gap={1} flexGrow={1}>
-            <FormControl fullWidth>
-              <InputLabel id={`panel-link-kind-${index}`}>Kind</InputLabel>
-              <Select
-                labelId={`panel-link-kind-${index}`}
-                label="Kind"
-                value={isTagLink(link) ? 'tags' : 'url'}
-                onChange={(event) => {
-                  if (event.target.value === 'tags') {
-                    update(toTagLink(link));
-                    return;
-                  }
-                  update(toURLLink(link));
-                }}
-              >
-                <MenuItem value="url">URL</MenuItem>
-                <MenuItem value="tags">Dashboards by tag</MenuItem>
-              </Select>
-            </FormControl>
-            {isTagLink(link) ? (
-              <TagLinkFields link={link} onBlur={field.onBlur} onChange={update} />
-            ) : (
-              <URLLinkFields
-                link={link}
-                errorMessage={fieldState.error?.message}
-                onBlur={field.onBlur}
-                onChange={update}
-              />
-            )}
-          </Stack>
-        );
-      }}
+      render={({ field, field: { value }, fieldState }) => (
+        <LinkFields
+          index={index}
+          link={value ?? EMPTY_URL_LINK}
+          errorMessage={fieldState.error?.message}
+          onBlur={field.onBlur}
+          onChange={field.onChange}
+        />
+      )}
     />
   );
+}
+
+function LinkFields({
+  index,
+  link,
+  errorMessage,
+  onBlur,
+  onChange,
+}: {
+  index: number;
+  link: Link;
+  errorMessage?: string;
+  onBlur: () => void;
+  onChange: (link: Link) => void;
+}): ReactElement {
+  const [kind, setKind] = useState<'url' | 'tags'>(isTagLink(link) ? 'tags' : 'url');
+  const tagErrors = kind === 'tags' ? tagFieldErrors(link, errorMessage) : undefined;
+
+  return (
+    <Stack gap={1} flexGrow={1}>
+      <FormControl fullWidth>
+        <InputLabel id={`panel-link-kind-${index}`}>Kind</InputLabel>
+        <Select
+          labelId={`panel-link-kind-${index}`}
+          label="Kind"
+          value={kind}
+          onChange={(event) => {
+            const next = event.target.value === 'tags' ? 'tags' : 'url';
+            setKind(next);
+            onChange(next === 'tags' ? toTagLink(link) : toURLLink(link));
+          }}
+        >
+          <MenuItem value="url">URL</MenuItem>
+          <MenuItem value="tags">Dashboards by tag</MenuItem>
+        </Select>
+      </FormControl>
+      {kind === 'tags' ? (
+        <TagLinkFields
+          link={asTagLink(link)}
+          nameError={tagErrors?.name}
+          tagsError={tagErrors?.tags}
+          onBlur={onBlur}
+          onChange={onChange}
+        />
+      ) : (
+        <URLLinkFields link={asURLLink(link)} errorMessage={errorMessage} onBlur={onBlur} onChange={onChange} />
+      )}
+    </Stack>
+  );
+}
+
+function tagFieldErrors(link: Link, schemaMessage?: string): { name?: string; tags?: string } {
+  const tags = (link.tags ?? []).filter((tag) => tag.trim() !== '');
+  if (tags.length === 0) {
+    return { tags: 'At least one tag is required' };
+  }
+  if (schemaMessage === 'a tag link must set a name') {
+    return { name: schemaMessage };
+  }
+  if (schemaMessage !== undefined && schemaMessage !== 'URL is required') {
+    return { tags: schemaMessage };
+  }
+  return {};
+}
+
+function asTagLink(link: Link): TagLink {
+  if (isTagLink(link)) {
+    return link;
+  }
+  return toTagLink(link);
+}
+
+function asURLLink(link: Link): URLLink {
+  if (!isTagLink(link)) {
+    return link;
+  }
+  return toURLLink(link);
 }
 
 function toTagLink(link: Link): TagLink {
@@ -135,6 +179,7 @@ function toTagLink(link: Link): TagLink {
     targetBlank: link.targetBlank,
     keepTime: link.keepTime,
     includeVariables: link.includeVariables,
+    placement: link.placement,
   };
 }
 
@@ -147,6 +192,7 @@ function toURLLink(link: Link): URLLink {
     targetBlank: link.targetBlank,
     keepTime: link.keepTime,
     includeVariables: link.includeVariables,
+    placement: link.placement,
   };
 }
 
@@ -214,10 +260,14 @@ function URLLinkFields({
 
 function TagLinkFields({
   link,
+  nameError,
+  tagsError,
   onBlur,
   onChange,
 }: {
   link: TagLink;
+  nameError?: string;
+  tagsError?: string;
   onBlur: () => void;
   onChange: (link: TagLink) => void;
 }): ReactElement {
@@ -227,15 +277,17 @@ function TagLinkFields({
       <TextField
         label="Name"
         value={link.name}
+        error={nameError !== undefined}
+        helperText={nameError}
         onBlur={onBlur}
         onChange={(event) => onChange({ ...link, name: event.target.value })}
       />
       <TextField
         label="Tags"
-        required
         value={tagsText}
+        error={tagsError !== undefined}
         onBlur={onBlur}
-        helperText="Comma-separated. A dashboard must have every tag."
+        helperText={tagsError ?? 'Comma-separated. A dashboard must have every tag.'}
         onChange={(event) => {
           const text = event.target.value;
           setTagsText(text);

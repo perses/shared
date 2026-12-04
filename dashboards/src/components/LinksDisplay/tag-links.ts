@@ -44,7 +44,7 @@ export function tagLinkTargets(
   );
 }
 
-/** Appends time and variables to an existing URL. A URL copies every current variable. */
+/** Appends time and variables. A URL and a tag menu both copy every current variable. */
 export function appendLinkState(
   url: string,
   input: {
@@ -118,7 +118,11 @@ function appendTimeRange(replace: Set<string>, additions: string[], timeRange: T
 function queryParamName(part: string): string {
   const eq = part.indexOf('=');
   const raw = eq >= 0 ? part.slice(0, eq) : part;
-  return decodeURIComponent(raw.replaceAll('+', ' '));
+  try {
+    return decodeURIComponent(raw.replaceAll('+', ' '));
+  } catch {
+    return raw;
+  }
 }
 
 function encodeQueryParam(name: string, value: string): string {

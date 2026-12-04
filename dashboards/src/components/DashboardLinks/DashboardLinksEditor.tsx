@@ -46,8 +46,8 @@ import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useImmer } from 'use-immer';
 
 import { useDiscardChangesConfirmationDialog } from '../../context';
-import type { DashboardLink } from '../LinksDisplay/dashboard-link';
-import { isDashboardLinkValid, isTagLink, normalizeDashboardLink } from '../LinksDisplay/dashboard-link';
+import type { DashboardLink, DashboardLinkKind } from '../LinksDisplay/dashboard-link';
+import { isDashboardLinkReady, isTagLink, normalizeDashboardLink } from '../LinksDisplay/dashboard-link';
 
 export interface DashboardLinksEditorProps {
   links: DashboardLink[];
@@ -57,6 +57,7 @@ export interface DashboardLinksEditorProps {
 
 interface LinkRow {
   id: string;
+  kind: DashboardLinkKind;
   link: DashboardLink;
 }
 
@@ -74,7 +75,7 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
 ): ReactElement {
   const nextRowId = useRef(initialLinks.length);
   const [rows, setRows] = useImmer<LinkRow[]>(() =>
-    initialLinks.map((link, index) => ({ id: `link-row-${index}`, link })),
+    initialLinks.map((link, index) => ({ id: `link-row-${index}`, kind: isTagLink(link) ? 'tags' : 'url', link })),
   );
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
@@ -101,7 +102,7 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
     const id = `link-row-${nextRowId.current}`;
     nextRowId.current += 1;
     setRows((draft) => {
-      draft.push({ id, link: { ...DEFAULT_LINK } });
+      draft.push({ id, kind: 'url', link: { ...DEFAULT_LINK } });
     });
     setExpandedIndex(rows.length);
   };
@@ -158,7 +159,40 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
     });
   };
 
-  const isValid = rows.every((row) => isDashboardLinkValid(row.link));
+  const handleKind = (index: number, kind: DashboardLinkKind): void => {
+    setRows((draft) => {
+      const row = draft[index];
+      if (!row) {
+        return;
+      }
+      const link = row.link;
+      row.kind = kind;
+      if (kind === 'tags') {
+        row.link = {
+          name: link.name,
+          tooltip: link.tooltip,
+          tags: link.tags ?? [],
+          targetBlank: link.targetBlank,
+          keepTime: link.keepTime,
+          includeVariables: link.includeVariables,
+          placement: link.placement,
+        };
+        return;
+      }
+      row.link = {
+        name: link.name,
+        tooltip: link.tooltip,
+        url: link.url ?? '',
+        renderVariables: link.renderVariables ?? true,
+        targetBlank: link.targetBlank ?? true,
+        keepTime: link.keepTime,
+        includeVariables: link.includeVariables,
+        placement: link.placement,
+      };
+    });
+  };
+
+  const isValid = rows.every((row) => isDashboardLinkReady(row.link, row.kind));
 
   return (
     <>
@@ -203,12 +237,14 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
                   <LinkTableRow
                     key={row.id}
                     link={row.link}
+                    kind={row.kind}
                     index={index}
                     isFirst={index === 0}
                     isLast={index === rows.length - 1}
                     isExpanded={expandedIndex === index}
                     onToggleExpand={() => setExpandedIndex(expandedIndex === index ? null : index)}
                     onUpdate={(updatedLink) => handleUpdateLink(index, updatedLink)}
+                    onKind={(kind) => handleKind(index, kind)}
                     onRemove={() => handleRemove(index)}
                     onMoveUp={() => handleMoveUp(index)}
                     onMoveDown={() => handleMoveDown(index)}
@@ -233,12 +269,14 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
 
 interface LinkTableRowProps {
   link: DashboardLink;
+  kind: DashboardLinkKind;
   index: number;
   isFirst: boolean;
   isLast: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;
   onUpdate: (link: DashboardLink) => void;
+  onKind: (kind: DashboardLinkKind) => void;
   onRemove: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -246,20 +284,22 @@ interface LinkTableRowProps {
 
 function LinkTableRow({
   link,
+  kind,
   index,
   isFirst,
   isLast,
   isExpanded,
   onToggleExpand,
   onUpdate,
+  onKind,
   onRemove,
   onMoveUp,
   onMoveDown,
 }: LinkTableRowProps): ReactElement {
   const displayName = link.name?.trim() || `Link ${index + 1}`;
-  const [kind, setKind] = useState<'url' | 'tags'>(isTagLink(link) ? 'tags' : 'url');
   const tagMode = kind === 'tags';
-  const hasError = !isDashboardLinkValid(link);
+  const hasError = !isDashboardLinkReady(link, kind);
+  const urlMissing = (link.url ?? '').trim().length === 0;
   const targetLabel = tagMode ? (link.tags ?? []).join(', ') : link.url || '(no URL)';
   const newTabLabel = link.targetBlank ? 'Yes' : 'No';
 
@@ -308,28 +348,7 @@ function LinkTableRow({
                   label="Kind"
                   value={kind}
                   onChange={(event) => {
-                    const next = event.target.value === 'tags' ? 'tags' : 'url';
-                    setKind(next);
-                    if (next === 'tags') {
-                      onUpdate({
-                        name: link.name,
-                        tooltip: link.tooltip,
-                        tags: link.tags ?? [],
-                        targetBlank: link.targetBlank,
-                        keepTime: link.keepTime,
-                        includeVariables: link.includeVariables,
-                      });
-                      return;
-                    }
-                    onUpdate({
-                      name: link.name,
-                      tooltip: link.tooltip,
-                      url: link.url ?? '',
-                      renderVariables: link.renderVariables ?? true,
-                      targetBlank: link.targetBlank ?? true,
-                      keepTime: link.keepTime,
-                      includeVariables: link.includeVariables,
-                    });
+                    onKind(event.target.value === 'tags' ? 'tags' : 'url');
                   }}
                 >
                   <MenuItem value="url">URL</MenuItem>
@@ -345,7 +364,7 @@ function LinkTableRow({
                     url={{
                       value: link.url ?? '',
                       label: 'URL',
-                      error: { hasError: hasError, helperText: hasError ? 'URL is required' : undefined },
+                      error: { hasError: urlMissing, helperText: urlMissing ? 'URL is required' : undefined },
                       placeholder: 'https://example.com/dashboard?var=$variable',
                       onChange: (url) => onUpdate({ ...link, url, tags: undefined }),
                     }}
@@ -370,7 +389,7 @@ function LinkTableRow({
                       onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
                     }}
                   />
-                  <LinkStateFields link={link} onUpdate={onUpdate} variableLabel="Include current variables" />
+                  <LinkStateFields link={link} onUpdate={onUpdate} />
                 </>
               )}
             </Box>
@@ -437,7 +456,7 @@ function TagLinkFields({
           />
         }
       />
-      <LinkStateFields link={link} onUpdate={onUpdate} variableLabel="Include matching variables" />
+      <LinkStateFields link={link} onUpdate={onUpdate} />
     </Stack>
   );
 }
@@ -445,11 +464,9 @@ function TagLinkFields({
 function LinkStateFields({
   link,
   onUpdate,
-  variableLabel,
 }: {
   link: DashboardLink;
   onUpdate: (link: DashboardLink) => void;
-  variableLabel: string;
 }): ReactElement {
   return (
     <Stack direction="row" gap={1}>
@@ -463,7 +480,7 @@ function LinkStateFields({
         }
       />
       <FormControlLabel
-        label={variableLabel}
+        label="Include current variables"
         control={
           <Checkbox
             checked={link.includeVariables === true}

@@ -72,6 +72,16 @@ describe('appendLinkState', () => {
     ).toBe('https://example.com/runbook?a=b%20c&flag&start=1h#section');
   });
 
+  it('keeps a query name that is not valid percent-encoding', () => {
+    expect(
+      appendLinkState('https://example.com/runbook?a%=1', {
+        keepTime: true,
+        includeVariables: false,
+        timeRange: { pastDuration: '1h' },
+      }),
+    ).toBe('https://example.com/runbook?a%=1&start=1h');
+  });
+
   it('leaves a URL unchanged when both flags are off', () => {
     expect(
       appendLinkState('https://example.com/runbook', {
@@ -114,8 +124,10 @@ describe('appendLinkState variables', () => {
 describe('dashboard link validity', () => {
   it('accepts a URL link and a named tag link', () => {
     expect(isTagLink({ url: 'https://perses.dev' })).toBe(false);
+    expect(isTagLink({ url: '', tags: [] })).toBe(false);
     expect(isDashboardLinkValid({ url: 'https://perses.dev' })).toBe(true);
     expect(isTagLink({ name: 'Menu', tags: ['traffic'] })).toBe(true);
+    expect(isTagLink({ name: 'Both', url: 'https://perses.dev', tags: ['traffic'] })).toBe(true);
     expect(isDashboardLinkValid({ name: 'Menu', tags: [' traffic '] })).toBe(true);
     expect(isDashboardLinkValid({ tags: ['traffic'] })).toBe(false);
     expect(isDashboardLinkValid({ name: 'Both', url: 'https://perses.dev', tags: ['traffic'] })).toBe(false);

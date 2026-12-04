@@ -16,18 +16,18 @@ import { Chip, IconButton, Menu, MenuItem } from '@mui/material';
 import { InfoTooltip } from '@perses-dev/components';
 import type { VariableStateMap } from '@perses-dev/plugin-system';
 import {
-  DashboardResourceStoreContext,
+  useBuildDashboardUrl,
   useListDashboards,
   useReplaceVariablesInString,
+  useTimeRange,
 } from '@perses-dev/plugin-system';
 import type { TimeRangeValue } from '@perses-dev/spec';
 import LaunchIcon from 'mdi-material-ui/Launch';
 import type { MouseEvent, ReactElement } from 'react';
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 
-import { useDashboard } from '../../context';
+import { useCurrentDashboardRef, useVariableDefinitionStates } from '../../context';
 import type { DashboardLink } from './dashboard-link';
-import { WithTimeRange, WithVariables } from './link-state';
 import type { TagLinkTarget } from './tag-links';
 import { appendLinkState, tagLinkTargets } from './tag-links';
 
@@ -41,10 +41,8 @@ export function TagLinkMenu({
   appearance: TagLinkAppearance;
 }): ReactElement {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const { dashboard } = useDashboard();
   const name = useReplaceVariablesInString(link.name) || link.name || 'Dashboards';
   const tooltip = useReplaceVariablesInString(link.tooltip);
-  const project = 'project' in dashboard.metadata ? dashboard.metadata.project : '';
 
   const handleOpen = (event: MouseEvent<HTMLElement>): void => {
     event.stopPropagation();
@@ -56,21 +54,22 @@ export function TagLinkMenu({
     setAnchorEl(null);
   };
 
-  const popup = anchorEl && (
-    <TagLinkMenuPopup
+  const menu = (
+    <Menu
       anchorEl={anchorEl}
-      link={link}
-      project={project}
-      currentName={dashboard.metadata.name}
+      open={anchorEl !== null}
       onClose={handleClose}
-    />
+      onClick={(event) => event.stopPropagation()}
+    >
+      <TagLinkMenuItems link={link} />
+    </Menu>
   );
 
   if (appearance === 'item') {
     return (
       <>
         <MenuItem onClick={handleOpen}>{name}</MenuItem>
-        {popup}
+        {menu}
       </>
     );
   }
@@ -88,7 +87,7 @@ export function TagLinkMenu({
             <LaunchIcon fontSize="inherit" sx={{ color: (theme: Theme) => theme.palette.text.secondary }} />
           </IconButton>
         </InfoTooltip>
-        {popup}
+        {menu}
       </>
     );
   }
@@ -105,120 +104,113 @@ export function TagLinkMenu({
           sx={(theme) => ({ height: theme.spacing(3) })}
         />
       </InfoTooltip>
-      {popup}
+      {menu}
     </>
   );
 }
 
-interface TagLinkMenuPopupProps {
-  anchorEl: HTMLElement;
-  link: DashboardLink;
-  project: string;
-  currentName: string;
-  onClose: () => void;
-}
-
-function TagLinkMenuPopup(props: TagLinkMenuPopupProps): ReactElement {
-  return (
-    <WithTimeRange enabled={props.link.keepTime === true}>
-      {(timeRange) => (
-        <WithVariables enabled={props.link.includeVariables === true}>
-          {(variables) => <TagLinkMenuFrame {...props} timeRange={timeRange} variables={variables} />}
-        </WithVariables>
-      )}
-    </WithTimeRange>
-  );
-}
-
-function TagLinkMenuFrame({
-  anchorEl,
-  link,
-  project,
-  currentName,
-  onClose,
-  timeRange,
-  variables,
-}: TagLinkMenuPopupProps & {
-  timeRange?: TimeRangeValue;
-  variables?: VariableStateMap;
-}): ReactElement {
-  const store = useContext(DashboardResourceStoreContext);
+function TagLinkMenuItems({ link, autoFocus }: { link: DashboardLink; autoFocus?: boolean }): ReactElement {
+  const current = useCurrentDashboardRef();
   const tags = link.tags ?? [];
-  const query = useListDashboards(
-    { project, tags },
-    { enabled: store !== undefined && project !== '' && tags.length > 0 },
-  );
-  const targets = query.data === undefined ? [] : tagLinkTargets(query.data, { project, name: currentName });
+  const enabled = current.project !== '' && tags.length > 0;
+  const query = useListDashboards({ project: current.project, tags }, { enabled });
+  const buildDashboardUrl = useBuildDashboardUrl();
+  const { timeRange } = useTimeRange();
+  const variables = useVariableDefinitionStates();
   const linkState = {
-    keepTime: link.keepTime === true && timeRange !== undefined,
-    includeVariables: link.includeVariables === true && variables !== undefined,
+    keepTime: link.keepTime === true,
+    includeVariables: link.includeVariables === true,
     timeRange,
     variables,
   };
-  const items = tagLinkMenuItems({
-    project,
-    pending: store !== undefined && query.isFetching,
-    failed: store === undefined || query.isError,
-    targets,
-    targetBlank: link.targetBlank === true,
-    href: (target) => {
-      const base = store?.buildDashboardUrl({ project: target.project, name: target.name });
-      if (!base) {
-        return undefined;
-      }
-      return appendLinkState(base, linkState);
-    },
-  });
+
+  if (!enabled) {
+    return <DisabledMenuItem focused={autoFocus}>No matching dashboards</DisabledMenuItem>;
+  }
+  if (query.isPending) {
+    return <DisabledMenuItem focused={autoFocus}>Loading…</DisabledMenuItem>;
+  }
+  if (query.isError) {
+    return <DisabledMenuItem focused={autoFocus}>Could not load dashboards</DisabledMenuItem>;
+  }
+
+  const targets = tagLinkTargets(query.data ?? [], { project: current.project, name: current.name });
+  if (targets.length === 0) {
+    return <DisabledMenuItem focused={autoFocus}>No matching dashboards</DisabledMenuItem>;
+  }
 
   return (
-    <Menu anchorEl={anchorEl} open onClose={onClose} onClick={(event) => event.stopPropagation()}>
-      {items}
-    </Menu>
+    <>
+      {targets.map((target, index) => (
+        <TagLinkMenuEntry
+          key={`${target.project}/${target.name}`}
+          target={target}
+          focused={index === 0 ? autoFocus : undefined}
+          targetBlank={link.targetBlank === true}
+          href={dashboardHref(buildDashboardUrl, target, linkState)}
+        />
+      ))}
+    </>
   );
 }
 
-function tagLinkMenuItems(input: {
-  project: string;
-  pending: boolean;
-  failed: boolean;
-  targets: TagLinkTarget[];
+function DisabledMenuItem({ focused, children }: { focused?: boolean; children: string }): ReactElement {
+  return (
+    <MenuItem {...menuAutoFocus(focused)} disabled>
+      {children}
+    </MenuItem>
+  );
+}
+
+// MenuList clones its first child and sets this prop. The attribute is the menu focus, not page load focus.
+function menuAutoFocus(autoFocus?: boolean): { autoFocus?: true } {
+  return autoFocus ? { autoFocus: true } : {};
+}
+
+function dashboardHref(
+  buildDashboardUrl: (params: { project: string; name: string }) => string | undefined,
+  target: TagLinkTarget,
+  linkState: {
+    keepTime: boolean;
+    includeVariables: boolean;
+    timeRange?: TimeRangeValue;
+    variables?: VariableStateMap;
+  },
+): string | undefined {
+  const base = buildDashboardUrl({ project: target.project, name: target.name });
+  if (!base) {
+    return undefined;
+  }
+  return appendLinkState(base, linkState);
+}
+
+function TagLinkMenuEntry({
+  target,
+  href,
+  focused,
+  targetBlank,
+}: {
+  target: TagLinkTarget;
+  href: string | undefined;
+  focused?: boolean;
   targetBlank: boolean;
-  href: (target: TagLinkTarget) => string | undefined;
-}): ReactElement[] {
-  const entries = input.targets.flatMap((target) => {
-    const href = input.href(target);
-    return href ? [{ target, href }] : [];
-  });
-  if (input.project === '' || (!input.pending && !input.failed && input.targets.length === 0)) {
-    return [
-      <MenuItem key="empty" disabled>
-        No matching dashboards
-      </MenuItem>,
-    ];
+}): ReactElement {
+  if (!href) {
+    return (
+      <MenuItem {...menuAutoFocus(focused)} disabled>
+        {target.label}
+      </MenuItem>
+    );
   }
-  if (input.pending) {
-    return [
-      <MenuItem key="loading" disabled>
-        Loading…
-      </MenuItem>,
-    ];
-  }
-  if (input.failed || entries.length === 0) {
-    return [
-      <MenuItem key="error" disabled>
-        Could not load dashboards
-      </MenuItem>,
-    ];
-  }
-  return entries.map(({ target, href }) => (
+  return (
     <MenuItem
-      key={`${target.project}/${target.name}`}
+      {...menuAutoFocus(focused)}
       component="a"
       href={href}
-      target={input.targetBlank ? '_blank' : undefined}
-      rel={input.targetBlank ? 'noopener noreferrer' : undefined}
+      target={targetBlank ? '_blank' : undefined}
+      rel={targetBlank ? 'noopener noreferrer' : undefined}
     >
       {target.label}
     </MenuItem>
-  ));
+  );
 }

@@ -242,15 +242,19 @@ describe('LinksDisplay', () => {
       listed: DashboardSummary[] = summaries,
       variableDefinitions: VariableDefinition[] = [],
       listDashboards?: (filters?: ListDashboardsFilters) => Promise<DashboardSummary[]>,
-      options?: { omitStore?: boolean },
+      options?: { omitStore?: boolean; omitUrl?: boolean },
     ): { listDashboards: ReturnType<typeof vi.fn> } {
       const listImpl = vi.fn(async (filters?: ListDashboardsFilters) =>
         listDashboards ? listDashboards(filters) : listed,
       );
       const dashboardApi: DashboardApi = {
         listDashboards: listImpl,
-        buildDashboardUrl: ({ project, name }) =>
-          `/projects/${encodeURIComponent(project)}/dashboards/${encodeURIComponent(name)}`,
+        ...(options?.omitUrl
+          ? {}
+          : {
+              buildDashboardUrl: ({ project, name }: { project: string; name: string }) =>
+                `/projects/${encodeURIComponent(project)}/dashboards/${encodeURIComponent(name)}`,
+            }),
       };
       const menu = <LinksDisplay links={[link]} variant="dashboard" />;
       renderLinks(
@@ -307,6 +311,16 @@ describe('LinksDisplay', () => {
       userEvent.click(screen.getByText('Related'));
 
       expect(await screen.findByRole('menuitem', { name: 'Could not load dashboards' })).toBeInTheDocument();
+    });
+
+    it('disables entries when the host cannot build a dashboard URL', async () => {
+      renderTagLink({ name: 'Related', tags: ['ops'] }, summaries, [], undefined, { omitUrl: true });
+
+      userEvent.click(screen.getByText('Related'));
+
+      const item = await screen.findByRole('menuitem', { name: 'Service detail' });
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).not.toHaveAttribute('href');
     });
 
     it('says when the dashboard store is missing', async () => {

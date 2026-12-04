@@ -78,4 +78,32 @@ describe('DashboardLinksEditor', () => {
 
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
+
+  test('blocks applying a URL link with an empty URL', () => {
+    render(<DashboardLinksEditor links={[{ name: 'Empty', url: '' }]} onChange={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
+  test('does not crash on a link with neither a URL nor tags', () => {
+    render(<DashboardLinksEditor links={[{ name: 'Orphan' }]} onChange={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('rowheader', { name: 'Orphan' })).toBeInTheDocument();
+  });
+
+  test('disables apply when switching to tags with no tags', async () => {
+    render(
+      <DashboardLinksEditor
+        links={[{ name: 'Menu', url: 'https://example.com' }]}
+        onChange={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    userEvent.click(screen.getByRole('button', { name: 'Edit link' }));
+    userEvent.click(await screen.findByRole('combobox', { name: 'Kind' }));
+    userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
+
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
 });

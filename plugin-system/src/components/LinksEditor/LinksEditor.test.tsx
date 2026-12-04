@@ -11,6 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { zodResolver } from '@hookform/resolvers/zod';
 import type { Link } from '@perses-dev/spec';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +19,7 @@ import type { ReactElement } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import type { PanelEditorValues } from '../../model';
+import { panelEditorSchema } from '../../schema';
 import { renderWithContext } from '../../test';
 import { LinksEditor } from './LinksEditor';
 
@@ -53,4 +55,56 @@ describe('LinksEditor', () => {
 
     expect(links?.[0]).toEqual({ name: 'Services', tags: ['ops'], targetBlank: true });
   });
+
+  test('shows the schema error when a tag link has no name', async () => {
+    const onSubmit = vi.fn();
+    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
+
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    userEvent.clear(name);
+    userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('a tag link must set a name')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  test('requires a tag before saving a tag link', async () => {
+    const onSubmit = vi.fn();
+    renderWithContext(<SchemaEditor defaultLink={{ name: 'Docs', url: 'https://perses.dev' }} onSubmit={onSubmit} />);
+
+    userEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
+    userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
+    userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('At least one tag is required')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });
+
+function SchemaEditor({
+  defaultLink,
+  onSubmit,
+}: {
+  defaultLink: Link;
+  onSubmit: (values: PanelEditorValues) => void;
+}): ReactElement {
+  const form = useForm<PanelEditorValues>({
+    resolver: zodResolver(panelEditorSchema),
+    defaultValues: {
+      groupId: 0,
+      panelDefinition: {
+        kind: 'Panel',
+        spec: {
+          plugin: { kind: 'TimeSeriesChart', spec: {} },
+          links: [defaultLink],
+        },
+      },
+    },
+  });
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <LinksEditor control={form.control} />
+      <button type="submit">Save</button>
+    </form>
+  );
+}

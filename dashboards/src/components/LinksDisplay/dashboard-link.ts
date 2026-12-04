@@ -13,26 +13,33 @@
 
 import { linkSchema } from '@perses-dev/spec';
 import type { Link } from '@perses-dev/spec';
+import type { z } from 'zod';
 
 // Editor draft. A saved link is the spec union, which needs either a URL or tags.
-export interface DashboardLink {
-  name?: string;
-  url?: string;
-  tooltip?: string;
-  renderVariables?: boolean;
-  targetBlank?: boolean;
-  tags?: string[] | null;
-  keepTime?: boolean;
-  includeVariables?: boolean;
-}
+// Same rule as components isTagLink: a non-empty tags array is a tag link.
+export type DashboardLink = z.input<typeof linkSchema>;
+
+export type DashboardLinkKind = 'url' | 'tags';
 
 export function isTagLink(link: DashboardLink): boolean {
-  const tags = link.tags ?? [];
-  return tags.some((tag) => tag.trim() !== '') && (link.url?.trim() ?? '') === '';
+  return (link.tags?.length ?? 0) > 0;
 }
 
 export function isDashboardLinkValid(link: DashboardLink): boolean {
   return linkSchema.safeParse(link).success;
+}
+
+// linkSchema keeps an empty URL as a placeholder, and reads a tag draft with no tags as that placeholder.
+// The editor kind decides which of those drafts can be saved.
+export function isDashboardLinkReady(link: DashboardLink, kind: DashboardLinkKind): boolean {
+  if (!isDashboardLinkValid(link)) {
+    return false;
+  }
+  if (kind === 'tags') {
+    const tags = (link.tags ?? []).filter((tag) => tag.trim() !== '');
+    return (link.name?.trim() ?? '') !== '' && tags.length > 0;
+  }
+  return (link.url?.trim() ?? '') !== '';
 }
 
 export function normalizeDashboardLink(link: DashboardLink): Link {
