@@ -141,11 +141,11 @@ const getPluginRuntime = (): ModuleFederation => {
           },
         },
         '@perses-dev/spec': {
-          version: '0.4.0-beta.0',
+          version: '0.4.0-beta.1',
           lib: () => getHostSharedModule('@perses-dev/spec'),
           shareConfig: {
             singleton: true,
-            requiredVersion: '^0.4.0-beta.0',
+            requiredVersion: '^0.4.0-beta.1',
           },
         },
         '@perses-dev/client': {
