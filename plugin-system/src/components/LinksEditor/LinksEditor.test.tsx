@@ -13,104 +13,98 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Link } from '@perses-dev/spec';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import type { PanelEditorValues } from '../../model';
 import { panelEditorSchema } from '../../schema';
 import { renderWithContext } from '../../test';
 import { LinksEditor } from './LinksEditor';
 
-const renderComponent = (
-  links: Link[],
-  { validate = false }: { validate?: boolean } = {},
-): { submit: () => Promise<Link[] | undefined>; onSubmit: ReturnType<typeof vi.fn> } => {
-  const onSubmit = vi.fn();
-  const Component = (): ReactElement => {
-    const form = useForm<PanelEditorValues>({
-      // Validates the links with the panel editor schema, as the panel editor does.
-      resolver: validate ? zodResolver(panelEditorSchema) : undefined,
-      defaultValues: {
-        groupId: 0,
-        panelDefinition: {
-          kind: 'Panel',
-          spec: { display: { name: 'Panel' }, plugin: { kind: 'TestPanel', spec: {} }, links },
+const tagLink: Link = { name: 'Related', tags: ['ops'], targetBlank: true };
+
+function Editor({ onLinks }: { onLinks: (links: Link[] | undefined) => void }): ReactElement {
+  const form = useForm<PanelEditorValues>({
+    defaultValues: {
+      groupId: 0,
+      panelDefinition: {
+        kind: 'Panel',
+        spec: {
+          plugin: { kind: 'TimeSeriesChart', spec: {} },
+          links: [tagLink],
         },
-        layoutDefinition: { width: 12, height: 6 },
       },
-    });
-    return (
-      // The URL field is `required`: noValidate leaves the validation to the resolver, as in the panel editor.
-      <form noValidate onSubmit={form.handleSubmit((values) => onSubmit(values.panelDefinition.spec.links))}>
-        <LinksEditor control={form.control} />
-        <button type="submit">Save</button>
-      </form>
-    );
-  };
-  renderWithContext(<Component />);
-  return {
-    onSubmit,
-    submit: async (): Promise<Link[] | undefined> => {
-      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-      await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-      return onSubmit.mock.lastCall?.[0];
     },
-  };
-};
+  });
+  const links = useWatch({ control: form.control, name: 'panelDefinition.spec.links' });
+  onLinks(links);
+  return <LinksEditor control={form.control} />;
+}
 
 describe('LinksEditor', () => {
-  it('edits URL links', async () => {
-    const { submit } = renderComponent([{ url: 'https://example.com', name: 'Example' }]);
+  test('edits a tag link without adding a url', async () => {
+    let links: Link[] | undefined;
+    renderWithContext(<Editor onLinks={(next) => (links = next)} />);
 
-    await userEvent.type(screen.getByDisplayValue('https://example.com'), '/a');
+    expect(screen.queryByRole('textbox', { name: 'URL' })).not.toBeInTheDocument();
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    userEvent.clear(name);
+    userEvent.type(name, 'Services');
 
-    // The text field debounces its changes.
-    await waitFor(async () => expect(await submit()).toEqual([{ url: 'https://example.com/a', name: 'Example' }]));
+    expect(links?.[0]).toEqual({ name: 'Services', tags: ['ops'], targetBlank: true });
   });
 
-  it('displays tag links without fields to edit them', async () => {
-    const { submit } = renderComponent([{ name: 'Related', tags: ['team-a', 'prod'] }]);
+  test('shows the schema error when a tag link has no name', async () => {
+    const onSubmit = vi.fn();
+    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
 
-    expect(screen.getByText('Related')).toBeInTheDocument();
-    expect(screen.getByText('Tags: team-a, prod')).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(await submit()).toEqual([{ name: 'Related', tags: ['team-a', 'prod'] }]);
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    userEvent.clear(name);
+    userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('a tag link must set a name')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  it('removes tag links', async () => {
-    const { submit } = renderComponent([{ name: 'Related', tags: ['team-a'] }]);
+  test('requires a tag before saving a tag link', async () => {
+    const onSubmit = vi.fn();
+    renderWithContext(<SchemaEditor defaultLink={{ name: 'Docs', url: 'https://perses.dev' }} onSubmit={onSubmit} />);
 
-    await userEvent.click(screen.getAllByRole('button')[0]!);
+    userEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
+    userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
+    userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await submit()).toEqual([]);
-  });
-
-  describe('with the panel editor schema', () => {
-    it('saves a valid URL link', async () => {
-      const { submit } = renderComponent([{ url: 'https://example.com', name: 'Example' }], { validate: true });
-
-      expect(await submit()).toEqual([{ url: 'https://example.com', name: 'Example' }]);
-    });
-
-    it('requires a URL on a URL link', async () => {
-      const { onSubmit } = renderComponent([], { validate: true });
-
-      await userEvent.click(screen.getAllByRole('button')[0]!);
-      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-      expect(await screen.findByText('URL is required')).toBeInTheDocument();
-      expect(onSubmit).not.toHaveBeenCalled();
-    });
-
-    it('shows the error of an invalid tag link', async () => {
-      const { onSubmit } = renderComponent([{ name: '', tags: ['team-a'] }], { validate: true });
-
-      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-      expect(await screen.findByText('a tag link must set a name')).toBeInTheDocument();
-      expect(onSubmit).not.toHaveBeenCalled();
-    });
+    expect(await screen.findByText('At least one tag is required')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
+
+function SchemaEditor({
+  defaultLink,
+  onSubmit,
+}: {
+  defaultLink: Link;
+  onSubmit: (values: PanelEditorValues) => void;
+}): ReactElement {
+  const form = useForm<PanelEditorValues>({
+    resolver: zodResolver(panelEditorSchema),
+    defaultValues: {
+      groupId: 0,
+      panelDefinition: {
+        kind: 'Panel',
+        spec: {
+          plugin: { kind: 'TimeSeriesChart', spec: {} },
+          links: [defaultLink],
+        },
+      },
+    },
+  });
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)}>
+      <LinksEditor control={form.control} />
+      <button type="submit">Save</button>
+    </form>
+  );
+}

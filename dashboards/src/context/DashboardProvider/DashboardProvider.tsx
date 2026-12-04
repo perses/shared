@@ -89,6 +89,17 @@ export function useDashboardStore<T>(selector: (state: DashboardStoreState) => T
   return useStoreWithEqualityFn(store, selector, shallow);
 }
 
+const dashboardRefFallback = createStore(() => ({
+  metadata: { name: '', project: '' },
+})) as StoreApi<DashboardStoreState>;
+
+/** Project and name of the open dashboard. Empty when no dashboard provider is mounted. */
+export function useCurrentDashboardRef(): { project: string; name: string } {
+  const store = useContext(DashboardContext);
+  const metadata = useStoreWithEqualityFn(store ?? dashboardRefFallback, (state) => state.metadata, shallow);
+  return { project: metadata.project, name: metadata.name };
+}
+
 export interface DashboardStoreProps {
   dashboardResource: DashboardResource;
   isEditMode?: boolean;

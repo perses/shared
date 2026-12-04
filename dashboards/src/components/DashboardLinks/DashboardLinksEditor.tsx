@@ -24,10 +24,17 @@ import {
   TableHead,
   TableRow,
   Collapse,
+  Checkbox,
+  FormControl,
+  FormControlLabel,
+  InputLabel,
+  MenuItem,
+  Select,
+  TextField,
 } from '@mui/material';
-import { InfoTooltip, isURLLink, LinkEditorForm } from '@perses-dev/components';
+import { InfoTooltip, LinkEditorForm } from '@perses-dev/components';
 import type { FormEditorHandle } from '@perses-dev/components';
-import type { Link, URLLink } from '@perses-dev/spec';
+import type { Link } from '@perses-dev/spec';
 import ArrowDown from 'mdi-material-ui/ArrowDown';
 import ArrowUp from 'mdi-material-ui/ArrowUp';
 import ChevronUp from 'mdi-material-ui/ChevronUp';
@@ -35,15 +42,23 @@ import PencilIcon from 'mdi-material-ui/Pencil';
 import AddIcon from 'mdi-material-ui/Plus';
 import TrashIcon from 'mdi-material-ui/TrashCan';
 import type { ForwardedRef, ReactElement } from 'react';
-import { forwardRef, useImperativeHandle, useState } from 'react';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { useImmer } from 'use-immer';
 
 import { useDiscardChangesConfirmationDialog } from '../../context';
+import type { DashboardLink, DashboardLinkKind } from '../LinksDisplay/dashboard-link';
+import { isDashboardLinkReady, isTagLink, normalizeDashboardLink } from '../LinksDisplay/dashboard-link';
 
 export interface DashboardLinksEditorProps {
-  links: Link[];
+  links: DashboardLink[];
   onChange: (links: Link[]) => void;
   onCancel: () => void;
+}
+
+interface LinkRow {
+  id: string;
+  kind: DashboardLinkKind;
+  link: DashboardLink;
 }
 
 const DEFAULT_LINK: Link = {
@@ -58,14 +73,17 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
   { links: initialLinks, onChange, onCancel }: DashboardLinksEditorProps,
   ref: ForwardedRef<FormEditorHandle>,
 ): ReactElement {
-  const [links, setLinks] = useImmer(initialLinks);
+  const nextRowId = useRef(initialLinks.length);
+  const [rows, setRows] = useImmer<LinkRow[]>(() =>
+    initialLinks.map((link, index) => ({ id: `link-row-${index}`, kind: isTagLink(link) ? 'tags' : 'url', link })),
+  );
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
 
   const { openDiscardChangesConfirmationDialog, closeDiscardChangesConfirmationDialog } =
     useDiscardChangesConfirmationDialog();
 
   const handleCancel = (): void => {
-    if (JSON.stringify(initialLinks) !== JSON.stringify(links)) {
+    if (JSON.stringify(initialLinks) !== JSON.stringify(rows.map((row) => row.link))) {
       openDiscardChangesConfirmationDialog({
         onDiscardChanges: () => {
           closeDiscardChangesConfirmationDialog();
@@ -81,14 +99,16 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
   useImperativeHandle(ref, () => ({ requestClose: handleCancel }));
 
   const handleAdd = (): void => {
-    setLinks((draft) => {
-      draft.push({ ...DEFAULT_LINK });
+    const id = `link-row-${nextRowId.current}`;
+    nextRowId.current += 1;
+    setRows((draft) => {
+      draft.push({ id, kind: 'url', link: { ...DEFAULT_LINK } });
     });
-    setExpandedIndex(links.length);
+    setExpandedIndex(rows.length);
   };
 
   const handleRemove = (index: number): void => {
-    setLinks((draft) => {
+    setRows((draft) => {
       draft.splice(index, 1);
     });
     if (expandedIndex === index) {
@@ -100,7 +120,7 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
 
   const handleMoveUp = (index: number): void => {
     if (index === 0) return;
-    setLinks((draft) => {
+    setRows((draft) => {
       const temp = draft[index - 1];
       if (temp && draft[index]) {
         draft[index - 1] = draft[index]!;
@@ -115,8 +135,8 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
   };
 
   const handleMoveDown = (index: number): void => {
-    if (index >= links.length - 1) return;
-    setLinks((draft) => {
+    if (index >= rows.length - 1) return;
+    setRows((draft) => {
       const temp = draft[index + 1];
       if (temp && draft[index]) {
         draft[index + 1] = draft[index]!;
@@ -130,14 +150,49 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
     }
   };
 
-  const handleUpdateLink = (index: number, link: Link): void => {
-    setLinks((draft) => {
-      draft[index] = link;
+  const handleUpdateLink = (index: number, link: DashboardLink): void => {
+    setRows((draft) => {
+      const row = draft[index];
+      if (row) {
+        row.link = link;
+      }
     });
   };
 
-  // Tag links have no URL. This editor does not edit them, but it keeps them.
-  const isValid = links.every((link) => !isURLLink(link) || (link.url ?? '').trim().length > 0);
+  const handleKind = (index: number, kind: DashboardLinkKind): void => {
+    setRows((draft) => {
+      const row = draft[index];
+      if (!row) {
+        return;
+      }
+      const link = row.link;
+      row.kind = kind;
+      if (kind === 'tags') {
+        row.link = {
+          name: link.name,
+          tooltip: link.tooltip,
+          tags: link.tags ?? [],
+          targetBlank: link.targetBlank,
+          keepTime: link.keepTime,
+          includeVariables: link.includeVariables,
+          placement: link.placement,
+        };
+        return;
+      }
+      row.link = {
+        name: link.name,
+        tooltip: link.tooltip,
+        url: link.url ?? '',
+        renderVariables: link.renderVariables ?? true,
+        targetBlank: link.targetBlank ?? true,
+        keepTime: link.keepTime,
+        includeVariables: link.includeVariables,
+        placement: link.placement,
+      };
+    });
+  };
+
+  const isValid = rows.every((row) => isDashboardLinkReady(row.link, row.kind));
 
   return (
     <>
@@ -151,7 +206,11 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
       >
         <Typography variant="h2">Edit Dashboard Links</Typography>
         <Stack direction="row" spacing={1} marginLeft="auto">
-          <Button disabled={!isValid} variant="contained" onClick={() => onChange(links)}>
+          <Button
+            disabled={!isValid}
+            variant="contained"
+            onClick={() => onChange(rows.map((row) => normalizeDashboardLink(row.link)))}
+          >
             Apply
           </Button>
           <Button color="secondary" variant="outlined" onClick={handleCancel}>
@@ -166,7 +225,7 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
               <TableHead>
                 <TableRow>
                   <TableCell>Name</TableCell>
-                  <TableCell>URL</TableCell>
+                  <TableCell>Target</TableCell>
                   <TableCell width={80}>New Tab</TableCell>
                   <TableCell align="right" width={180}>
                     Actions
@@ -174,16 +233,18 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
                 </TableRow>
               </TableHead>
               <TableBody>
-                {links.map((link, index) => (
+                {rows.map((row, index) => (
                   <LinkTableRow
-                    key={index}
-                    link={link}
+                    key={row.id}
+                    link={row.link}
+                    kind={row.kind}
                     index={index}
                     isFirst={index === 0}
-                    isLast={index === links.length - 1}
+                    isLast={index === rows.length - 1}
                     isExpanded={expandedIndex === index}
                     onToggleExpand={() => setExpandedIndex(expandedIndex === index ? null : index)}
                     onUpdate={(updatedLink) => handleUpdateLink(index, updatedLink)}
+                    onKind={(kind) => handleKind(index, kind)}
                     onRemove={() => handleRemove(index)}
                     onMoveUp={() => handleMoveUp(index)}
                     onMoveDown={() => handleMoveDown(index)}
@@ -192,7 +253,7 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
               </TableBody>
             </Table>
           </TableContainer>
-          {links.length === 0 && (
+          {rows.length === 0 && (
             <Typography variant="body1" color="text.secondary" fontStyle="italic" textAlign="center" py={4}>
               No links defined. Click &apos;Add Link&apos; to create one.
             </Typography>
@@ -207,13 +268,15 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
 });
 
 interface LinkTableRowProps {
-  link: Link;
+  link: DashboardLink;
+  kind: DashboardLinkKind;
   index: number;
   isFirst: boolean;
   isLast: boolean;
   isExpanded: boolean;
   onToggleExpand: () => void;
-  onUpdate: (link: Link) => void;
+  onUpdate: (link: DashboardLink) => void;
+  onKind: (kind: DashboardLinkKind) => void;
   onRemove: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -221,34 +284,29 @@ interface LinkTableRowProps {
 
 function LinkTableRow({
   link,
+  kind,
   index,
   isFirst,
   isLast,
   isExpanded,
   onToggleExpand,
   onUpdate,
+  onKind,
   onRemove,
   onMoveUp,
   onMoveDown,
 }: LinkTableRowProps): ReactElement {
   const displayName = link.name?.trim() || `Link ${index + 1}`;
-  const urlLink = isURLLink(link) ? link : undefined;
-  // The URL is defaulted, as persisted links that predate the schema can have neither a URL nor tags.
-  const hasError = urlLink !== undefined && (urlLink.url ?? '').trim().length === 0;
-  const target = urlLink ? urlLink.url || '(no URL)' : `Tags: ${link.tags?.join(', ') ?? ''}`;
+  const tagMode = kind === 'tags';
+  const hasError = !isDashboardLinkReady(link, kind);
+  const urlMissing = (link.url ?? '').trim().length === 0;
+  const targetLabel = tagMode ? (link.tags ?? []).join(', ') : link.url || '(no URL)';
+  const newTabLabel = link.targetBlank ? 'Yes' : 'No';
 
   return (
     <>
       <TableRow>
-        <TableCell
-          component="th"
-          scope="row"
-          sx={{
-            fontWeight: 'bold',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-          }}
-        >
+        <TableCell component="th" scope="row" sx={{ fontWeight: 'bold', overflow: 'hidden', textOverflow: 'ellipsis' }}>
           {displayName}
         </TableCell>
         <TableCell
@@ -259,11 +317,11 @@ function LinkTableRow({
             color: hasError ? 'error.main' : undefined,
           }}
         >
-          <InfoTooltip description={target} enterDelay={100}>
-            {target}
+          <InfoTooltip description={targetLabel} enterDelay={100}>
+            {targetLabel}
           </InfoTooltip>
         </TableCell>
-        <TableCell>{link.targetBlank ? 'Yes' : 'No'}</TableCell>
+        <TableCell>{newTabLabel}</TableCell>
         <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
           <IconButton onClick={onMoveUp} disabled={isFirst} aria-label="Move link up">
             <ArrowUp />
@@ -271,11 +329,7 @@ function LinkTableRow({
           <IconButton onClick={onMoveDown} disabled={isLast} aria-label="Move link down">
             <ArrowDown />
           </IconButton>
-          <IconButton
-            onClick={onToggleExpand}
-            disabled={urlLink === undefined}
-            aria-label={isExpanded ? 'Collapse link editor' : 'Edit link'}
-          >
+          <IconButton onClick={onToggleExpand} aria-label={isExpanded ? 'Collapse link editor' : 'Edit link'}>
             {isExpanded ? <ChevronUp /> : <PencilIcon />}
           </IconButton>
           <IconButton onClick={onRemove} aria-label="Remove link">
@@ -284,16 +338,61 @@ function LinkTableRow({
         </TableCell>
       </TableRow>
       <TableRow>
-        <TableCell
-          colSpan={4}
-          sx={{
-            paddingBottom: 0,
-            paddingTop: 0,
-            border: isExpanded ? undefined : 'none',
-          }}
-        >
-          <Collapse in={isExpanded && urlLink !== undefined} timeout="auto" unmountOnExit>
-            {urlLink && <UrlLinkForm link={urlLink} hasError={hasError} onUpdate={onUpdate} />}
+        <TableCell colSpan={4} sx={{ paddingBottom: 0, paddingTop: 0, border: isExpanded ? undefined : 'none' }}>
+          <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+            <Box sx={{ margin: 2 }}>
+              <FormControl fullWidth sx={{ marginBottom: 2 }}>
+                <InputLabel id={`link-kind-${index}`}>Kind</InputLabel>
+                <Select
+                  labelId={`link-kind-${index}`}
+                  label="Kind"
+                  value={kind}
+                  onChange={(event) => {
+                    onKind(event.target.value === 'tags' ? 'tags' : 'url');
+                  }}
+                >
+                  <MenuItem value="url">URL</MenuItem>
+                  <MenuItem value="tags">Dashboards by tag</MenuItem>
+                </Select>
+              </FormControl>
+              {tagMode ? (
+                <TagLinkFields link={link} onUpdate={onUpdate} />
+              ) : (
+                <>
+                  <LinkEditorForm
+                    mode="modalEmbedded"
+                    url={{
+                      value: link.url ?? '',
+                      label: 'URL',
+                      error: { hasError: urlMissing, helperText: urlMissing ? 'URL is required' : undefined },
+                      placeholder: 'https://example.com/dashboard?var=$variable',
+                      onChange: (url) => onUpdate({ ...link, url, tags: undefined }),
+                    }}
+                    name={{
+                      value: link.name ?? '',
+                      label: 'Display Name',
+                      onChange: (name) => onUpdate({ ...link, name }),
+                    }}
+                    tooltip={{
+                      value: link.tooltip ?? '',
+                      label: 'Tooltip',
+                      onChange: (tooltip) => onUpdate({ ...link, tooltip }),
+                    }}
+                    renderVariables={{
+                      value: link.renderVariables ?? true,
+                      label: 'Replace variables in URL',
+                      onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
+                    }}
+                    newTabOpen={{
+                      value: link.targetBlank ?? true,
+                      label: 'Open in new tab',
+                      onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
+                    }}
+                  />
+                  <LinkStateFields link={link} onUpdate={onUpdate} />
+                </>
+              )}
+            </Box>
           </Collapse>
         </TableCell>
       </TableRow>
@@ -301,50 +400,94 @@ function LinkTableRow({
   );
 }
 
-function UrlLinkForm({
+function TagLinkFields({
   link,
-  hasError,
   onUpdate,
 }: {
-  link: URLLink;
-  hasError: boolean;
-  onUpdate: (link: Link) => void;
+  link: DashboardLink;
+  onUpdate: (link: DashboardLink) => void;
 }): ReactElement {
+  const [tagsText, setTagsText] = useState((link.tags ?? []).join(', '));
+  const nameMissing = (link.name?.trim() ?? '') === '';
+  const tagsMissing = (link.tags ?? []).length === 0;
+
   return (
-    <Box sx={{ margin: 2 }}>
-      <LinkEditorForm
-        mode="modalEmbedded"
-        url={{
-          value: link.url ?? '',
-          label: 'URL',
-          error: {
-            hasError: hasError,
-            helperText: hasError ? 'URL is required' : undefined,
-          },
-          placeholder: 'https://example.com/dashboard?var=$variable',
-          onChange: (url) => onUpdate({ ...link, url }),
-        }}
-        name={{
-          value: link.name ?? '',
-          label: 'Display Name',
-          onChange: (name) => onUpdate({ ...link, name }),
-        }}
-        tooltip={{
-          value: link.tooltip ?? '',
-          label: 'Tooltip',
-          onChange: (tooltip) => onUpdate({ ...link, tooltip }),
-        }}
-        renderVariables={{
-          value: link.renderVariables ?? true,
-          label: 'Replace variables in URL',
-          onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
-        }}
-        newTabOpen={{
-          value: link.targetBlank ?? true,
-          label: 'Open in new tab',
-          onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
+    <Stack gap={2}>
+      <TextField
+        label="Display Name"
+        required
+        fullWidth
+        value={link.name ?? ''}
+        error={nameMissing}
+        helperText={nameMissing ? 'Name is required' : undefined}
+        onChange={(event) => onUpdate({ ...link, name: event.target.value })}
+      />
+      <TextField
+        label="Tags"
+        required
+        fullWidth
+        value={tagsText}
+        error={tagsMissing}
+        helperText={tagsMissing ? 'At least one tag is required' : 'Comma-separated. A dashboard must have every tag.'}
+        onChange={(event) => {
+          const text = event.target.value;
+          setTagsText(text);
+          onUpdate({
+            ...link,
+            tags: text
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter((tag) => tag.length > 0),
+          });
         }}
       />
-    </Box>
+      <TextField
+        label="Tooltip"
+        fullWidth
+        value={link.tooltip ?? ''}
+        onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
+      />
+      <FormControlLabel
+        label="Open in new tab"
+        control={
+          <Checkbox
+            checked={link.targetBlank === true}
+            onChange={(event) => onUpdate({ ...link, targetBlank: event.target.checked })}
+          />
+        }
+      />
+      <LinkStateFields link={link} onUpdate={onUpdate} />
+    </Stack>
+  );
+}
+
+function LinkStateFields({
+  link,
+  onUpdate,
+}: {
+  link: DashboardLink;
+  onUpdate: (link: DashboardLink) => void;
+}): ReactElement {
+  return (
+    <Stack direction="row" gap={1}>
+      <FormControlLabel
+        label="Keep current time range"
+        control={
+          <Checkbox
+            checked={link.keepTime === true}
+            onChange={(event) => onUpdate({ ...link, keepTime: event.target.checked })}
+          />
+        }
+      />
+      <FormControlLabel
+        label="Include current variables"
+        control={
+          <Checkbox
+            checked={link.includeVariables === true}
+            onChange={(event) => onUpdate({ ...link, includeVariables: event.target.checked })}
+          />
+        }
+      />
+    </Stack>
   );
 }

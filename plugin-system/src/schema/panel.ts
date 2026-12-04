@@ -12,15 +12,11 @@
 // limitations under the License.
 
 import { isURLLink } from '@perses-dev/components';
-import type { PanelDefinition, PluginSchema } from '@perses-dev/spec';
+import type { PluginSchema } from '@perses-dev/spec';
 import { panelDefinitionSchema, buildPanelDefinitionSchema } from '@perses-dev/spec';
 import { z } from 'zod';
 
 import type { PanelEditorValues } from '../model';
-
-// The spec schema accepts a looser link input than PanelDefinition, so its input type is `unknown`.
-// The editor form always feeds a PanelDefinition, so narrowing the input keeps the form resolver typed.
-type PanelDefinitionEditorSchema = z.ZodType<PanelDefinition, PanelDefinition>;
 
 const layoutDefinitionSchema = z
   .object({
@@ -36,6 +32,12 @@ const layoutDefinitionSchema = z
   })
   .optional();
 
+// Spec publishes panelDefinitionSchema as ZodType<PanelDefinition>, so the input defaults to unknown.
+// The editor stores the parsed panel and validates that value. preprocess runs the spec parser unchanged.
+function editorValue<T>(schema: z.ZodType<T>): z.ZodType<T, T> {
+  return z.preprocess<unknown, z.ZodType<T>, T>((value) => value, schema);
+}
+
 // The spec accepts an empty URL on a URL link, but the editor requires one, so that a link added with "+" and left
 // empty is not saved. The error is set on the link, where the links editor displays it.
 function requireLinkUrls(values: PanelEditorValues, ctx: z.RefinementCtx): void {
@@ -49,7 +51,7 @@ function requireLinkUrls(values: PanelEditorValues, ctx: z.RefinementCtx): void 
 export const panelEditorSchema: z.ZodType<PanelEditorValues, PanelEditorValues> = z
   .object({
     groupId: z.number(),
-    panelDefinition: panelDefinitionSchema as PanelDefinitionEditorSchema,
+    panelDefinition: editorValue(panelDefinitionSchema),
     layoutDefinition: layoutDefinitionSchema,
   })
   .superRefine(requireLinkUrls);
@@ -58,7 +60,7 @@ export function buildPanelEditorSchema(pluginSchema: PluginSchema): z.ZodType<Pa
   return z
     .object({
       groupId: z.number(),
-      panelDefinition: buildPanelDefinitionSchema(pluginSchema) as PanelDefinitionEditorSchema,
+      panelDefinition: editorValue(buildPanelDefinitionSchema(pluginSchema)),
       layoutDefinition: layoutDefinitionSchema,
     })
     .superRefine(requireLinkUrls);
