@@ -89,3 +89,9 @@ export const TRANSFORM_TEXT = {
   ExtractColumnFields: 'Extract column fields',
   PivotByLabel: 'Pivot by label',
 };
+
+const TRANSFORMS_REQUIRING_EACH_SAMPLE: ReadonlySet<Transform['kind']> = new Set(['PivotByLabel']);
+
+export function transformRequiresEachSample(kind: Transform['kind']): boolean {
+  return TRANSFORMS_REQUIRING_EACH_SAMPLE.has(kind);
+}
