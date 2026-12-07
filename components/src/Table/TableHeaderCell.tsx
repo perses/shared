@@ -101,7 +101,7 @@ export function TableHeaderCell({
           alignItems: 'center',
         }}
       >
-        <Box textAlign={cellProps.align} flexGrow={1}>
+        <Box textAlign={cellProps.align} minWidth={0} flexGrow={1}>
           {showSortLabel ? (
             <TableSortLabel
               onClick={onSort}
