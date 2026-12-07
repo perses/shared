@@ -24,7 +24,7 @@ import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
-import type { Size, Status } from '../types';
+import type { LabelPlacement, Size, Status } from '../types';
 import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
 import type { SelectOption } from './collectItems';
@@ -176,6 +176,8 @@ interface SelectBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the trigger. */
   status?: Status;
   fullWidth?: boolean;
+  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  labelPlacement?: LabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;
   required?: boolean;
@@ -615,6 +617,7 @@ interface SelectFieldRootProps {
   size: Size;
   status: Status | undefined;
   fullWidth: boolean | undefined;
+  labelPlacement: LabelPlacement;
   children: ReactNode;
 }
 
@@ -631,9 +634,15 @@ function SelectFieldRoot({
   size,
   status,
   fullWidth,
+  labelPlacement,
   children,
 }: SelectFieldRootProps): ReactElement {
-  const dataProps = { 'data-size': size, 'data-status': status, 'data-full-width': fullWidth || undefined };
+  const dataProps = {
+    'data-size': size,
+    'data-status': status,
+    'data-full-width': fullWidth || undefined,
+    'data-label-placement': labelPlacement,
+  };
   if (nested) {
     return (
       <div className={className} style={style} data-disabled={disabled || undefined} {...dataProps}>
@@ -650,6 +659,7 @@ function SelectFieldRoot({
 
 function SelectRoot({
   label,
+  labelPlacement = 'top',
   helperText,
   status: statusProp,
   fullWidth,
@@ -738,6 +748,7 @@ function SelectRoot({
     },
     label,
     labelId,
+    labelPlacement,
     helperText: nested ? undefined : helperText,
     placeholder,
     icon,
@@ -791,6 +802,7 @@ function SelectRoot({
       size={size}
       status={status}
       fullWidth={fullWidth}
+      labelPlacement={labelPlacement}
     >
       <Engine {...engineProps} />
     </SelectFieldRoot>

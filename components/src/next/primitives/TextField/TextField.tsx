@@ -22,7 +22,7 @@ import { hasContent } from '../hasContent';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
-import type { Size, Status } from '../types';
+import type { LabelPlacement, Size, Status } from '../types';
 
 import '../system/layout.css';
 import '../system/radius.css';
@@ -81,6 +81,8 @@ interface TextFieldBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the control. */
   status?: Status;
   fullWidth?: boolean;
+  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  labelPlacement?: LabelPlacement;
   size?: Size;
   /** Renders a `textarea` instead of an `input`. */
   multiline?: boolean;
@@ -135,6 +137,7 @@ export type TextFieldProps = TextFieldBaseProps & TextFieldAccessibleName;
 export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps>(function TextField(
   {
     label,
+    labelPlacement = 'top',
     helperText,
     status: statusProp,
     fullWidth,
@@ -188,9 +191,21 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     'data-status': status,
     'data-full-width': fullWidth || undefined,
     'data-multiline': multiline || undefined,
+    'data-label-placement': labelPlacement,
   };
+  const labelInside = labelPlacement === 'inside';
+  const labelElement = hasContent(label) && (
+    <Field.Label
+      className={clsx('ps-TextField__label', slotProps?.label?.className)}
+      style={slotProps?.label?.style}
+      htmlFor={inputId}
+    >
+      {label}
+    </Field.Label>
+  );
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
+      {labelInside && labelElement}
       <Adornment position="start">{startElement}</Adornment>
       <Field.Control
         {...(invalid && !disabled && { 'aria-invalid': true })}
@@ -218,15 +233,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
 
   return (
     <Field.Root {...rootProps} disabled={disabled} invalid={invalid}>
-      {hasContent(label) && (
-        <Field.Label
-          className={clsx('ps-TextField__label', slotProps?.label?.className)}
-          style={slotProps?.label?.style}
-          htmlFor={inputId}
-        >
-          {label}
-        </Field.Label>
-      )}
+      {!labelInside && labelElement}
       {control}
       {hasContent(helperText) && (
         <Field.Description

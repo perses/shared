@@ -82,9 +82,20 @@ export const Variants: Story = () => (
         )}
       </div>
     </Sample>
+
+    <Sample title="labelPlacement" code={labelPlacementCode}>
+      <div style={gridStyle}>
+        <TextField label="Name" labelPlacement="inside" placeholder="Type here" />
+        <TextField label="Amount" labelPlacement="inside" size="sm" startElement={dollar} endElement={percent} />
+      </div>
+    </Sample>
   </Stack>
 );
 Variants.storyName = 'Variants';
+
+const labelPlacementCode = `// labelPlacement="inside" floats the label over the top border, so the field is a single row tall.
+<TextField label="Name" labelPlacement="inside" placeholder="Type here" />
+<TextField label="Amount" labelPlacement="inside" size="sm" startElement={dollar} endElement={percent} />`;
 
 const stateCode = `<TextField label="Name" helperText="Shown to other members of your team" />
 <TextField label="Disabled" disabled defaultValue="Cannot be edited" helperText="This field is disabled" />
