@@ -13,7 +13,9 @@
 
 import type * as PluginSystemModule from '@perses-dev/plugin-system';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
+import { useEditMode, usePanelGroupTabActions } from '../../context';
 import { GridTitle } from './GridTitle';
 
 vi.mock('@perses-dev/plugin-system', async (importOriginal) => ({
@@ -30,6 +32,7 @@ vi.mock('../../context', () => ({
   })),
   useDeletePanelGroupDialog: vi.fn(() => ({ openDeletePanelGroupDialog: vi.fn() })),
   useEditMode: vi.fn(() => ({ isEditMode: false })),
+  usePanelGroupTabActions: vi.fn(() => ({ targetTabs: [], moveToTab: vi.fn() })),
 }));
 
 describe('GridTitle collapsed panel count', () => {
@@ -111,5 +114,39 @@ describe('GridTitle collapsed panel count', () => {
     render(<GridTitle panelGroupId={0} title="Always open" panelCount={3} />);
     expect(screen.getByRole('heading', { name: 'Always open' })).toBeInTheDocument();
     expect(screen.queryByText(/panels/)).not.toBeInTheDocument();
+  });
+});
+
+describe('GridTitle move to another tab', () => {
+  beforeEach(() => {
+    vi.mocked(useEditMode).mockReturnValue({ isEditMode: true, setEditMode: vi.fn() });
+  });
+
+  afterEach(() => {
+    vi.mocked(useEditMode).mockReturnValue({ isEditMode: false, setEditMode: vi.fn() });
+  });
+
+  it('moves the group to the tab picked in the menu', () => {
+    const moveToTab = vi.fn();
+    const onToggleOpen = vi.fn();
+    vi.mocked(usePanelGroupTabActions).mockReturnValue({
+      targetTabs: [
+        { id: 1, label: 'Overview' },
+        { id: 2, label: 'Logs' },
+      ],
+      moveToTab,
+    });
+    render(<GridTitle panelGroupId={7} title="Workers" collapse={{ isOpen: true, onToggleOpen }} />);
+    userEvent.click(screen.getByRole('button', { name: 'move group Workers to another tab' }));
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Overview', 'Logs']);
+    userEvent.click(screen.getByRole('menuitem', { name: 'Logs' }));
+    expect(moveToTab).toHaveBeenCalledWith(2);
+    expect(onToggleOpen).not.toHaveBeenCalled();
+  });
+
+  it('has no move action when there is no other tab', () => {
+    vi.mocked(usePanelGroupTabActions).mockReturnValue({ targetTabs: [], moveToTab: vi.fn() });
+    render(<GridTitle panelGroupId={7} title="Workers" collapse={{ isOpen: true, onToggleOpen: vi.fn() }} />);
+    expect(screen.queryByRole('button', { name: 'move group Workers to another tab' })).not.toBeInTheDocument();
   });
 });

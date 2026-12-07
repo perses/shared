@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box, IconButton, Stack, Typography } from '@mui/material';
+import { Box, IconButton, Menu, MenuItem, Stack, Typography } from '@mui/material';
 import { InfoTooltip } from '@perses-dev/components';
 import type { PanelGroupId } from '@perses-dev/plugin-system';
 import { useReplaceVariablesInString } from '@perses-dev/plugin-system';
@@ -24,10 +24,12 @@ import DeleteIcon from 'mdi-material-ui/DeleteOutline';
 import EyeOffIcon from 'mdi-material-ui/EyeOffOutline';
 import EyeIcon from 'mdi-material-ui/EyeOutline';
 import PencilIcon from 'mdi-material-ui/PencilOutline';
+import MoveToTabIcon from 'mdi-material-ui/TabPlus';
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 
 import { ARIA_LABEL_TEXT, TOOLTIP_TEXT } from '../../constants';
-import { usePanelGroupActions, useEditMode, useDeletePanelGroupDialog } from '../../context';
+import { usePanelGroupActions, useEditMode, useDeletePanelGroupDialog, usePanelGroupTabActions } from '../../context';
 import type { VisibilityNotice } from '../../utils';
 
 export interface GridTitleProps {
@@ -71,6 +73,8 @@ export function GridTitle(props: GridTitleProps): ReactElement {
   const { openAddPanel, openEditPanelGroup, moveUp, moveDown } = usePanelGroupActions(panelGroupId);
   const { openDeletePanelGroupDialog } = useDeletePanelGroupDialog();
   const { isEditMode } = useEditMode();
+  const { targetTabs, moveToTab } = usePanelGroupTabActions(panelGroupId);
+  const [moveToTabAnchor, setMoveToTabAnchor] = useState<HTMLElement | null>(null);
 
   const showCount = collapse !== undefined && !collapse.isOpen && panelCount !== undefined && panelCount > 0;
 
@@ -142,6 +146,40 @@ export function GridTitle(props: GridTitleProps): ReactElement {
                   <DeleteIcon />
                 </IconButton>
               </InfoTooltip>
+              {targetTabs.length > 0 && (
+                <>
+                  <InfoTooltip description={TOOLTIP_TEXT.moveGroupToTab}>
+                    <IconButton
+                      aria-label={ARIA_LABEL_TEXT.moveGroupToTab(title)}
+                      aria-haspopup="menu"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMoveToTabAnchor(e.currentTarget);
+                      }}
+                    >
+                      <MoveToTabIcon />
+                    </IconButton>
+                  </InfoTooltip>
+                  <Menu
+                    anchorEl={moveToTabAnchor}
+                    open={moveToTabAnchor !== null}
+                    onClose={() => setMoveToTabAnchor(null)}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {targetTabs.map((tab) => (
+                      <MenuItem
+                        key={tab.id}
+                        onClick={() => {
+                          setMoveToTabAnchor(null);
+                          moveToTab(tab.id);
+                        }}
+                      >
+                        {tab.label}
+                      </MenuItem>
+                    ))}
+                  </Menu>
+                </>
+              )}
               <InfoTooltip description={TOOLTIP_TEXT.moveGroupDown}>
                 <IconButton
                   aria-label={ARIA_LABEL_TEXT.moveGroupDown(title)}
