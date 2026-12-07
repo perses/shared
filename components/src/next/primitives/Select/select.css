@@ -423,6 +423,21 @@
     visibility: visible;
   }
 
+  /* ---- Select-all row ---- */
+  :where(.ps-SelectItem--select-all) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--perses-bg-overlay);
+    border-bottom: var(--perses-border-width-sm) solid var(--perses-border-default);
+    border-radius: var(--perses-radius-none);
+  }
+
+  :where(.ps-SelectItem--select-all .ps-SelectItem__indicator[data-state='all']),
+  :where(.ps-SelectItem--select-all .ps-SelectItem__indicator[data-state='some']) {
+    visibility: visible;
+  }
+
   /* ---- Groups ---- */
   :where(.ps-SelectGroup__label) {
     position: sticky;

@@ -21,7 +21,7 @@ import { Chip } from '../Chip';
 import { EarthIcon, UnfoldMoreIcon } from '../Icon';
 import type { Size, Status } from '../types';
 import { Select } from './Select';
-import type { SelectItemData, SelectSlotProps } from './Select';
+import type { SelectItemData, SelectListHeaderState, SelectSlotProps } from './Select';
 import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
 import type { SelectValue } from './SelectItem';
@@ -393,6 +393,10 @@ const multipleCode = `// multiple: value is an array; the trigger joins the sele
   <SelectItem value="severity">severity</SelectItem>
   <SelectItem value="instance">instance</SelectItem>
 </Select>`;
+const selectAllCode = `// selectAll adds a "Select all" row as the first option of a multiple list. It toggles the enabled options the list
+// currently shows, is never part of the value, and is reachable with the arrow keys.
+<Select label="Metrics" multiple searchable selectAll items={metricItems} />
+<Select label="Metrics (chips)" multiple chips selectAll={{ label: 'All metrics' }} items={metricItems} />`;
 const renderValueCode = `// renderValue replaces the trigger content; numeric values stay numbers.
 <Select label="Refresh" defaultValue={30} renderValue={(value) => \`Every \${value}s\`}>
   <SelectItem value={5}>5 seconds</SelectItem>
@@ -432,6 +436,13 @@ export const Selection: Story = () => (
           <SelectItem value="severity">severity</SelectItem>
           <SelectItem value="instance">instance</SelectItem>
         </Select>
+      </div>
+    </Sample>
+
+    <Sample title="selectAll" code={selectAllCode}>
+      <div style={rowStyle}>
+        <Select label="Metrics" multiple searchable selectAll items={metricItems} />
+        <Select label="Metrics (chips)" multiple chips selectAll={{ label: 'All metrics' }} items={metricItems} />
       </div>
     </Sample>
 
@@ -533,11 +544,33 @@ function AsyncSearchSelect(): ReactElement {
 
 const headerStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between' };
 
+const disabledMetricValues = new Set(metricItems.filter((item) => item.disabled).map((item) => item.value));
+
+function SelectAllHeader({
+  filteredValues,
+  selected,
+  onSelect,
+}: SelectListHeaderState & { selected: SelectValue[]; onSelect: (next: SelectValue[]) => void }): ReactElement {
+  const matching = filteredValues.filter((value) => !disabledMetricValues.has(value));
+  return (
+    <div style={headerStyle}>
+      <Button
+        size="xs"
+        variant="ghost"
+        disabled={matching.length === 0}
+        onClick={() => onSelect([...new Set([...selected, ...matching])])}
+      >
+        Select all ({matching.length})
+      </Button>
+      <span>{selected.length} selected</span>
+    </div>
+  );
+}
+
 function ListHeaderSelect(): ReactElement {
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<SelectValue[]>(['up']);
-  const matching = metricItems.filter(
-    (item) => !item.disabled && item.label.toLowerCase().includes(query.toLowerCase()),
+  const renderHeader = (state: SelectListHeaderState): ReactElement => (
+    <SelectAllHeader {...state} selected={selected} onSelect={setSelected} />
   );
 
   return (
@@ -548,21 +581,7 @@ function ListHeaderSelect(): ReactElement {
       items={metricItems}
       value={selected}
       onValueChange={setSelected}
-      inputValue={query}
-      onInputValueChange={setQuery}
-      listHeader={
-        <div style={headerStyle}>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={matching.length === 0}
-            onClick={() => setSelected([...new Set([...selected, ...matching.map((item) => item.value)])])}
-          >
-            Select all ({matching.length})
-          </Button>
-          <span>{selected.length} selected</span>
-        </div>
-      }
+      listHeader={renderHeader}
     />
   );
 }
@@ -635,17 +654,28 @@ function AsyncSearchSelect() {
     />
   );
 }`;
-const listHeaderCode = `// listHeader renders non-option content above the options, outside the listbox, in either mode. Select only places
-// it, so the story owns the controls. Here the search text is controlled so "Select all" can act on the filtered
-// items. The header is pointer-only (Tab from the field closes the list), so offer a keyboard equivalent as well,
-// such as a keyboard-reachable "select all" item or a control elsewhere on the page.
-function ListHeaderSelect() {
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<SelectValue[]>(['up']);
-  const matching = metricItems.filter(
-    (item) => !item.disabled && item.label.toLowerCase().includes(query.toLowerCase()),
+const listHeaderCode = `// listHeader renders non-option content above the options, outside the listbox. Pass a function to receive
+// filteredValues, the values the list currently shows. The header is pointer-only (Tab closes the list), so also
+// offer a keyboard equivalent, such as a keyboard-reachable "select all" item.
+function SelectAllHeader({ filteredValues, selected, onSelect }) {
+  const matching = filteredValues.filter((value) => !disabledMetricValues.has(value));
+  return (
+    <div style={headerStyle}>
+      <Button
+        size="xs"
+        variant="ghost"
+        disabled={matching.length === 0}
+        onClick={() => onSelect([...new Set([...selected, ...matching])])}
+      >
+        Select all ({matching.length})
+      </Button>
+      <span>{selected.length} selected</span>
+    </div>
   );
+}
 
+function ListHeaderSelect() {
+  const [selected, setSelected] = useState<SelectValue[]>(['up']);
   return (
     <Select
       label="Metrics"
@@ -654,21 +684,7 @@ function ListHeaderSelect() {
       items={metricItems}
       value={selected}
       onValueChange={setSelected}
-      inputValue={query}
-      onInputValueChange={setQuery}
-      listHeader={
-        <div style={headerStyle}>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={matching.length === 0}
-            onClick={() => setSelected([...new Set([...selected, ...matching.map((item) => item.value)])])}
-          >
-            Select all ({matching.length})
-          </Button>
-          <span>{selected.length} selected</span>
-        </div>
-      }
+      listHeader={(state) => <SelectAllHeader {...state} selected={selected} onSelect={setSelected} />}
     />
   );
 }`;

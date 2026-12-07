@@ -29,6 +29,7 @@ import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
 import type { SelectOption } from './collectItems';
 import { SearchEngine } from './SearchEngine';
+import { normalizeSelectAll } from './selectAll';
 import { SelectItem } from './SelectItem';
 import type { SelectValue } from './SelectItem';
 import type { SelectEngineProps } from './SelectShell';
@@ -96,6 +97,12 @@ export interface SelectStyle extends CSSProperties {
   '--perses-select-size-sm'?: string;
   '--perses-select-size-md'?: string;
   '--perses-select-size-lg'?: string;
+}
+
+/** What a `listHeader` function receives. */
+export interface SelectListHeaderState {
+  /** The values currently shown in the list, narrowed by the search. */
+  filteredValues: readonly SelectValue[];
 }
 
 /** A data-driven option for the `items` prop. */
@@ -214,12 +221,13 @@ interface SelectBaseProps
    */
   loading?: boolean;
   /**
-   * Non-option content rendered above the options in the popup, outside the listbox. It is not in the list's keyboard
-   * path: Tab from the field closes the list, so interactive content here (buttons, links) can only be used by
-   * pointer while the list is open. Provide a keyboard equivalent, for example a keyboard-reachable "select all" item
-   * or a control elsewhere on the page.
+   * Non-option content rendered above the options in the popup, outside the listbox. A function receives the values
+   * currently shown in the list, e.g. to build a "select all visible" control.
+   *
+   * It is not in the list's keyboard path (Tab closes the list), so interactive content here is pointer-only. Provide
+   * a keyboard equivalent, such as `selectAll`.
    */
-  listHeader?: ReactNode;
+  listHeader?: ReactNode | ((state: SelectListHeaderState) => ReactNode);
   /** Shown when there are no options or none matches the search. Defaults to "No results". */
   emptyText?: ReactNode;
   /** Shown in the list while `loading` and there are no items. Defaults to "Loading…". */
@@ -332,6 +340,12 @@ type SelectSearchProps =
       onInputValueChange?: (inputValue: string) => void;
     };
 
+/**
+ * Adds a keyboard-reachable "Select all" row as the first option of a `multiple` list. It toggles every enabled option
+ * the list currently shows and is never part of `value`. Pass `{ label }` to override the default label.
+ */
+export type SelectAllProp = boolean | { label?: ReactNode };
+
 type SelectSelectionProps =
   | {
       multiple?: false;
@@ -348,6 +362,7 @@ type SelectSelectionProps =
       limitChips?: never;
       chipRemoveAriaLabel?: never;
       moreChipsLabel?: never;
+      selectAll?: never;
     }
   | {
       /** Allows several items to be selected; `value` becomes an array and the field joins the item labels. */
@@ -365,6 +380,7 @@ type SelectSelectionProps =
       limitChips?: never;
       chipRemoveAriaLabel?: never;
       moreChipsLabel?: never;
+      selectAll?: SelectAllProp;
     }
   | {
       multiple: true;
@@ -383,6 +399,7 @@ type SelectSelectionProps =
       chipRemoveAriaLabel?: (label: string) => string;
       /** Screen-reader text for "+N". Defaults to `(count) => \`${count} more selected\``. */
       moreChipsLabel?: (count: number) => string;
+      selectAll?: SelectAllProp;
     };
 
 export type SelectProps = SelectBaseProps &
@@ -672,6 +689,7 @@ function SelectRoot({
   clearable = false,
   loading = false,
   listHeader,
+  selectAll,
   emptyText = 'No results',
   loadingText = 'Loading…',
   clearAriaLabel = 'Clear selection',
@@ -740,6 +758,7 @@ function SelectRoot({
     loadingText,
     emptyText,
     listHeader,
+    selectAll: isMultiple ? normalizeSelectAll(selectAll) : undefined,
     chips,
     limitChips,
     chipRemoveAriaLabel,

@@ -17,7 +17,7 @@ import { createRef } from 'react';
 import type { ReactElement } from 'react';
 
 import { Select } from './Select';
-import { getTrigger, nextFrame, open, renderSelect, units } from './Select.test.utils';
+import { getTrigger, nextFrame, open, pressOption, renderSelect, units } from './Select.test.utils';
 import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
 import type { SelectItemProps } from './SelectItem';
@@ -250,6 +250,16 @@ describe('Select searchable', () => {
     expect(getTrigger()).toHaveValue('');
   });
 
+  it('passes only the matching values to a listHeader render prop', async () => {
+    const listHeader = vi.fn(() => <span>header</span>);
+    renderSelect({ searchable: true, listHeader });
+
+    await userEvent.type(getTrigger(), 'se');
+    await screen.findByRole('listbox');
+
+    expect(listHeader).toHaveBeenLastCalledWith({ filteredValues: ['seconds'] });
+  });
+
   it('supports a controlled inputValue', async () => {
     const onInputValueChange = vi.fn();
     renderSelect({ searchable: true, inputValue: 'by', onInputValueChange, defaultOpen: true });
@@ -428,6 +438,32 @@ describe('Select searchable', () => {
     await pressClear();
 
     expect(getTrigger()).toHaveValue('');
+  });
+
+  describe('select all', () => {
+    it('acts on the matching options only while a search narrows the list', async () => {
+      const onValueChange = vi.fn();
+      renderSelect({ searchable: true, multiple: true, selectAll: true, defaultValue: ['bytes'], onValueChange });
+
+      await open();
+      await userEvent.type(getTrigger(), 'sec');
+
+      const row = screen.getByRole('option', { name: 'Select all matching' });
+      expect(row).toHaveAttribute('aria-checked', 'false');
+      pressOption(row);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(['bytes', 'seconds']);
+    });
+
+    it('hides the row and shows the empty message when nothing matches', async () => {
+      renderSelect({ searchable: true, multiple: true, selectAll: true });
+
+      const listbox = await open();
+      await userEvent.type(getTrigger(), 'zzz');
+
+      expect(screen.queryByRole('option', { name: /^Select all/ })).toBeNull();
+      expect(listbox.closest('.ps-Select__popup')?.querySelector('.ps-Select__empty')).toHaveTextContent('No results');
+    });
   });
 
   it('leaves the always-mounted empty message with no child nodes while there are results', async () => {

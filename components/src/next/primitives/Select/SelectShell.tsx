@@ -33,7 +33,15 @@ import { Spinner } from '../Spinner';
 import { TextHelper } from '../TextHelper';
 import type { Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
-import type { SelectAlign, SelectItemData, SelectPlacement, SelectSlotProps } from './Select';
+import type {
+  SelectAlign,
+  SelectItemData,
+  SelectListHeaderState,
+  SelectPlacement,
+  SelectProps,
+  SelectSlotProps,
+} from './Select';
+import type { SelectAllConfig } from './selectAll';
 import type { SelectValue } from './SelectItem';
 import { emptySelection, isEmptySelection } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
@@ -84,7 +92,9 @@ export interface SelectEngineProps {
   /** Shown in the popup when there are no items and nothing is loading. */
   emptyText: ReactNode;
   /** Non-option content above the list, outside the listbox. */
-  listHeader: ReactNode;
+  listHeader: SelectProps['listHeader'];
+  /** `undefined` when off or in single mode. */
+  selectAll: SelectAllConfig | undefined;
   value: SelectCurrentValue;
   setValue: (next: SelectCurrentValue) => void;
   open: boolean;
@@ -190,6 +200,16 @@ function useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressI
   };
 
   return { onPointerDownCapture, onMouseDown };
+}
+
+/** Its own `Field.Root` stops controls inside from being named by the Select label. */
+export function SelectListHeader({
+  listHeader,
+  filteredValues,
+}: Pick<SelectEngineProps, 'listHeader'> & SelectListHeaderState): ReactElement | null {
+  const content = typeof listHeader === 'function' ? listHeader({ filteredValues }) : listHeader;
+  if (!hasContent(content)) return null;
+  return <Field.Root render={<div className="ps-Select__list-header" />}>{content}</Field.Root>;
 }
 
 function SelectAdornment({ side, children }: { side: 'start' | 'end'; children: ReactNode }): ReactElement | null {
