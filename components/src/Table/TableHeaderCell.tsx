@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box, Divider, TableSortLabel, tableSortLabelClasses, Typography } from '@mui/material';
+import { Box, Divider, TableSortLabel, tableSortLabelClasses, Tooltip, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
 
 import type { SortDirection } from './model/table-model';
@@ -83,16 +83,18 @@ export function TableHeaderCell({
   const showSortLabel = !!onSort;
 
   const headerText = (
-    <Typography noWrap variant="inherit" component="div" color="inherit" onFocus={(e) => e.stopPropagation()}>
-      {children}
-    </Typography>
+    <Tooltip title={children} enterDelay={500} placement="top">
+      <Typography noWrap variant="inherit" component="div" color="inherit" onFocus={(e) => e.stopPropagation()}>
+        {children}
+      </Typography>
+    </Tooltip>
   );
 
   const isActive = !!sortDirection;
   const direction = isActive ? sortDirection : nextSortDirection;
 
   return (
-    <TableCell {...cellProps}>
+    <TableCell {...cellProps} expandOnHover={false}>
       <Box
         sx={{
           display: 'flex',
