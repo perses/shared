@@ -29,7 +29,7 @@ import { useCallback, useContext, useMemo, useState } from 'react';
 import type { Control } from 'react-hook-form';
 import { useWatch } from 'react-hook-form';
 
-import { useListPanelGroups } from '../../context';
+import { usePanelGroupOptions } from '../../context';
 import { useAllVariableDefinitions } from '../../context/VariableProvider';
 import { FixedValueVariableProvider } from '../Variables';
 
@@ -60,7 +60,7 @@ export function PanelQueriesSharedControls({
   const panelEditorContext = useContext(PanelEditorContext);
   const variableValues = useVariableValues();
   const variableDefinitionGroups = useAllVariableDefinitions();
-  const panelGroups = useListPanelGroups();
+  const panelGroups = usePanelGroupOptions();
   const watchedRepeatVariable = useWatch({ control, name: 'layoutDefinition.repeatVariable' });
 
   const suggestedStepMs = useSuggestedStepMs(panelEditorContext?.preview.previewPanelWidth);

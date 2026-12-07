@@ -42,7 +42,7 @@ import { createPanelEditorSlice } from './panel-editor-slice';
 import type { PanelGroupEditorSlice } from './panel-group-editor-slice';
 import { createPanelGroupEditorSlice } from './panel-group-editor-slice';
 import type { PanelGroupSlice } from './panel-group-slice';
-import { convertLayoutsToPanelGroups, createPanelGroupSlice } from './panel-group-slice';
+import { convertLayoutsToPanelGroups, createPanelGroupSlice, getUrlTab } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
 import { createPanelSlice } from './panel-slice';
 import type { SaveChangesConfirmationDialogSlice } from './save-changes-dialog-slice';
@@ -130,6 +130,10 @@ export interface DashboardStoreProps {
   setViewPanelRef?: (viewPanelRef: VirtualPanelRef | undefined) => void;
   /** Maximum number of values rendered per repeat variable. 0 disables the limit. @default 0 */
   repeatVariableMaxValues?: number;
+  /** Name of the tab to display, e.g. from the URL. */
+  initialTab?: string;
+  /** Called with the tab to write in the URL when the displayed tab changes (undefined in grid mode). */
+  setTab?: (name: string | undefined) => void;
 }
 
 export interface DashboardProviderProps {
@@ -145,7 +149,7 @@ export function DashboardProvider(props: DashboardProviderProps): ReactElement {
   const { defaultPluginKinds } = usePluginRegistry();
   const defaultPanelKind = defaultPluginKinds?.['Panel'] ?? '';
   const { data: plugin } = usePlugin('Panel', defaultPanelKind);
-  const { viewPanelRef } = props.initialState;
+  const { viewPanelRef, initialTab, setTab } = props.initialState;
 
   useEffect(() => {
     if (plugin === undefined) return;
@@ -158,9 +162,29 @@ export function DashboardProvider(props: DashboardProviderProps): ReactElement {
     });
   }, [plugin, store, defaultPanelKind]);
 
+  // Declared before the effect applying the URL, so a viewed panel's tab is written on load.
+  const urlTab = useRef(initialTab);
   useEffect(() => {
+    if (setTab === undefined) return;
+    return store.subscribe((state, previous) => {
+      if (state.activeTabId === previous.activeTabId && state.tabs === previous.tabs) return;
+      const nextUrlTab = getUrlTab(state, urlTab.current);
+      if (nextUrlTab !== urlTab.current) {
+        urlTab.current = nextUrlTab;
+        setTab(nextUrlTab);
+      }
+    });
+  }, [store, setTab]);
+
+  const appliedTab = useRef<{ name: string | undefined } | undefined>(undefined);
+  useEffect(() => {
+    urlTab.current = initialTab;
+    if (appliedTab.current === undefined || appliedTab.current.name !== initialTab) {
+      store.getState().setActiveTabFromName(initialTab);
+      appliedTab.current = { name: initialTab };
+    }
     store.getState().setViewPanelFromRef(viewPanelRef);
-  }, [store, viewPanelRef]);
+  }, [store, initialTab, viewPanelRef]);
 
   return (
     <DashboardContext.Provider value={store as StoreApi<DashboardStoreState>}>
@@ -171,7 +195,14 @@ export function DashboardProvider(props: DashboardProviderProps): ReactElement {
 
 function initStore(props: DashboardProviderProps): StoreApi<DashboardStoreState> {
   const {
-    initialState: { dashboardResource, isEditMode, viewPanelRef, setViewPanelRef, repeatVariableMaxValues = 0 },
+    initialState: {
+      dashboardResource,
+      isEditMode,
+      viewPanelRef,
+      setViewPanelRef,
+      repeatVariableMaxValues = 0,
+      initialTab,
+    },
   } = props;
 
   const {
@@ -198,7 +229,7 @@ function initStore(props: DashboardProviderProps): StoreApi<DashboardStoreState>
         const [set] = args;
         return {
           /* Groups */
-          ...createPanelGroupSlice(layouts)(...args),
+          ...createPanelGroupSlice(layouts, { initialTab })(...args),
           ...createPanelGroupEditorSlice(...args),
           ...createDeletePanelGroupSlice(...args),
           /* Panels */
@@ -246,9 +277,14 @@ function initStore(props: DashboardProviderProps): StoreApi<DashboardStoreState>
               state.display = display;
               state.timezone = timezone;
               state.panels = panels;
-              const { panelGroups, panelGroupOrder } = convertLayoutsToPanelGroups(layouts);
+              const { panelGroups, panelGroupOrder, tabs, activeTabId, defaultTab } =
+                convertLayoutsToPanelGroups(layouts);
+              const previousActiveTabName = state.tabs?.find((tab) => tab.id === state.activeTabId)?.name;
               state.panelGroups = panelGroups;
               state.panelGroupOrder = panelGroupOrder;
+              state.tabs = tabs;
+              state.activeTabId = tabs?.find((tab) => tab.name === previousActiveTabName)?.id ?? activeTabId;
+              state.defaultTab = defaultTab;
               state.duration = duration;
               state.refreshInterval = refreshInterval ?? DEFAULT_REFRESH_INTERVAL;
               state.datasources = datasources;

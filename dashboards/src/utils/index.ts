@@ -13,7 +13,9 @@
 
 export * from './panelUtils';
 export * from './pluginVersioning';
+export * from './pluralize';
 export * from './repeatLayoutUtils';
 export * from './gridLayoutUtils';
+export * from './tabName';
 export * from './timezone';
 export * from './visibilityUtils';

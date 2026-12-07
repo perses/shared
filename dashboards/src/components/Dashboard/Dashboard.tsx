@@ -18,7 +18,8 @@ import { SnapGridGroup } from '@snapgridjs/react';
 import type { ReactElement } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { usePanelGroupIds, useViewPanelGroup } from '../../context';
+import { useDashboardTabs, useEditMode, usePanelGroupIds, useViewPanelGroup } from '../../context';
+import { DashboardTabs } from '../DashboardTabs';
 import type { EmptyDashboardProps } from '../EmptyDashboard';
 import { EmptyDashboard } from '../EmptyDashboard';
 import { GridLayout } from '../GridLayout';
@@ -28,12 +29,18 @@ export type DashboardProps = BoxProps & {
   /**
    * Props for `EmptyDashboard` component that will be rendered when the dashboard
    * is empty (i.e. has no panel groups). If not specified, the defaults will
-   * be used.
+   * be used. In tabs mode, only the actions are used for an empty tab.
    */
   emptyDashboardProps?: EmptyDashboardProps;
   panelOptions?: PanelOptions;
 };
 const HEADER_HEIGHT = 165; // Approximate height of the header in dashboard view (including the navbar and variables toolbar)
+
+const EMPTY_TAB_TITLE = 'This tab is empty';
+const EMPTY_TAB_DESCRIPTION = {
+  edit: 'Add a panel or a panel group to this tab.',
+  view: 'Select another tab, or edit the dashboard to add panels to this tab.',
+};
 
 /**
  * Renders a Dashboard for the provided Dashboard spec.
@@ -41,8 +48,19 @@ const HEADER_HEIGHT = 165; // Approximate height of the header in dashboard view
 export function Dashboard({ emptyDashboardProps, panelOptions, ...boxProps }: DashboardProps): ReactElement {
   const panelGroupIds = usePanelGroupIds();
   const viewPanelItemId = useViewPanelGroup();
+  const { tabs } = useDashboardTabs();
+  const { isEditMode } = useEditMode();
   const boxRef = useRef<HTMLDivElement>(null);
   const isEmpty = !panelGroupIds.length;
+  const emptyProps: EmptyDashboardProps | undefined =
+    tabs === undefined
+      ? emptyDashboardProps
+      : {
+          title: EMPTY_TAB_TITLE,
+          description: isEditMode ? EMPTY_TAB_DESCRIPTION.edit : EMPTY_TAB_DESCRIPTION.view,
+          actions: emptyDashboardProps?.actions,
+          onEditButtonClick: emptyDashboardProps?.onEditButtonClick,
+        };
   const [panelFullHeight, setPanelFullHeight] = useState<number>();
 
   useLayoutEffect(() => {
@@ -59,22 +77,24 @@ export function Dashboard({ emptyDashboardProps, panelOptions, ...boxProps }: Da
   return (
     <Box {...boxProps} sx={{ height: '100%' }} ref={boxRef}>
       <ErrorBoundary FallbackComponent={ErrorAlert}>
-        {isEmpty && (
-          <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
-            <EmptyDashboard {...emptyDashboardProps} />
-          </Box>
-        )}
-        <SnapGridGroup>
-          {!isEmpty &&
-            panelGroupIds.map((panelGroupId) => (
-              <GridLayout
-                key={panelGroupId}
-                panelGroupId={panelGroupId}
-                panelOptions={panelOptions}
-                panelFullHeight={viewPanelItemId ? panelFullHeight : undefined}
-              />
-            ))}
-        </SnapGridGroup>
+        <DashboardTabs>
+          {isEmpty && (
+            <Box sx={{ height: '100%', display: 'flex', alignItems: 'center' }}>
+              <EmptyDashboard {...emptyProps} />
+            </Box>
+          )}
+          <SnapGridGroup>
+            {!isEmpty &&
+              panelGroupIds.map((panelGroupId) => (
+                <GridLayout
+                  key={panelGroupId}
+                  panelGroupId={panelGroupId}
+                  panelOptions={panelOptions}
+                  panelFullHeight={viewPanelItemId ? panelFullHeight : undefined}
+                />
+              ))}
+          </SnapGridGroup>
+        </DashboardTabs>
       </ErrorBoundary>
     </Box>
   );

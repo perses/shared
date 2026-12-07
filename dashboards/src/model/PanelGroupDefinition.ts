@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import type { PanelEditorValues, PanelGroupId } from '@perses-dev/plugin-system';
-import type { Visibility } from '@perses-dev/spec';
+import type { Display, Visibility } from '@perses-dev/spec';
 
 export type RepeatVariable = NonNullable<NonNullable<PanelEditorValues['layoutDefinition']>['repeatVariable']>;
 
@@ -77,6 +77,23 @@ export interface PanelGroupDefinition {
   visibility?: Visibility;
   itemLayouts: PanelGroupItemLayout[];
   itemPanelKeys: Record<PanelGroupItemLayoutId, string>;
+}
+
+/**
+ * Generated on load, not saved: the saved identifier is the tab `name`.
+ */
+export type DashboardTabId = number;
+
+/**
+ * Panel groups are stored once for the dashboard: a tab only keeps the order of its panel group IDs.
+ */
+export interface DashboardTabDefinition {
+  id: DashboardTabId;
+  /** Used in the URL. */
+  name: string;
+  /** `name` is displayed when not set. */
+  display?: Display;
+  panelGroupOrder: PanelGroupId[];
 }
 
 /**
