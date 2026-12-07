@@ -411,4 +411,23 @@ describe('TextField', () => {
       expect(ref).toHaveBeenCalledWith(expect.any(HTMLInputElement));
     });
   });
+
+  describe('labelPlacement', () => {
+    it('renders the label above the wrapper by default', () => {
+      render(<TextField label="Name" />);
+      const label = screen.getByText('Name');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(label.closest('.ps-TextField__wrapper')).toBeNull();
+      expect(label.nextElementSibling).toHaveClass('ps-TextField__wrapper');
+    });
+
+    it('renders the label inside the wrapper and keeps it as the accessible name', () => {
+      render(<TextField label="Name" labelPlacement="inside" slotProps={{ label: { className: 'custom-label' } }} />);
+      const label = screen.getByText('Name');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
+      expect(label.closest('.ps-TextField__wrapper')).not.toBeNull();
+      expect(label).toHaveClass('ps-TextField__label', 'custom-label');
+      expect(screen.getByLabelText('Name')).toHaveClass('ps-TextField__input');
+    });
+  });
 });

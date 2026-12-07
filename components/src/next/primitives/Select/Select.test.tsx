@@ -18,7 +18,7 @@ import type { ReactElement } from 'react';
 
 import type { Size, Status } from '../types';
 import { Select } from './Select';
-import { getRoot, getTrigger, getWrapper, open, renderSelect, units } from './Select.test.utils';
+import { MODES, getRoot, getTrigger, getWrapper, modeProps, open, renderSelect, units } from './Select.test.utils';
 import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
 import type { SelectValue } from './SelectItem';
@@ -494,5 +494,28 @@ describe('Select', () => {
     renderSelect({ loading: true });
 
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+  });
+
+  describe('labelPlacement', () => {
+    it.each(MODES)('renders the label above the wrapper by default (%s)', (mode) => {
+      renderSelect(modeProps(mode));
+      const label = screen.getByText('Unit');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(label.closest('.ps-Select__wrapper')).toBeNull();
+      expect(label.nextElementSibling).toHaveClass('ps-Select__wrapper');
+    });
+
+    it.each(MODES)('renders the label inside the wrapper and keeps it as the accessible name (%s)', (mode) => {
+      renderSelect({
+        ...modeProps(mode),
+        labelPlacement: 'inside',
+        slotProps: { label: { className: 'custom-label' } },
+      });
+      const label = screen.getByText('Unit');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
+      expect(label.closest('.ps-Select__wrapper')).not.toBeNull();
+      expect(label).toHaveClass('ps-Select__label', 'custom-label');
+      expect(getTrigger()).toBeInTheDocument();
+    });
   });
 });

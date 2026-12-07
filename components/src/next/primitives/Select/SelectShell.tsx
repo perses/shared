@@ -31,7 +31,7 @@ import { CloseIcon } from '../Icon';
 import { IconButton } from '../IconButton';
 import { Spinner } from '../Spinner';
 import { TextHelper } from '../TextHelper';
-import type { Size, Status } from '../types';
+import type { LabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
 import type {
   SelectAlign,
@@ -57,6 +57,7 @@ export interface SelectEngineProps {
   label: ReactNode;
   /** Id for the visible label, so a control outside the label's association can reference it. */
   labelId: string;
+  labelPlacement: LabelPlacement;
   helperText: ReactNode;
   placeholder: ReactNode;
   icon: ReactNode;
@@ -306,10 +307,11 @@ export function SelectShell({
 }: SelectShellProps): ReactElement {
   const { open, setOpen, disabled, readOnly } = engine;
   const pressHandlers = useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressIsInside });
+  const labelInside = engine.labelPlacement === 'inside';
 
   return (
     <>
-      {label}
+      {!labelInside && label}
       <Wrapper
         ref={wrapperRef}
         className={clsx('ps-Select__wrapper', engine.wrapperClassName)}
@@ -319,6 +321,7 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
+        {labelInside && label}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}
         <SelectActions engine={engine} wrapperRef={wrapperRef} trailing={trailing} onClear={onClear} />

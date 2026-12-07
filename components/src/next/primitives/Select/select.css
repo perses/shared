@@ -37,6 +37,34 @@
     color: var(--perses-text-secondary);
   }
 
+  /* ---- Inside label: floats over the top border, like an outlined text field ---- */
+  :where(.ps-Select[data-label-placement='inside']) {
+    padding-top: calc(var(--perses-font-size-xs) / 2);
+  }
+
+  :where(.ps-Select[data-label-placement='inside'] .ps-Select__wrapper) {
+    position: relative;
+  }
+
+  :where(.ps-Select[data-label-placement='inside'] .ps-Select__label) {
+    position: absolute;
+    top: 0;
+    left: var(--perses-spacing-sm);
+    transform: translateY(-50%);
+    padding-inline: var(--perses-spacing-xs);
+    background-color: var(--perses-bg-default);
+    font-size: var(--perses-font-size-xs);
+    line-height: var(--perses-line-height-tight);
+    white-space: nowrap;
+  }
+
+  :where(
+    .ps-Select[data-label-placement='inside']:has(.ps-Select__wrapper:focus-within, .ps-Select__wrapper[data-open])
+      .ps-Select__label
+  ) {
+    color: var(--perses-focus-ring-color);
+  }
+
   /* ---- Wrapper carries the border, like the TextField wrapper ---- */
   :where(.ps-Select__wrapper) {
     box-sizing: border-box;
