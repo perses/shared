@@ -423,6 +423,42 @@
     visibility: visible;
   }
 
+  /* ---- Select-all row ---- */
+  /* The list reserves the pinned row's height for scrolling and group labels; one line keeps it fixed. */
+  :where(.ps-Select__list[data-has-select-all]) {
+    --ps-select-all-height: var(--perses-control-size-sm);
+    scroll-padding-top: var(--ps-select-all-height);
+  }
+
+  :where(.ps-Select__popup[data-size='lg'] .ps-Select__list[data-has-select-all]) {
+    --ps-select-all-height: var(--perses-control-size-md);
+  }
+
+  :where(.ps-SelectItem--select-all) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    height: var(--ps-select-all-height);
+    background-color: var(--perses-bg-overlay);
+    border-bottom: var(--perses-border-width-sm) solid var(--perses-border-default);
+    border-radius: var(--perses-radius-none);
+  }
+
+  :where(.ps-SelectItem--select-all:hover:not([data-disabled])) {
+    background-color: var(--perses-status-bg-default);
+  }
+
+  :where(.ps-SelectItem--select-all .ps-SelectItem__text) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  :where(.ps-SelectItem--select-all .ps-SelectItem__indicator[data-state='all']),
+  :where(.ps-SelectItem--select-all .ps-SelectItem__indicator[data-state='some']) {
+    visibility: visible;
+  }
+
   /* ---- Groups ---- */
   :where(.ps-SelectGroup__label) {
     position: sticky;
@@ -432,6 +468,10 @@
     color: var(--perses-text-secondary);
     font-size: var(--perses-font-size-xs);
     font-weight: var(--perses-font-weight-medium);
+  }
+
+  :where(.ps-Select__list[data-has-select-all] .ps-SelectGroup__label) {
+    top: var(--ps-select-all-height);
   }
 
   @media (forced-colors: active) {
