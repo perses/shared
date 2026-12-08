@@ -37,3 +37,8 @@ export function useComponents(): ComponentsContextValue {
   }
   return ctx;
 }
+
+/** Like `useComponents`, but returns `undefined` instead of throwing when no `ComponentsProvider` is mounted. */
+export function useNextComponents(): ComponentsContextValue | undefined {
+  return useContext(ComponentsContext);
+}
