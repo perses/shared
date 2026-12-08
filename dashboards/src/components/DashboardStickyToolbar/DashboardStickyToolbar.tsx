@@ -57,7 +57,7 @@ export const DashboardStickyToolbar = memo(function DashboardStickyToolbar(
 
   const variableListWrapperSx = useMemo(
     () => ({
-      overflowX: !isSticky && isBiggerThanMd ? 'hidden' : 'auto',
+      overflowX: !isSticky && isBiggerThanMd ? 'visible' : 'auto',
       // Firefox:
       scrollbarWidth: 'thin',
       // Safari and Chrome:
