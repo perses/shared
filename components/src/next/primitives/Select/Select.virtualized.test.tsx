@@ -16,11 +16,16 @@ import userEvent from '@testing-library/user-event';
 import { forwardRef, useImperativeHandle } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import type * as VirtuosoModule from 'react-virtuoso';
-import type { VirtuosoHandle, VirtuosoProps } from 'react-virtuoso';
+import type {
+  CalculateViewLocation,
+  ScrollIntoViewLocationOptions,
+  VirtuosoHandle,
+  VirtuosoProps,
+} from 'react-virtuoso';
 
 import { Select } from './Select';
 import type { SelectItemData, SelectProps } from './Select';
-import { fieldText, getTrigger, open } from './Select.test.utils';
+import { fieldText, getTrigger, open, pressOption } from './Select.test.utils';
 import type { SelectValue } from './SelectItem';
 
 const { scrollIntoView, scrollToIndex } = vi.hoisted(() => ({ scrollIntoView: vi.fn(), scrollToIndex: vi.fn() }));
@@ -182,5 +187,71 @@ describe('Select virtualized', () => {
 
     expect(onValueChange).toHaveBeenLastCalledWith(['m0', 'm2']);
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  describe('select all', () => {
+    const selectAllProps = { multiple: true, selectAll: true } as const;
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('pins the row as the first option and counts it in the set size', async () => {
+      renderVirtualized(selectAllProps);
+      await open();
+
+      const rendered = options();
+      expect(screen.getAllByRole('option', { name: 'Select all' })).toHaveLength(1);
+      expect(rendered[0]).toHaveAccessibleName('Select all');
+      expect(rendered[0]).toHaveAttribute('aria-posinset', '1');
+      expect(rendered[0]).toHaveAttribute('aria-setsize', String(COUNT + 1));
+      expect(rendered[1]).toHaveAccessibleName('metric_0');
+      expect(rendered[1]).toHaveAttribute('aria-posinset', '2');
+      expect(rendered[1]).toHaveAttribute('aria-setsize', String(COUNT + 1));
+    });
+
+    it('selects every option', async () => {
+      const onValueChange = vi.fn();
+      renderVirtualized({ ...selectAllProps, onValueChange });
+      await open();
+
+      pressOption(screen.getByRole('option', { name: 'Select all' }));
+
+      expect(onValueChange).toHaveBeenLastCalledWith(METRICS.map((metric) => metric.value));
+    });
+
+    it('does not scroll for the pinned row', async () => {
+      renderVirtualized(selectAllProps);
+      await open();
+      scrollIntoView.mockClear();
+
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(screen.getByRole('option', { name: 'Select all' })).toHaveAttribute('data-highlighted');
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('treats an option under the pinned row as out of view', async () => {
+      renderVirtualized(selectAllProps);
+      await open();
+
+      // ArrowUp wraps to the last option, at index COUNT after the row.
+      await userEvent.keyboard('{ArrowUp}');
+
+      expect(scrollIntoView).toHaveBeenLastCalledWith(expect.objectContaining({ index: COUNT }));
+      const [{ calculateViewLocation }] = scrollIntoView.mock.lastCall as [ScrollIntoViewLocationOptions];
+      vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(30);
+      const at = (itemTop: number): ReturnType<CalculateViewLocation> | undefined =>
+        calculateViewLocation?.({
+          itemTop,
+          itemBottom: itemTop + 30,
+          viewportTop: 300,
+          viewportBottom: 600,
+          locationParams: { index: 5 },
+        });
+      expect(at(310)).toEqual({ index: 5, align: 'start' });
+      expect(at(330)).toBeNull();
+      expect(at(580)).toEqual({ index: 5, align: 'end' });
+    });
   });
 });

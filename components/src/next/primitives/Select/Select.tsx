@@ -221,11 +221,8 @@ interface SelectBaseProps
    */
   loading?: boolean;
   /**
-   * Non-option content rendered above the options in the popup, outside the listbox. A function receives the values
-   * currently shown in the list, e.g. to build a "select all visible" control.
-   *
-   * It is not in the list's keyboard path (Tab closes the list), so interactive content here is pointer-only. Provide
-   * a keyboard equivalent, such as `selectAll`.
+   * Non-option content above the options, outside the listbox. A function receives the values shown. It is
+   * pointer-only (Tab closes the list), so provide a keyboard equivalent such as `selectAll`.
    */
   listHeader?: ReactNode | ((state: SelectListHeaderState) => ReactNode);
   /** Shown when there are no options or none matches the search. Defaults to "No results". */
@@ -341,10 +338,11 @@ type SelectSearchProps =
     };
 
 /**
- * Adds a keyboard-reachable "Select all" row as the first option of a `multiple` list. It toggles every enabled option
- * the list currently shows and is never part of `value`. Pass `{ label }` to override the default label.
+ * A keyboard-reachable "Select all" row, first in a `multiple` list. It toggles the enabled options shown and is never
+ * part of `value`. `label` overrides the text; a function receives `matching`, true while a search narrows the list
+ * (with `filter={null}`, while text is typed).
  */
-export type SelectAllProp = boolean | { label?: ReactNode };
+export type SelectAllProp = boolean | { label?: ReactNode | ((state: { matching: boolean }) => ReactNode) };
 
 type SelectSelectionProps =
   | {
@@ -380,6 +378,7 @@ type SelectSelectionProps =
       limitChips?: never;
       chipRemoveAriaLabel?: never;
       moreChipsLabel?: never;
+      /** Adds a "Select all" row. See `SelectAllProp`. */
       selectAll?: SelectAllProp;
     }
   | {
@@ -399,6 +398,7 @@ type SelectSelectionProps =
       chipRemoveAriaLabel?: (label: string) => string;
       /** Screen-reader text for "+N". Defaults to `(count) => \`${count} more selected\``. */
       moreChipsLabel?: (count: number) => string;
+      /** Adds a "Select all" row. See `SelectAllProp`. */
       selectAll?: SelectAllProp;
     };
 

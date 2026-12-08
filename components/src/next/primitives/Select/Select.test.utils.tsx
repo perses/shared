@@ -75,10 +75,7 @@ export async function open(name = 'Unit'): Promise<HTMLElement> {
   return listbox;
 }
 
-/**
- * Presses an option. jsdom pointer events lack `isPrimary`, so a full `userEvent.click` on a Combobox item commits
- * twice (mouseup and click), which breaks toggles.
- */
+/** jsdom pointer events lack `isPrimary`, so `userEvent.click` commits a Combobox item twice. */
 export function pressOption(option: HTMLElement): void {
   fireEvent.pointerDown(option);
   fireEvent.click(option);

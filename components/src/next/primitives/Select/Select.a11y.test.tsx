@@ -116,4 +116,11 @@ describe('accessibility', () => {
     await userEvent.keyboard('{Enter}');
     expect(onValueChange).toHaveBeenCalledWith('seconds');
   });
+
+  it('skips the select-all row in typeahead', async () => {
+    renderSelect({ multiple: true, selectAll: true });
+    await open();
+    await userEvent.keyboard('s');
+    await waitFor(() => expect(screen.getByRole('option', { name: 'Seconds' })).toHaveFocus());
+  });
 });

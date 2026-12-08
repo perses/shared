@@ -13,14 +13,12 @@
 
 import type { ReactNode } from 'react';
 
+import type { SelectAllProp } from './Select';
 import type { SelectValue } from './SelectItem';
 import { isMultipleValue } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
 
-/**
- * The select-all row's value. The row is a real Base UI item for keyboard and typeahead support, but the engines turn
- * a press on it into a change of the filtered values, so it never reaches `value` or `onValueChange`.
- */
+/** The row's value. The engines turn a press on it into a change of the shown values, so it never reaches `value`. */
 export const SELECT_ALL_VALUE = '\u0000ps-select-all';
 
 export function isSelectAllValue(value: SelectValue): boolean {
@@ -28,14 +26,18 @@ export function isSelectAllValue(value: SelectValue): boolean {
 }
 
 export interface SelectAllConfig {
-  label: ReactNode | undefined;
+  label: Extract<SelectAllProp, object>['label'];
 }
 
-export function normalizeSelectAll(
-  selectAll: boolean | { label?: ReactNode } | undefined,
-): SelectAllConfig | undefined {
+export function normalizeSelectAll(selectAll: SelectAllProp | undefined): SelectAllConfig | undefined {
   if (!selectAll) return undefined;
   return { label: typeof selectAll === 'object' ? selectAll.label : undefined };
+}
+
+export function selectAllLabel(config: SelectAllConfig, matching: boolean): ReactNode {
+  const { label } = config;
+  if (typeof label === 'function') return label({ matching });
+  return label ?? (matching ? 'Select all matching' : 'Select all');
 }
 
 export type SelectAllState = 'all' | 'some' | 'none';
@@ -56,14 +58,14 @@ export function toggleSelectAll(selected: readonly SelectValue[], filtered: read
   return [...selected, ...filtered.filter((value) => !selectedSet.has(value))];
 }
 
-/** A press on the select-all row toggles the filtered values; any other change passes through. */
+/** Turns a press on the row into a toggle of `targets()`; other changes pass through. */
 export function resolveSelectAllChange(
   next: SelectCurrentValue,
   current: SelectCurrentValue,
-  filtered: readonly SelectValue[],
+  targets: () => readonly SelectValue[],
 ): SelectCurrentValue {
   if (!isMultipleValue(next) || !next.some(isSelectAllValue)) return next;
-  return toggleSelectAll(isMultipleValue(current) ? current : [], filtered);
+  return toggleSelectAll(isMultipleValue(current) ? current : [], targets());
 }
 
 export function selectableValues(

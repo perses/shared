@@ -13,10 +13,10 @@
 
 import { Combobox } from '@base-ui/react/combobox';
 import { Select as BaseSelect } from '@base-ui/react/select';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement, Ref } from 'react';
 
 import { CheckIcon, Icon, MinusIcon } from '../Icon';
-import { SELECT_ALL_VALUE, selectAllState } from './selectAll';
+import { SELECT_ALL_VALUE, selectAllLabel, selectAllState } from './selectAll';
 import type { SelectAllConfig } from './selectAll';
 import type { SelectValue } from './SelectItem';
 
@@ -28,48 +28,59 @@ interface SelectAllItemProps {
   engine: 'basic' | 'search';
   config: SelectAllConfig;
   selected: readonly SelectValue[];
-  /** Shown options, excluding the row itself. */
+  /** The enabled options shown; a press toggles them. */
   filtered: readonly SelectValue[];
-  /** Total option count; the default label says "matching" when `filtered` is smaller. */
-  total: number;
-  /** Set only by the virtualized list. */
-  index?: number;
+  /** A search narrows the list. */
+  matching: boolean;
+  /** Virtualized list only. */
+  virtual?: { index: number; setSize: number };
+  rowRef?: Ref<HTMLDivElement>;
 }
 
-/** A real option that toggles every shown option. Never part of the selection; hidden when nothing matches. */
+/** An option that toggles every shown option; never part of the value. */
 export function SelectAllItem({
   engine,
   config,
   selected,
   filtered,
-  total,
-  index,
+  matching,
+  virtual,
+  rowRef,
 }: SelectAllItemProps): ReactElement | null {
   if (filtered.length === 0) return null;
   const state = selectAllState(selected, filtered);
-  const label: ReactNode = config.label ?? (filtered.length < total ? 'Select all matching' : 'Select all');
+  const label = selectAllLabel(config, matching);
   const indicator = (
     <Icon className="ps-SelectItem__indicator" data-state={state}>
       {state === 'some' ? minusIcon : checkIcon}
     </Icon>
   );
+  // Base UI derives `aria-selected` from `value`, which never holds the row.
   const shared = {
+    ref: rowRef,
     value: SELECT_ALL_VALUE,
     className: 'ps-SelectItem ps-SelectItem--select-all',
     'aria-checked': ARIA_CHECKED[state],
+    'aria-selected': state === 'all',
     'data-select-all': '',
     'data-state': state,
   } as const;
   if (engine === 'search') {
     return (
-      <Combobox.Item {...shared} index={index}>
+      <Combobox.Item
+        {...shared}
+        index={virtual?.index}
+        aria-posinset={virtual && virtual.index + 1}
+        aria-setsize={virtual?.setSize}
+      >
         <span className="ps-SelectItem__text">{label}</span>
         {indicator}
       </Combobox.Item>
     );
   }
+  // An empty label keeps the row out of typeahead.
   return (
-    <BaseSelect.Item {...shared} label={typeof label === 'string' ? label : 'Select all'}>
+    <BaseSelect.Item {...shared} label="">
       <BaseSelect.ItemText className="ps-SelectItem__text">{label}</BaseSelect.ItemText>
       {indicator}
     </BaseSelect.Item>

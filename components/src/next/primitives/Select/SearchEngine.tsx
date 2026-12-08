@@ -15,9 +15,9 @@ import { Combobox } from '@base-ui/react/combobox';
 import { Field } from '@base-ui/react/field';
 import { clsx } from 'clsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { MouseEvent, ReactElement, ReactNode, Ref } from 'react';
+import type { MouseEvent, MutableRefObject, ReactElement, ReactNode, Ref, RefObject } from 'react';
 import { Virtuoso } from 'react-virtuoso';
-import type { VirtuosoHandle } from 'react-virtuoso';
+import type { CalculateViewLocation, VirtuosoHandle } from 'react-virtuoso';
 
 import { hasContent } from '../hasContent';
 import { SearchOption } from './SearchOption';
@@ -49,29 +49,57 @@ function useSelectableValues(optionsByValue: SelectEngineProps['optionsByValue']
   return useMemo(() => selectableValues(filtered, optionsByValue), [filtered, optionsByValue]);
 }
 
-function SearchSelectAllItem({ engine, index }: { engine: SelectEngineProps; index?: number }): ReactElement | null {
-  const { selectAll, value, options, optionsByValue } = engine;
+function useShowsSelectAllRow(): boolean {
+  const filtered = Combobox.useFilteredItems<SelectValue>();
+  return filtered.length > 0 && isSelectAllValue(filtered[0] as SelectValue);
+}
+
+/** For handlers outside the Combobox context. */
+function FilteredItemsMirror({ filteredRef }: { filteredRef: MutableRefObject<readonly SelectValue[]> }): null {
+  const filtered = Combobox.useFilteredItems<SelectValue>();
+  useEffect(() => {
+    filteredRef.current = filtered;
+  }, [filteredRef, filtered]);
+  return null;
+}
+
+/** Virtuoso's default view check, minus the pinned row's height. */
+function belowPinnedRow(rowRef: RefObject<HTMLElement | null>): CalculateViewLocation {
+  return ({ itemTop, itemBottom, viewportTop, viewportBottom, locationParams: { align, behavior, ...location } }) => {
+    const covered = rowRef.current?.offsetHeight ?? 0;
+    if (itemTop < viewportTop + covered) return { ...location, behavior, align: align ?? 'start' };
+    if (itemBottom > viewportBottom) return { ...location, behavior, align: align ?? 'end' };
+    return null;
+  };
+}
+
+function SearchSelectAllItem({
+  engine,
+  searching,
+  virtual,
+  rowRef,
+}: {
+  engine: SelectEngineProps;
+  searching: boolean;
+  virtual?: { index: number; setSize: number };
+  rowRef?: Ref<HTMLDivElement>;
+}): ReactElement | null {
+  const { selectAll, value, options, optionsByValue, search } = engine;
   const filtered = useSelectableValues(optionsByValue);
+  const enabledCount = useMemo(() => options.filter((option) => !option.disabled).length, [options]);
   if (!selectAll) return null;
+  // With `filter={null}` the options are already the search results.
+  const matching = searching && (search.filter === null || filtered.length < enabledCount);
   return (
     <SelectAllItem
       engine="search"
       config={selectAll}
       selected={isMultipleValue(value) ? value : []}
       filtered={filtered}
-      total={options.filter((option) => !option.disabled).length}
-      index={index}
+      matching={matching}
+      virtual={virtual}
+      rowRef={rowRef}
     />
-  );
-}
-
-/** Empty state for the filtered list. */
-function SearchEmpty({ children }: { children: ReactNode }): ReactElement {
-  const noMatches = useFilteredValues().length === 0;
-  return (
-    <div className="ps-Select__empty" role="presentation" aria-live="off">
-      {noMatches ? children : null}
-    </div>
   );
 }
 
@@ -111,7 +139,7 @@ function SearchStatus({
   emptyText,
   open,
 }: Pick<SelectEngineProps, 'loading' | 'loadingText' | 'emptyText' | 'open'>): ReactElement {
-  const noMatches = useFilteredValues().length === 0;
+  const noMatches = Combobox.useFilteredItems<SelectValue>().length === 0;
   let message: ReactNode = null;
   if (open && loading) message = loadingText;
   else if (open && noMatches) message = emptyText;
@@ -144,12 +172,13 @@ function useSearchInputValue(
 }
 
 /**
- * Adapts the item-based `filter` prop to Base UI, which filters values. `undefined` and `null` pass through, unless
- * select-all is on: its row must always match.
+ * Adapts the item-based `filter` prop to Base UI. With select-all, the row matches only while an enabled option does,
+ * and matches are cached per query so `filter` runs once per option.
  */
 function useValueFilter(
   filter: SelectEngineProps['search']['filter'],
   optionsByValue: SelectEngineProps['optionsByValue'],
+  values: readonly SelectValue[],
   labelOf: (value: SelectValue) => string,
   hasSelectAll: boolean,
 ): ((selected: SelectValue, query: string) => boolean) | null | undefined {
@@ -165,8 +194,18 @@ function useValueFilter(
         }
       : (selected: SelectValue, query: string): boolean => contains(selected, query, labelOf);
     if (!hasSelectAll) return matches;
-    return (selected: SelectValue, query: string): boolean => isSelectAllValue(selected) || matches(selected, query);
-  }, [filter, optionsByValue, labelOf, hasSelectAll, contains]);
+    let cachedQuery: string | undefined;
+    let matched: ReadonlySet<SelectValue> = new Set();
+    let rowMatches = false;
+    return (selected: SelectValue, query: string): boolean => {
+      if (query !== cachedQuery) {
+        cachedQuery = query;
+        matched = new Set(values.filter((value) => matches(value, query)));
+        rowMatches = values.some((value) => matched.has(value) && !optionsByValue.get(value)?.disabled);
+      }
+      return isSelectAllValue(selected) ? rowMatches : matched.has(selected);
+    };
+  }, [filter, optionsByValue, values, labelOf, hasSelectAll, contains]);
 }
 
 function SearchLabel({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'wrapperRef'>): ReactElement {
@@ -245,21 +284,36 @@ function SearchToggle({ engine }: { engine: SelectEngineProps }): ReactElement {
 
 /**
  * The options for `virtualized`: Virtuoso mounts only the filtered options in view and scrolls the listbox itself. The
- * DOM holds a window of the options, so each one states its position in the filtered list.
+ * DOM holds a window of the options, so each one states its position in the filtered list. The select-all row is
+ * pinned as Virtuoso's top item.
  */
 function VirtualOptions({
   engine,
   scroller,
   virtuosoRef,
+  searching,
+  pinnedRowRef,
 }: {
   engine: SelectEngineProps;
   scroller: HTMLDivElement;
   virtuosoRef: Ref<VirtuosoHandle>;
+  searching: boolean;
+  pinnedRowRef: Ref<HTMLDivElement>;
 }): ReactElement {
   const { optionsByValue } = engine;
   const filtered = Combobox.useFilteredItems<SelectValue>();
+  const pinsRow = useShowsSelectAllRow();
   const renderOption = (index: number, value: SelectValue): ReactNode => {
-    if (isSelectAllValue(value)) return <SearchSelectAllItem engine={engine} index={index} />;
+    if (isSelectAllValue(value)) {
+      return (
+        <SearchSelectAllItem
+          engine={engine}
+          searching={searching}
+          virtual={{ index, setSize: filtered.length }}
+          rowRef={pinnedRowRef}
+        />
+      );
+    }
     const option = optionsByValue.get(value);
     return (
       <SearchOption
@@ -278,6 +332,7 @@ function VirtualOptions({
       ref={virtuosoRef}
       customScrollParent={scroller}
       data={filtered}
+      topItemCount={pinsRow ? 1 : 0}
       computeItemKey={(_, value) => optionKey(value)}
       itemContent={renderOption}
     />
@@ -289,12 +344,16 @@ function SearchPopup({
   wrapperRef,
   values,
   virtuosoRef,
+  pinnedRowRef,
   pointerHighlight,
+  searching,
 }: Pick<SelectShellProps, 'engine' | 'wrapperRef'> & {
   values: readonly SelectValue[];
   virtuosoRef: Ref<VirtuosoHandle>;
+  pinnedRowRef: Ref<HTMLDivElement>;
   /** The highlight came from the pointer, so it gets the hover fill without the keyboard ring. */
   pointerHighlight: boolean;
+  searching: boolean;
 }): ReactElement {
   const {
     slotProps,
@@ -312,6 +371,7 @@ function SearchPopup({
   } = engine;
   // Virtuoso scrolls the listbox, so it can only mount once the listbox exists.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const showsSelectAllRow = useShowsSelectAllRow();
   return (
     <Combobox.Portal>
       <Combobox.Positioner
@@ -331,18 +391,29 @@ function SearchPopup({
           data-pointer-highlight={pointerHighlight || undefined}
         >
           <SearchListHeader listHeader={listHeader} />
-          {/* `SearchStatus` is the one live region. */}
-          <SearchEmpty>{loading ? loadingText : emptyText}</SearchEmpty>
+          {/* `SearchStatus` is the one live region; Empty's own `role="status"` would announce twice. */}
+          <Combobox.Empty className="ps-Select__empty" role="presentation" aria-live="off">
+            {loading ? loadingText : emptyText}
+          </Combobox.Empty>
           <Combobox.List
             ref={setScroller}
             className={clsx('ps-Select__list', slotProps?.list?.className)}
             style={slotProps?.list?.style}
+            data-has-select-all={showsSelectAllRow || undefined}
           >
             {search.virtualized ? (
-              scroller && <VirtualOptions engine={engine} scroller={scroller} virtuosoRef={virtuosoRef} />
+              scroller && (
+                <VirtualOptions
+                  engine={engine}
+                  scroller={scroller}
+                  virtuosoRef={virtuosoRef}
+                  searching={searching}
+                  pinnedRowRef={pinnedRowRef}
+                />
+              )
             ) : (
               <VisibleValues values={values}>
-                <SearchSelectAllItem engine={engine} />
+                <SearchSelectAllItem engine={engine} searching={searching} />
                 {optionNodes}
               </VisibleValues>
             )}
@@ -378,23 +449,29 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
   } = props;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const values = useMemo(() => options.map((option) => option.value), [options]);
-  const rootItems = useMemo(() => (selectAll ? [SELECT_ALL_VALUE, ...values] : values), [selectAll, values]);
+  const hasSelectAll = selectAll !== undefined;
+  const hasSelectableOption = useMemo(() => options.some((option) => !option.disabled), [options]);
+  const rootItems = useMemo(
+    () => (hasSelectAll && hasSelectableOption ? [SELECT_ALL_VALUE, ...values] : values),
+    [hasSelectAll, hasSelectableOption, values],
+  );
   const labelOf = useCallback(
-    (selected: SelectValue): string =>
-      isSelectAllValue(selected) ? 'Select all' : (optionsByValue.get(selected)?.label ?? String(selected)),
+    (selected: SelectValue): string => optionsByValue.get(selected)?.label ?? String(selected),
     [optionsByValue],
   );
   const selectedLabel = !multiple && !isEmptySelection(value) ? labelOf(value as SelectValue) : '';
   const [inputValue, setInputValue] = useSearchInputValue(props, selectedLabel);
-  const filter = useValueFilter(search.filter, optionsByValue, labelOf, selectAll !== undefined);
-  const selectable = useMemo(() => {
-    if (!selectAll) return [];
-    const query = inputValue.trim();
-    const shown = filter && query !== '' ? values.filter((selected) => filter(selected, query)) : values;
-    return selectableValues(shown, optionsByValue);
-  }, [selectAll, inputValue, filter, values, optionsByValue]);
+  const filter = useValueFilter(search.filter, optionsByValue, values, labelOf, hasSelectAll);
+  const filteredRef = useRef<readonly SelectValue[]>([]);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
+  const pinnedRowRef = useRef<HTMLDivElement>(null);
   const [pointerHighlight, setPointerHighlight] = useState(false);
+
+  const selectAllTargets = (): readonly SelectValue[] =>
+    selectableValues(withoutSelectAll(filteredRef.current), optionsByValue);
+  const handleValueChange = (next: SelectValue | SelectValue[] | null): void => {
+    setValue(resolveSelectAllChange(next as SelectCurrentValue, value, selectAllTargets));
+  };
 
   const handleOpenChange = (next: boolean, details: Combobox.Root.ChangeEventDetails): void => {
     // The list stays open while several items are picked, so the typed filter survives each selection.
@@ -406,11 +483,20 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
   };
   // Base UI scrolls only mounted options into view, and a keyboard or programmatic highlight can land outside the
   // virtualized window; a pointer highlight is already under the pointer. Without virtualization the ref stays null.
-  // The pointer source also drops the keyboard ring, as hovering does in basic mode.
+  // The pointer source also drops the keyboard ring, as hovering does in basic mode. The pinned row is always visible.
   const handleItemHighlighted = (_: SelectValue | undefined, details: Combobox.Root.HighlightEventDetails): void => {
     const fromPointer = details.reason === 'pointer';
     setPointerHighlight(fromPointer);
-    if (!fromPointer && details.index >= 0) virtuosoRef.current?.scrollIntoView({ index: details.index });
+    if (fromPointer || details.index < 0) return;
+    const pinsRow = isSelectAllValue(filteredRef.current[0] as SelectValue);
+    if (!pinsRow) {
+      virtuosoRef.current?.scrollIntoView({ index: details.index });
+    } else if (details.index > 0) {
+      virtuosoRef.current?.scrollIntoView({
+        index: details.index,
+        calculateViewLocation: belowPinnedRow(pinnedRowRef),
+      });
+    }
   };
   // Base UI resets the scroll of a regular list on typed input, but leaves a virtualized list to its scroller.
   const handleInputValueChange = (next: string, details: Combobox.Root.ChangeEventDetails): void => {
@@ -425,7 +511,7 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
       filter={filter}
       multiple={multiple}
       value={value as SelectValue | SelectValue[] | null}
-      onValueChange={(next) => setValue(resolveSelectAllChange(next as SelectCurrentValue, value, selectable))}
+      onValueChange={handleValueChange}
       inputValue={inputValue}
       onInputValueChange={handleInputValueChange}
       open={open}
@@ -438,6 +524,7 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
       readOnly={readOnly}
       disabled={disabled}
     >
+      <FilteredItemsMirror filteredRef={filteredRef} />
       <SelectShell
         engine={props}
         wrapperRef={wrapperRef}
@@ -454,7 +541,9 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
             wrapperRef={wrapperRef}
             values={values}
             virtuosoRef={virtuosoRef}
+            pinnedRowRef={pinnedRowRef}
             pointerHighlight={pointerHighlight}
+            searching={inputValue.trim() !== ''}
           />
         }
       />

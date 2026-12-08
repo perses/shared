@@ -618,7 +618,8 @@ const virtualizedCode = `// virtualized mounts only the options in view, for lis
 // (no SelectItem children or SelectGroup). Rows should share one height: rows not yet rendered are sized like the first.
 const seriesItems = Array.from({ length: 10_000 }, (_, index) => ({ value: index, label: \`series_\${index}\` }));
 
-<Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />`;
+<Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />
+<Select label="Series (select all)" searchable virtualized multiple chips limitChips={3} selectAll items={seriesItems} />`;
 const asyncSearchCode = `// filter={null} turns off local filtering: listen to onInputValueChange and replace \`items\` for each query.
 // A selected value that drops out of \`items\` keeps its label.
 function AsyncSearchSelect() {
@@ -782,6 +783,16 @@ export const Searchable: Story = () => (
     <Sample title="virtualized" code={virtualizedCode}>
       <div style={rowStyle}>
         <Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />
+        <Select
+          label="Series (select all)"
+          searchable
+          virtualized
+          multiple
+          chips
+          limitChips={3}
+          selectAll
+          items={seriesItems}
+        />
       </div>
     </Sample>
   </Stack>

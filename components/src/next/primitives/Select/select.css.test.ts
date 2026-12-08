@@ -96,6 +96,24 @@ function highlightedItem(...popupAttributes: string[]): HTMLElement {
   return item;
 }
 
+function makeSelectAllList(size?: string): { list: HTMLElement; row: HTMLElement; text: HTMLElement } {
+  const popup = document.createElement('div');
+  popup.className = 'ps-Select__popup';
+  if (size) popup.setAttribute('data-size', size);
+  const list = document.createElement('div');
+  list.className = 'ps-Select__list';
+  list.setAttribute('data-has-select-all', '');
+  const row = document.createElement('div');
+  row.className = 'ps-SelectItem ps-SelectItem--select-all';
+  const text = document.createElement('span');
+  text.className = 'ps-SelectItem__text';
+  row.append(text);
+  list.append(row);
+  popup.append(list);
+  document.body.append(popup);
+  return { list, row, text };
+}
+
 describe('select.css', () => {
   beforeAll(() => {
     style.textContent = css;
@@ -344,6 +362,47 @@ describe('select.css', () => {
     expect(propertyFor(indicator, 'visibility')).toBe('hidden');
     item.setAttribute('data-selected', '');
     expect(propertyFor(indicator, 'visibility')).toBe('visible');
+  });
+
+  describe('select-all row', () => {
+    it('keeps the hover fill over its opaque background', () => {
+      const { row } = makeSelectAllList();
+      // All rules are zero-specificity, so the last matching declaration wins.
+      const background = (): string =>
+        styleRules()
+          .filter((rule) => row.matches(rule.selectorText.replaceAll(':hover', '[data-hover]')))
+          .reduce((value, rule) => rule.style.getPropertyValue('background-color') || value, '');
+      expect(background()).toBe('var(--perses-bg-overlay)');
+
+      row.setAttribute('data-hover', '');
+      expect(background()).toBe('var(--perses-status-bg-default)');
+
+      row.setAttribute('data-disabled', '');
+      expect(background()).toBe('var(--perses-bg-overlay)');
+    });
+    it.each([
+      ['default', undefined, 'var(--perses-control-size-sm)'],
+      ['lg', 'lg', 'var(--perses-control-size-md)'],
+    ])('pins a one-line row whose height the %s list reserves for scrolling', (_, size, height) => {
+      const { list, row, text } = makeSelectAllList(size);
+      expect(propertyFor(list, '--ps-select-all-height')).toBe(height);
+      expect(propertyFor(list, 'scroll-padding-top')).toBe('var(--ps-select-all-height)');
+      expect(propertyFor(row, 'position')).toBe('sticky');
+      expect(propertyFor(row, 'height')).toBe('var(--ps-select-all-height)');
+      expect(propertyFor(text, 'white-space')).toBe('nowrap');
+      expect(propertyFor(text, 'text-overflow')).toBe('ellipsis');
+    });
+
+    it('sticks group labels below the row instead of under it', () => {
+      const { list } = makeSelectAllList();
+      const label = document.createElement('div');
+      label.className = 'ps-SelectGroup__label';
+      list.append(label);
+      expect(propertyFor(label, 'top')).toBe('var(--ps-select-all-height)');
+
+      list.removeAttribute('data-has-select-all');
+      expect(propertyFor(label, 'top')).toBe('0');
+    });
   });
 
   it('restates the focus ring and check in system colours when colours are forced', () => {

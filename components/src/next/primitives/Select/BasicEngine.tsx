@@ -50,6 +50,7 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
   const allValues = useMemo(() => options.map((option) => option.value), [options]);
   const selectable = useMemo(() => selectableValues(allValues, optionsByValue), [allValues, optionsByValue]);
   const selected = isMultipleValue(value) ? value : [];
+  const hasSelectAllRow = selectAll !== undefined && selectable.length > 0;
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
@@ -72,6 +73,7 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
           <BaseSelect.List
             className={clsx('ps-Select__list', slotProps?.list?.className)}
             style={slotProps?.list?.style}
+            data-has-select-all={hasSelectAllRow || undefined}
           >
             {selectAll && (
               <SelectAllItem
@@ -79,7 +81,7 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
                 config={selectAll}
                 selected={selected}
                 filtered={selectable}
-                total={selectable.length}
+                matching={false}
               />
             )}
             {optionNodes}
@@ -118,11 +120,12 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
     slotProps,
   } = props;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const hasSelectAll = selectAll !== undefined;
   // From `optionsByValue`, not `options`, so a selected value that dropped out of the current items keeps its label.
   const baseItems = useMemo(() => {
     const items = Array.from(optionsByValue.values(), (option) => ({ value: option.value, label: option.content }));
-    return selectAll ? [{ value: SELECT_ALL_VALUE, label: 'Select all' }, ...items] : items;
-  }, [optionsByValue, selectAll]);
+    return hasSelectAll ? [{ value: SELECT_ALL_VALUE, label: 'Select all' }, ...items] : items;
+  }, [optionsByValue, hasSelectAll]);
   const selectable = useMemo(
     () =>
       selectableValues(
@@ -144,7 +147,7 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
       items={baseItems}
       multiple={multiple}
       value={value as SelectValue | SelectValue[] | null}
-      onValueChange={(next) => setValue(resolveSelectAllChange(next as SelectCurrentValue, value, selectable))}
+      onValueChange={(next) => setValue(resolveSelectAllChange(next as SelectCurrentValue, value, () => selectable))}
       name={name}
       form={form}
       required={required}

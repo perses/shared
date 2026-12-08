@@ -31,6 +31,7 @@ import {
   renderSelect,
   units,
 } from './Select.test.utils';
+import { SelectItem } from './SelectItem';
 
 const queryClear = (name = 'Clear selection'): HTMLElement | null => screen.queryByRole('button', { name });
 
@@ -521,6 +522,79 @@ describe.each(MODES)('%s mode', (mode) => {
 
       await open();
       expect(getSelectAll('Everything')).toBeInTheDocument();
+    });
+
+    it('passes whether a search narrows the list to a label function', async () => {
+      const label = vi.fn(({ matching }: { matching: boolean }) => (matching ? 'All matches' : 'All units'));
+      renderSelect({ ...modeProps(mode), multiple: true, selectAll: { label } });
+
+      await open();
+      expect(getSelectAll('All units')).toBeInTheDocument();
+      expect(label).toHaveBeenLastCalledWith({ matching: false });
+    });
+
+    it('reports the same state through aria-selected as through aria-checked', async () => {
+      renderSelect({ ...modeProps(mode), ...selectAllProps, defaultValue: ['bytes'] });
+
+      await open();
+      expect(getSelectAll()).toHaveAttribute('aria-selected', 'false');
+
+      pressOption(getSelectAll());
+      expect(getSelectAll()).toHaveAttribute('aria-checked', 'true');
+      expect(getSelectAll()).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('keeps a selected disabled option when clearing', async () => {
+      const onValueChange = vi.fn();
+      renderSelect({
+        ...modeProps(mode),
+        ...selectAllProps,
+        defaultValue: ['bytes', 'seconds', 'percent'],
+        onValueChange,
+      });
+
+      await open();
+      expect(getSelectAll()).toHaveAttribute('aria-checked', 'true');
+
+      pressOption(getSelectAll());
+      expect(onValueChange).toHaveBeenLastCalledWith(['percent']);
+    });
+
+    it('proposes the change to a controlled value without applying it', async () => {
+      const onValueChange = vi.fn();
+      renderSelect({ ...modeProps(mode), ...selectAllProps, value: ['bytes'], onValueChange });
+
+      await open();
+      pressOption(getSelectAll());
+
+      expect(onValueChange).toHaveBeenLastCalledWith(['bytes', 'seconds']);
+      expect(getSelectAll()).toHaveAttribute('aria-checked', 'mixed');
+    });
+
+    it('is hidden when every option is disabled', async () => {
+      renderSelect({ ...modeProps(mode), ...selectAllProps }, [
+        <SelectItem key="percent" value="percent" disabled>
+          Percent
+        </SelectItem>,
+      ]);
+
+      const listbox = await open();
+      expect(screen.queryByRole('option', { name: /^Select all/ })).toBeNull();
+      expect(listbox).not.toHaveAttribute('data-has-select-all');
+    });
+
+    it('marks the list that holds the row, so the styles can keep the row from covering other rows', async () => {
+      renderSelect({ ...modeProps(mode), ...selectAllProps });
+
+      expect(await open()).toHaveAttribute('data-has-select-all');
+    });
+
+    it('is ignored in single mode, even when passed from untyped code', async () => {
+      renderSelect({ ...modeProps(mode), selectAll: true } as Partial<SelectProps>);
+
+      await open();
+      expect(screen.queryByRole('option', { name: /^Select all/ })).toBeNull();
+      expect(screen.getAllByRole('option')).toHaveLength(3);
     });
   });
 
