@@ -30,6 +30,7 @@ import { hasContent } from '../hasContent';
 import { CloseIcon } from '../Icon';
 import { IconButton } from '../IconButton';
 import { Spinner } from '../Spinner';
+import { FieldNotch } from '../TextField/FieldNotch';
 import { TextHelper } from '../TextHelper';
 import type { LabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
@@ -321,6 +322,7 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
+        {labelInside && <FieldNotch label={engine.label} />}
         {labelInside && label}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}

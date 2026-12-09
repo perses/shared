@@ -23,6 +23,7 @@ import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../sy
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
 import type { LabelPlacement, Size, Status } from '../types';
+import { FieldNotch } from './FieldNotch';
 
 import '../system/layout.css';
 import '../system/radius.css';
@@ -184,6 +185,8 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     rest,
   } = applyStyleProps(restWithoutRadius, TEXT_FIELD_STYLE_PROPS, style);
   const { display: _display, ...restWithoutDisplay } = rest as typeof rest & { display?: unknown };
+  const effectiveLabelPlacement = hasContent(label) ? labelPlacement : 'top';
+  const labelInside = effectiveLabelPlacement === 'inside';
   const rootProps = {
     className: clsx('ps-TextField', styleClassName, className),
     style: computedStyle,
@@ -191,9 +194,8 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     'data-status': status,
     'data-full-width': fullWidth || undefined,
     'data-multiline': multiline || undefined,
-    'data-label-placement': labelPlacement,
+    'data-label-placement': effectiveLabelPlacement,
   };
-  const labelInside = labelPlacement === 'inside';
   const labelElement = hasContent(label) && (
     <Field.Label
       className={clsx('ps-TextField__label', slotProps?.label?.className)}
@@ -205,6 +207,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   );
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
+      {labelInside && <FieldNotch label={label} />}
       {labelInside && labelElement}
       <Adornment position="start">{startElement}</Adornment>
       <Field.Control

@@ -16,6 +16,7 @@ import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import type { ReactElement } from 'react';
 
+import { FormControl, FormLabel } from '../FormControl';
 import type { Size, Status } from '../types';
 import { Select } from './Select';
 import { MODES, getRoot, getTrigger, getWrapper, modeProps, open, renderSelect, units } from './Select.test.utils';
@@ -497,25 +498,52 @@ describe('Select', () => {
   });
 
   describe('labelPlacement', () => {
-    it.each(MODES)('renders the label above the wrapper by default (%s)', (mode) => {
+    it.each(MODES)('renders the label above the wrapper by default, with no notch (%s)', (mode) => {
       renderSelect(modeProps(mode));
       const label = screen.getByText('Unit');
       expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
       expect(label.closest('.ps-Select__wrapper')).toBeNull();
       expect(label.nextElementSibling).toHaveClass('ps-Select__wrapper');
+      expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
     });
 
-    it.each(MODES)('renders the label inside the wrapper and keeps it as the accessible name (%s)', (mode) => {
+    it.each(MODES)('renders the label inside the wrapper over a hidden notch, as the accessible name (%s)', (mode) => {
       renderSelect({
         ...modeProps(mode),
         labelPlacement: 'inside',
         slotProps: { label: { className: 'custom-label' } },
       });
-      const label = screen.getByText('Unit');
+      const notch = getWrapper().querySelector('fieldset');
       expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
-      expect(label.closest('.ps-Select__wrapper')).not.toBeNull();
-      expect(label).toHaveClass('ps-Select__label', 'custom-label');
-      expect(getTrigger()).toBeInTheDocument();
+      expect(getWrapper().querySelector('.ps-Select__label')).toHaveClass('custom-label');
+      expect(getWrapper().querySelector('.ps-Select__label')).toHaveTextContent('Unit');
+      expect(notch).toHaveClass('ps-FieldNotch');
+      expect(notch).toHaveAttribute('aria-hidden', 'true');
+      expect(notch?.querySelector('legend')).toHaveTextContent('Unit');
+    });
+
+    it.each(MODES)('falls back to the top placement with only an aria-label (%s)', (mode) => {
+      renderSelect({ ...modeProps(mode), label: undefined, 'aria-label': 'Unit', labelPlacement: 'inside' });
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
+    });
+
+    it('falls back to the top placement when a FormControl provides the label', () => {
+      render(
+        <FormControl>
+          <FormLabel>Unit</FormLabel>
+          <Select labelPlacement="inside">{units}</Select>
+        </FormControl>,
+      );
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
+    });
+
+    it('keeps the notch with a status and helper text', () => {
+      renderSelect({ labelPlacement: 'inside', status: 'error', helperText: 'Hint' });
+      expect(getRoot()).toHaveAttribute('data-status', 'error');
+      expect(getWrapper().querySelector('.ps-FieldNotch')).not.toBeNull();
+      expect(getTrigger()).toHaveAccessibleDescription('Hint');
     });
   });
 });

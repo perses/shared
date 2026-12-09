@@ -17,6 +17,7 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
 import { Button } from '../Button';
+import { Card, CardContent } from '../Card';
 import { Chip } from '../Chip';
 import { EarthIcon, UnfoldMoreIcon } from '../Icon';
 import type { Size, Status } from '../types';
@@ -112,11 +113,16 @@ const sizeCode = `// size: 'xs' | 'sm' | 'md' | 'lg'. The popup text and row hei
 ${code('label="Unit" size="lg" defaultValue="bytes"')}`;
 const statusCode = `// status: 'error' | 'warning' | 'success' | 'info'. status="error" also sets aria-invalid.
 ${code('label="Unit" status="error" defaultValue="bytes"')}`;
-const labelPlacementCode = `// labelPlacement="inside" floats the label over the top border, so the field is a single row tall.
+const labelPlacementCode = `// labelPlacement="inside" sets the label in a gap in the top border, so the field is a single row tall.
+// The gap is cut from the border rather than painted over it, so it works on any background.
+// Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
 <Select label="Unit" labelPlacement="inside" defaultValue="bytes">
   {units}
 </Select>
-<Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />`;
+<Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="inside" status="error" helperText="Pick a unit">
+  {units}
+</Select>`;
 const fullWidthCode = `// fullWidth stretches the root and trigger to the container.
 ${code('label="Dashboard" fullWidth defaultValue="overview"')}`;
 const iconCode = `// icon replaces the chevron. Only the default chevron flips while the list is open; a custom icon stays still.
@@ -152,6 +158,13 @@ export const Variants: Story = () => (
           {units}
         </Select>
         <Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
+        <Card>
+          <CardContent>
+            <Select label="On a card" labelPlacement="inside" defaultValue="bytes">
+              {units}
+            </Select>
+          </CardContent>
+        </Card>
       </div>
     </Sample>
 

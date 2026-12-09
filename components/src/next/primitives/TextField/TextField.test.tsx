@@ -15,6 +15,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 
+import { FormControl, FormLabel } from '../FormControl';
 import type { Size, Status } from '../types';
 import { TextField } from './TextField';
 import type { TextFieldStyle } from './TextField';
@@ -413,21 +414,53 @@ describe('TextField', () => {
   });
 
   describe('labelPlacement', () => {
-    it('renders the label above the wrapper by default', () => {
-      render(<TextField label="Name" />);
+    it('renders the label above the wrapper by default, with no notch', () => {
+      const { container } = render(<TextField label="Name" />);
       const label = screen.getByText('Name');
       expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
       expect(label.closest('.ps-TextField__wrapper')).toBeNull();
       expect(label.nextElementSibling).toHaveClass('ps-TextField__wrapper');
+      expect(container.querySelector('.ps-FieldNotch')).toBeNull();
     });
 
-    it('renders the label inside the wrapper and keeps it as the accessible name', () => {
+    it('renders the label inside the wrapper over a hidden notch and keeps it as the accessible name', () => {
       render(<TextField label="Name" labelPlacement="inside" slotProps={{ label: { className: 'custom-label' } }} />);
-      const label = screen.getByText('Name');
+      const wrapper = screen.getByRole('textbox', { name: 'Name' }).closest('.ps-TextField__wrapper');
+      const notch = wrapper?.querySelector('fieldset');
       expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
-      expect(label.closest('.ps-TextField__wrapper')).not.toBeNull();
-      expect(label).toHaveClass('ps-TextField__label', 'custom-label');
-      expect(screen.getByLabelText('Name')).toHaveClass('ps-TextField__input');
+      expect(wrapper?.querySelector('label')).toHaveClass('ps-TextField__label', 'custom-label');
+      expect(notch).toHaveClass('ps-FieldNotch');
+      expect(notch).toHaveAttribute('aria-hidden', 'true');
+      expect(notch?.querySelector('legend')).toHaveTextContent('Name');
+    });
+
+    it.each([
+      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="inside" />],
+      ['a boolean label', <TextField key="bool" label={false} labelPlacement="inside" />],
+      [
+        'a FormControl label',
+        <FormControl key="fc">
+          <FormLabel>Name</FormLabel>
+          <TextField labelPlacement="inside" />
+        </FormControl>,
+      ],
+    ])('falls back to the top placement with %s, since there is no label to float', (_, field) => {
+      const { container } = render(field);
+      expect(container.querySelector('.ps-TextField')).toHaveAttribute('data-label-placement', 'top');
+      expect(container.querySelector('.ps-FieldNotch')).toBeNull();
+    });
+
+    it('floats a 0 label, which counts as content', () => {
+      render(<TextField label={0} labelPlacement="inside" />);
+      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inside');
+      expect(getRoot('0').querySelector('legend')).toHaveTextContent('0');
+    });
+
+    it.each(['error', 'success'] as const)('keeps the notch with status %s and helper text', (status) => {
+      render(<TextField label="Name" labelPlacement="inside" status={status} helperText="Hint" />);
+      expect(getRoot()).toHaveAttribute('data-status', status);
+      expect(getRoot().querySelector('.ps-FieldNotch')).not.toBeNull();
+      expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Hint');
     });
   });
 });

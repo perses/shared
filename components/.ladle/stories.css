@@ -42,7 +42,7 @@ samp {
 [data-perses-mode='dark'] h5,
 [data-perses-mode='dark'] h6,
 [data-perses-mode='dark'] p,
-[data-perses-mode='dark'] label {
+[data-perses-mode='dark'] label:not([class*='ps-']) {
   color: var(--perses-text-primary);
 }
 

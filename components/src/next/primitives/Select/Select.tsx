@@ -722,6 +722,7 @@ function SelectRoot({
   });
   // Without its own label the select defers its label and helper text to the enclosing FormControl.
   const nested = inFormControl && !hasContent(label);
+  const effectiveLabelPlacement = hasContent(label) ? labelPlacement : 'top';
   const isMultiple = multiple === true;
   // Only the search engine virtualizes; a basic-mode caller that bypasses the types still gets its full list.
   const isVirtualized = virtualized && searchable === true;
@@ -748,7 +749,7 @@ function SelectRoot({
     },
     label,
     labelId,
-    labelPlacement,
+    labelPlacement: effectiveLabelPlacement,
     helperText: nested ? undefined : helperText,
     placeholder,
     icon,
@@ -802,7 +803,7 @@ function SelectRoot({
       size={size}
       status={status}
       fullWidth={fullWidth}
-      labelPlacement={labelPlacement}
+      labelPlacement={effectiveLabelPlacement}
     >
       <Engine {...engineProps} />
     </SelectFieldRoot>
