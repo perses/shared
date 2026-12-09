@@ -22,7 +22,7 @@ import { hasContent } from '../hasContent';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
-import type { LabelPlacement, Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import { FieldNotch } from './FieldNotch';
 
 import '../system/layout.css';
@@ -83,7 +83,7 @@ interface TextFieldBaseProps
   status?: Status;
   fullWidth?: boolean;
   /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
-  labelPlacement?: LabelPlacement;
+  labelPlacement?: FieldLabelPlacement;
   size?: Size;
   /** Renders a `textarea` instead of an `input`. */
   multiline?: boolean;
@@ -186,7 +186,6 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   } = applyStyleProps(restWithoutRadius, TEXT_FIELD_STYLE_PROPS, style);
   const { display: _display, ...restWithoutDisplay } = rest as typeof rest & { display?: unknown };
   const effectiveLabelPlacement = hasContent(label) ? labelPlacement : 'top';
-  const labelInside = effectiveLabelPlacement === 'inside';
   const rootProps = {
     className: clsx('ps-TextField', styleClassName, className),
     style: computedStyle,
@@ -205,10 +204,11 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
       {label}
     </Field.Label>
   );
+  const [outerLabel, innerLabel] = effectiveLabelPlacement === 'inside' ? [null, labelElement] : [labelElement, null];
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
-      {labelInside && <FieldNotch label={label} />}
-      {labelInside && labelElement}
+      {innerLabel && <FieldNotch label={label} />}
+      {innerLabel}
       <Adornment position="start">{startElement}</Adornment>
       <Field.Control
         {...(invalid && !disabled && { 'aria-invalid': true })}
@@ -236,7 +236,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
 
   return (
     <Field.Root {...rootProps} disabled={disabled} invalid={invalid}>
-      {!labelInside && labelElement}
+      {outerLabel}
       {control}
       {hasContent(helperText) && (
         <Field.Description

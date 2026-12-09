@@ -18,4 +18,4 @@ export type Status = 'error' | 'warning' | 'success' | 'info';
 export type Size = 'xs' | 'sm' | 'md' | 'lg';
 
 /** Where a field's visible label sits: above the control, or floating in its top border. */
-export type LabelPlacement = 'top' | 'inside';
+export type FieldLabelPlacement = 'top' | 'inside';

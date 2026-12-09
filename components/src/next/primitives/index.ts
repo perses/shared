@@ -35,5 +35,5 @@ export * from './TextField';
 export * from './Text';
 export * from './TextHelper';
 export { useResponsiveValue } from './system';
-export type { ColorVariant, LabelPlacement, Size, Status } from './types';
+export type { ColorVariant, FieldLabelPlacement, Size, Status } from './types';
 export type { PersesCSSProperties, SlotStyleProps } from '../types';
