@@ -33,37 +33,16 @@
     color: var(--perses-text-secondary);
   }
 
-  /* ---- Inside label: floats over the top border, like an outlined text field ---- */
-  :where(.ps-TextField[data-label-placement='inside']) {
-    padding-top: calc(var(--perses-font-size-xs) / 2);
-  }
-
-  :where(.ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper) {
-    position: relative;
-  }
-
-  :where(.ps-TextField[data-label-placement='inside'] .ps-TextField__label) {
-    position: absolute;
-    top: 0;
-    left: var(--perses-spacing-sm);
-    transform: translateY(-50%);
-    padding-inline: var(--perses-spacing-xs);
-    background-color: var(--perses-bg-default);
-    font-size: var(--perses-font-size-xs);
-    line-height: var(--perses-line-height-tight);
-    white-space: nowrap;
-  }
-
-  :where(.ps-TextField[data-label-placement='inside']:has(.ps-TextField__wrapper:focus-within) .ps-TextField__label) {
-    color: var(--perses-focus-ring-color);
-  }
-
   /* ---- Wrapper holds adornments + control, carries the border ---- */
   :where(.ps-TextField__wrapper) {
+    --ps-field-border-color: var(--perses-border-default);
+    --ps-field-border-width: var(--perses-border-width-sm);
     display: flex;
     align-items: center;
     gap: var(--perses-spacing-xs);
-    border: 1px solid var(--perses-border-default);
+    border: var(--perses-border-width-sm) solid var(--ps-field-border-color);
+    box-shadow: inset 0 0 0 calc(var(--ps-field-border-width) - var(--perses-border-width-sm))
+      var(--ps-field-border-color);
     border-radius: var(--perses-radius-md);
     background-color: var(--perses-bg-surface);
     min-height: var(--ps-textfield-size);
@@ -152,17 +131,34 @@
   /* ---- Status variants ---- */
   /* error and warning also thicken the border so status is not conveyed by colour alone */
   .ps-TextField[data-status='error'] .ps-TextField__wrapper {
-    border-color: var(--perses-status-border-error);
-    box-shadow: inset 0 0 0 1px var(--perses-status-border-error);
+    --ps-field-border-color: var(--perses-status-border-error);
+    --ps-field-border-width: var(--perses-border-width-md);
   }
   .ps-TextField[data-status='warning'] .ps-TextField__wrapper {
-    border-color: var(--perses-status-border-warning);
-    box-shadow: inset 0 0 0 1px var(--perses-status-border-warning);
+    --ps-field-border-color: var(--perses-status-border-warning);
+    --ps-field-border-width: var(--perses-border-width-md);
   }
   .ps-TextField[data-status='success'] .ps-TextField__wrapper {
-    border-color: var(--perses-status-border-success);
+    --ps-field-border-color: var(--perses-status-border-success);
   }
   .ps-TextField[data-status='info'] .ps-TextField__wrapper {
-    border-color: var(--perses-status-border-info);
+    --ps-field-border-color: var(--perses-status-border-info);
+  }
+
+  /* ---- Inside label: the notch border is the focus indicator, so it replaces the outline ---- */
+  .ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper:focus-within {
+    --ps-field-border-color: var(--perses-focus-ring-color);
+    --ps-field-border-width: var(--perses-focus-ring-width);
+    outline: none;
+  }
+
+  :where(.ps-TextField[data-label-placement='inside']:has(.ps-TextField__wrapper:focus-within) .ps-TextField__label) {
+    color: var(--perses-focus-ring-color);
+  }
+
+  @media (forced-colors: active) {
+    .ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper:focus-within {
+      --ps-field-border-color: Highlight;
+    }
   }
 }

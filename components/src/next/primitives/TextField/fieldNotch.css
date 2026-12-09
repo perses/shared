@@ -1,0 +1,79 @@
+/*
+ * Copyright The Perses Authors
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@import '@perses-dev/design-tokens/css/layers';
+
+/* Inside label, shared by TextField and Select. The wrapper's border turns transparent and the FieldNotch draws it
+   with a gap for the label. */
+@layer perses.components {
+  :where(.ps-TextField, .ps-Select)[data-label-placement='inside'] {
+    --ps-field-label-height: calc(var(--perses-font-size-xs) * var(--perses-line-height-tight));
+    padding-block-start: calc(var(--ps-field-label-height) / 2);
+  }
+
+  :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='inside']) .ps-Select__wrapper {
+    /* Centre line of the drawn border; its outer edge stays on the wrapper's outer edge. */
+    --ps-field-border-center: calc(var(--ps-field-border-width) / 2 - var(--perses-border-width-sm));
+    position: relative;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__label,
+  :where(.ps-Select[data-label-placement='inside']) .ps-Select__label {
+    position: absolute;
+    inset-block-start: var(--ps-field-border-center);
+    inset-inline-start: var(--perses-spacing-sm);
+    transform: translateY(-50%);
+    padding-inline: var(--perses-spacing-xs);
+    font-size: var(--perses-font-size-xs);
+    line-height: var(--perses-line-height-tight);
+    white-space: nowrap;
+  }
+
+  /* A fieldset centres its top border on the legend, so lifting the box by half a legend puts that border on the
+     wrapper's top edge. The inline padding lines the legend up with the label. */
+  :where(.ps-FieldNotch) {
+    position: absolute;
+    inset-block: calc(var(--ps-field-border-center) - var(--ps-field-label-height) / 2)
+      calc(-1 * var(--perses-border-width-sm));
+    inset-inline: calc(-1 * var(--perses-border-width-sm));
+    min-width: 0;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: calc(var(--perses-spacing-sm) + var(--perses-border-width-sm) - var(--ps-field-border-width));
+    border: var(--ps-field-border-width) solid var(--ps-field-border-color);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  :where(.ps-FieldNotch__legend) {
+    padding-block: 0;
+    padding-inline: var(--perses-spacing-xs);
+    font-size: var(--perses-font-size-xs);
+    line-height: var(--perses-line-height-tight);
+    white-space: nowrap;
+    visibility: hidden;
+  }
+
+  @media (forced-colors: active) {
+    /* Forced colours repaint transparent borders, so match the background instead. */
+    :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__wrapper,
+    :where(.ps-Select[data-label-placement='inside']) .ps-Select__wrapper {
+      border-color: Canvas;
+    }
+  }
+}

@@ -142,7 +142,7 @@ describe('select.css', () => {
 
   it('wraps every default-styling rule in :where() so a single consumer class wins', () => {
     const unwrapped = styleRules()
-      .map((rule) => rule.selectorText)
+      .map((rule) => rule.selectorText.replace(/\s+/g, ' '))
       .filter((selector) => !selector.startsWith(':where('));
     // State and status rules are intentionally specific; defaults must stay zero-specificity.
     expect(unwrapped).toEqual([
@@ -156,6 +156,7 @@ describe('select.css', () => {
       ".ps-Select[data-status='warning'] .ps-Select__wrapper",
       ".ps-Select[data-status='success'] .ps-Select__wrapper",
       ".ps-Select[data-status='info'] .ps-Select__wrapper",
+      ".ps-Select[data-label-placement='inside'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
     ]);
   });
 
@@ -218,8 +219,11 @@ describe('select.css', () => {
     ['info', false],
   ])('colours the %s border from the status token (thickened=%s)', (status, thickened) => {
     const { wrapper } = makeSelect({ 'data-status': status });
-    expect(propertyFor(wrapper, 'border-color')).toBe(`var(--perses-status-border-${status})`);
-    expect(propertyFor(wrapper, 'box-shadow') !== '').toBe(thickened);
+    expect(propertyFor(wrapper, '--ps-field-border-color')).toBe(`var(--perses-status-border-${status})`);
+    expect(propertyFor(wrapper, '--ps-field-border-width')).toBe(
+      thickened ? 'var(--perses-border-width-md)' : 'var(--perses-border-width-sm)',
+    );
+    expect(propertyFor(wrapper, 'border')).toBe('var(--perses-border-width-sm) solid var(--ps-field-border-color)');
   });
 
   it('dims the disabled root once and not the disabled helper text again', () => {
@@ -417,7 +421,7 @@ describe('select.css', () => {
 
   it('thickens the error and warning border when colours are forced, since box-shadow is dropped', () => {
     expect(forcedColors).toMatch(
-      /\.ps-Select\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
+      /\.ps-Select:not\(\[data-label-placement='inside'\]\)\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select:not\(\[data-label-placement='inside'\]\)\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
     );
   });
 
