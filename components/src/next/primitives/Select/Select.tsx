@@ -24,6 +24,7 @@ import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
+import { resolveLabelPlacement } from '../TextField/FieldNotch';
 import type { FieldLabelPlacement, Size, Status } from '../types';
 import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
@@ -722,7 +723,7 @@ function SelectRoot({
   });
   // Without its own label the select defers its label and helper text to the enclosing FormControl.
   const nested = inFormControl && !hasContent(label);
-  const effectiveLabelPlacement = hasContent(label) ? labelPlacement : 'top';
+  const effectiveLabelPlacement = resolveLabelPlacement(label, labelPlacement);
   const isMultiple = multiple === true;
   // Only the search engine virtualizes; a basic-mode caller that bypasses the types still gets its full list.
   const isVirtualized = virtualized && searchable === true;

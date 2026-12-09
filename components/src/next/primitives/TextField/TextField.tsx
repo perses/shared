@@ -23,7 +23,7 @@ import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../sy
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
 import type { FieldLabelPlacement, Size, Status } from '../types';
-import { FieldNotch } from './FieldNotch';
+import { FieldNotch, resolveLabelPlacement } from './FieldNotch';
 
 import '../system/layout.css';
 import '../system/radius.css';
@@ -36,6 +36,55 @@ const renderTextarea: NonNullable<Field.Control.Props['render']> = (props) => <t
 function Adornment({ position, children }: { position: 'start' | 'end'; children: ReactNode }): ReactElement | null {
   if (!hasContent(children)) return null;
   return <span className={`ps-TextField__adornment ps-TextField__adornment--${position}`}>{children}</span>;
+}
+
+function Label({
+  htmlFor,
+  slotProps,
+  children,
+}: {
+  htmlFor: string;
+  slotProps?: SlotStyleProps;
+  children: ReactNode;
+}): ReactElement | null {
+  if (!hasContent(children)) return null;
+  return (
+    <Field.Label
+      className={clsx('ps-TextField__label', slotProps?.className)}
+      style={slotProps?.style}
+      htmlFor={htmlFor}
+    >
+      {children}
+    </Field.Label>
+  );
+}
+
+function FieldDescription({
+  status,
+  slotProps,
+  children,
+}: {
+  status?: Status;
+  slotProps?: SlotStyleProps;
+  children: ReactNode;
+}): ReactElement | null {
+  const render = useMemo<NonNullable<Field.Description.Props['render']>>(
+    () =>
+      (descriptionProps, state): ReactElement => (
+        <TextHelper {...descriptionProps} status={status} disabled={state.disabled} />
+      ),
+    [status],
+  );
+  if (!hasContent(children)) return null;
+  return (
+    <Field.Description
+      className={clsx('ps-TextField__helper', slotProps?.className)}
+      style={slotProps?.style}
+      render={render}
+    >
+      {children}
+    </Field.Description>
+  );
 }
 
 export interface TextFieldStyle extends CSSProperties {
@@ -167,13 +216,6 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
   });
   // Without its own label the field defers its label and helper text to the enclosing FormControl.
   const nested = inFormControl && !hasContent(label);
-  const renderHelper = useMemo<NonNullable<Field.Description.Props['render']>>(
-    () =>
-      (descriptionProps, state): ReactElement => (
-        <TextHelper {...descriptionProps} status={status} disabled={state.disabled} />
-      ),
-    [status],
-  );
   const {
     className: radiusClassName,
     style: radiusStyle,
@@ -185,7 +227,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     rest,
   } = applyStyleProps(restWithoutRadius, TEXT_FIELD_STYLE_PROPS, style);
   const { display: _display, ...restWithoutDisplay } = rest as typeof rest & { display?: unknown };
-  const effectiveLabelPlacement = hasContent(label) ? labelPlacement : 'top';
+  const placement = resolveLabelPlacement(label, labelPlacement);
   const rootProps = {
     className: clsx('ps-TextField', styleClassName, className),
     style: computedStyle,
@@ -193,18 +235,14 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     'data-status': status,
     'data-full-width': fullWidth || undefined,
     'data-multiline': multiline || undefined,
-    'data-label-placement': effectiveLabelPlacement,
+    'data-label-placement': placement,
   };
-  const labelElement = hasContent(label) && (
-    <Field.Label
-      className={clsx('ps-TextField__label', slotProps?.label?.className)}
-      style={slotProps?.label?.style}
-      htmlFor={inputId}
-    >
+  const labelElement = (
+    <Label htmlFor={inputId} slotProps={slotProps?.label}>
       {label}
-    </Field.Label>
+    </Label>
   );
-  const [outerLabel, innerLabel] = effectiveLabelPlacement === 'inside' ? [null, labelElement] : [labelElement, null];
+  const [outerLabel, innerLabel] = placement === 'inside' ? [null, labelElement] : [labelElement, null];
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
       {innerLabel && <FieldNotch label={label} />}
@@ -238,15 +276,9 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     <Field.Root {...rootProps} disabled={disabled} invalid={invalid}>
       {outerLabel}
       {control}
-      {hasContent(helperText) && (
-        <Field.Description
-          className={clsx('ps-TextField__helper', slotProps?.helper?.className)}
-          style={slotProps?.helper?.style}
-          render={renderHelper}
-        >
-          {helperText}
-        </Field.Description>
-      )}
+      <FieldDescription status={status} slotProps={slotProps?.helper}>
+        {helperText}
+      </FieldDescription>
     </Field.Root>
   );
 });

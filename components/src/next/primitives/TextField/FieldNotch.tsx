@@ -13,7 +13,14 @@
 
 import type { ReactElement, ReactNode } from 'react';
 
+import { hasContent } from '../hasContent';
+import type { FieldLabelPlacement } from '../types';
+
 import './fieldNotch.css';
+
+export function resolveLabelPlacement(label: ReactNode, placement: FieldLabelPlacement): FieldLabelPlacement {
+  return hasContent(label) ? placement : 'top';
+}
 
 /**
  * Border for a field whose label sits `inside` the top edge.
