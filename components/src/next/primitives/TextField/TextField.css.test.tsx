@@ -84,7 +84,8 @@ describe('TextField CSS contracts', () => {
     expect(getOpacity(root)).toBe('var(--perses-opacity-disabled, 0.5)');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
     expect(getComputedStyle(screen.getByText('Hint')).color).toBe('var(--perses-status-text-error)');
-    for (const element of [screen.getByText('Name'), screen.getByText('$'), screen.getByText('%')]) {
+    expect(getComputedStyle(screen.getByText('Name')).color).toBe('var(--ps-field-status-text)');
+    for (const element of [screen.getByText('$'), screen.getByText('%')]) {
       expect(getComputedStyle(element).color).toBe('var(--perses-text-secondary)');
     }
     for (const element of [input, ...supportingText]) {
@@ -210,9 +211,8 @@ describe('TextField CSS contracts', () => {
     expect(input).toBeDisabled();
     expect(input).toHaveAccessibleDescription('Hint');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
-    for (const element of [screen.getByText('Comment'), screen.getByText('$')]) {
-      expect(getComputedStyle(element).color).toBe('var(--perses-text-secondary)');
-    }
+    expect(getComputedStyle(screen.getByText('Comment')).color).toBe('var(--ps-field-status-text)');
+    expect(getComputedStyle(screen.getByText('$')).color).toBe('var(--perses-text-secondary)');
 
     rerender(
       <Fieldset.Root>

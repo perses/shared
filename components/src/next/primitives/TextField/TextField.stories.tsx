@@ -84,7 +84,7 @@ export const Variants: Story = () => (
       </div>
     </Sample>
 
-    <Sample title="labelPlacement" code={labelPlacementCode}>
+    <Sample title='labelPlacement="inside"' code={labelInsideCode}>
       <div style={gridStyle}>
         <TextField label="Name" labelPlacement="inside" placeholder="Type here" />
         <TextField label="Amount" labelPlacement="inside" size="sm" startElement={dollar} endElement={percent} />
@@ -96,16 +96,32 @@ export const Variants: Story = () => (
         </Card>
       </div>
     </Sample>
+
+    <Sample title='labelPlacement="inline"' code={labelInlineCode}>
+      <div style={gridStyle}>
+        <TextField label="Name" labelPlacement="inline" placeholder="Type here" />
+        <TextField label="Email" labelPlacement="inline" status="error" helperText="Enter a valid email" />
+        <TextField label="Notes" labelPlacement="inline" multiline rows={3} placeholder="Type here" />
+        <TextField label="Full width" labelPlacement="inline" fullWidth placeholder="Type here" />
+      </div>
+    </Sample>
   </Stack>
 );
 Variants.storyName = 'Variants';
 
-const labelPlacementCode = `// labelPlacement="inside" sets the label in a gap in the top border, so the field is a single row tall.
+const labelInsideCode = `// labelPlacement="inside" sets the label in a gap in the top border, so the field is a single row tall.
 // The gap is cut from the border rather than painted over it, so it works on any background.
 // Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
 <TextField label="Name" labelPlacement="inside" placeholder="Type here" />
 <TextField label="Amount" labelPlacement="inside" size="sm" startElement={dollar} endElement={percent} />
 <TextField label="Email" labelPlacement="inside" status="error" helperText="Enter a valid email" />`;
+
+const labelInlineCode = `// labelPlacement="inline" puts the label beside the control on the start side; helper text stays under the control.
+// Width props size the whole row. Without a visible label the field falls back to "top".
+<TextField label="Name" labelPlacement="inline" placeholder="Type here" />
+<TextField label="Email" labelPlacement="inline" status="error" helperText="Enter a valid email" />
+<TextField label="Notes" labelPlacement="inline" multiline rows={3} placeholder="Type here" />
+<TextField label="Full width" labelPlacement="inline" fullWidth placeholder="Type here" />`;
 
 const stateCode = `<TextField label="Name" helperText="Shown to other members of your team" />
 <TextField label="Disabled" disabled defaultValue="Cannot be edited" helperText="This field is disabled" />

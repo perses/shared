@@ -545,5 +545,39 @@ describe('Select', () => {
       expect(getWrapper().querySelector('.ps-FieldNotch')).not.toBeNull();
       expect(getTrigger()).toHaveAccessibleDescription('Hint');
     });
+
+    it.each(MODES)('renders an inline label beside the wrapper, with no notch, as the accessible name (%s)', (mode) => {
+      renderSelect({
+        ...modeProps(mode),
+        labelPlacement: 'inline',
+        helperText: 'Hint',
+        className: 'custom',
+        slotProps: { label: { className: 'custom-label' } },
+      });
+      const label = screen.getByText('Unit');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'inline');
+      expect(getRoot()).toHaveClass('custom');
+      expect(label).toHaveClass('ps-Select__label', 'custom-label');
+      expect(label.parentElement).toBe(getRoot());
+      expect(label.nextElementSibling).toHaveClass('ps-Select__wrapper');
+      expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
+      expect(getTrigger()).toHaveAccessibleName('Unit');
+      expect(getTrigger()).toHaveAccessibleDescription('Hint');
+    });
+
+    it.each(MODES)('falls back to the top placement for an inline label with only an aria-label (%s)', (mode) => {
+      renderSelect({ ...modeProps(mode), label: undefined, 'aria-label': 'Unit', labelPlacement: 'inline' });
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+    });
+
+    it('falls back to the top placement for an inline label when a FormControl provides the label', () => {
+      render(
+        <FormControl>
+          <FormLabel>Unit</FormLabel>
+          <Select labelPlacement="inline">{units}</Select>
+        </FormControl>,
+      );
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+    });
   });
 });

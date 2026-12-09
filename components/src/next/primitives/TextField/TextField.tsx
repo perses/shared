@@ -131,7 +131,9 @@ interface TextFieldBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the control. */
   status?: Status;
   fullWidth?: boolean;
-  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  /**
+   * Where the visible label sits relative to the control. Defaults to `top`.
+   */
   labelPlacement?: FieldLabelPlacement;
   size?: Size;
   /** Renders a `textarea` instead of an `input`. */

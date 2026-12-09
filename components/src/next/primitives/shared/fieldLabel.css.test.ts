@@ -46,4 +46,20 @@ describe('fieldLabel.css', () => {
       /:is\(\[data-size='xs'\], \[data-size='sm'\]\)\) \.ps-Select__wrapper \{[^}]*padding-block-start: calc\(var\(--ps-field-label-height\) \/ 2\)/,
     );
   });
+
+  it('lays the label and control out as a two-column grid aligned on the first text baseline', () => {
+    expect(declarations).toMatch(
+      /\[data-label-placement='inline'\] \{[^}]*display: inline-grid;[^}]*grid-template-columns: auto minmax\(0, 1fr\);[^}]*align-items: first baseline/,
+    );
+    expect(declarations).toMatch(/\[data-full-width\] \{[^}]*display: grid/);
+  });
+
+  it('keeps the label in the first column and stacks everything else in the second', () => {
+    expect(declarations).toMatch(/> \.ps-Select__label \{[^}]*grid-column: 1;[^}]*white-space: nowrap/);
+    expect(declarations).toMatch(/> :not\(\.ps-Select__label\) \{[^}]*grid-column: 2/);
+  });
+
+  it('gives an empty Select value a text baseline for the label to line up with', () => {
+    expect(declarations).toMatch(/\.ps-Select__value:empty\)::before \{[^}]*content: '\\200b'/);
+  });
 });

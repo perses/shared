@@ -75,6 +75,34 @@
     visibility: hidden;
   }
 
+  /* ---- Inline: the label sits beside the control on the start side, and everything else (control, helper text)
+     stacks in the second column. ---- */
+  :where(.ps-TextField, .ps-Select)[data-label-placement='inline'] {
+    display: inline-grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--perses-spacing-sm);
+    align-items: first baseline;
+  }
+
+  :where(.ps-TextField, .ps-Select)[data-label-placement='inline'][data-full-width] {
+    display: grid;
+  }
+
+  :where(.ps-TextField[data-label-placement='inline']) > .ps-TextField__label,
+  :where(.ps-Select[data-label-placement='inline']) > .ps-Select__label {
+    grid-column: 1;
+    white-space: nowrap;
+  }
+
+  :where(.ps-TextField[data-label-placement='inline']) > :not(.ps-TextField__label),
+  :where(.ps-Select[data-label-placement='inline']) > :not(.ps-Select__label) {
+    grid-column: 2;
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] .ps-Select__value:empty)::before {
+    content: '\200b';
+  }
+
   @media (forced-colors: active) {
     /* Forced colours repaint transparent borders, so match the background instead. */
     :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__wrapper,

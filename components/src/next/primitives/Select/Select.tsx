@@ -177,7 +177,9 @@ interface SelectBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the trigger. */
   status?: Status;
   fullWidth?: boolean;
-  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  /**
+   * Where the visible label sits: above the control, floating in its top border, or beside it on the start side.
+   */
   labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;

@@ -17,6 +17,7 @@
 
 @layer perses.components {
   :where(.ps-Select) {
+    --ps-field-focus-color: var(--perses-focus-ring-color);
     box-sizing: border-box;
     display: inline-flex;
     flex-direction: column;
@@ -75,8 +76,9 @@
     outline: 0;
   }
 
-  .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
-    outline: var(--perses-focus-ring-width) solid var(--perses-focus-ring-color);
+  /* Keyboard focus or an open popup shows the ring, like the inside border and the label below. */
+  .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
+    outline: var(--perses-focus-ring-width) solid var(--ps-field-focus-color);
     outline-offset: var(--perses-focus-ring-offset);
   }
 
@@ -280,39 +282,50 @@
   }
 
   /* ---- Status variants ---- */
+  .ps-Select[data-status='error'] {
+    --ps-field-status-border: var(--perses-status-border-error);
+    --ps-field-status-text: var(--perses-status-text-error);
+    --ps-field-focus-color: var(--perses-status-solid-error);
+  }
+  .ps-Select[data-status='warning'] {
+    --ps-field-status-border: var(--perses-status-border-warning);
+    --ps-field-status-text: var(--perses-status-text-warning);
+    --ps-field-focus-color: var(--perses-status-solid-warning);
+  }
+  .ps-Select[data-status='success'] {
+    --ps-field-status-border: var(--perses-status-border-success);
+    --ps-field-status-text: var(--perses-status-text-success);
+    --ps-field-focus-color: var(--perses-status-solid-success);
+  }
+  .ps-Select[data-status='info'] {
+    --ps-field-status-border: var(--perses-status-border-info);
+    --ps-field-status-text: var(--perses-status-text-info);
+    --ps-field-focus-color: var(--perses-status-solid-info);
+  }
+  .ps-Select[data-status] .ps-Select__wrapper {
+    --ps-field-border-color: var(--ps-field-status-border);
+  }
   /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-Select[data-status='error'] .ps-Select__wrapper {
-    --ps-field-border-color: var(--perses-status-border-error);
+  .ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper {
     --ps-field-border-width: var(--perses-border-width-md);
-  }
-  .ps-Select[data-status='warning'] .ps-Select__wrapper {
-    --ps-field-border-color: var(--perses-status-border-warning);
-    --ps-field-border-width: var(--perses-border-width-md);
-  }
-  .ps-Select[data-status='success'] .ps-Select__wrapper {
-    --ps-field-border-color: var(--perses-status-border-success);
-  }
-  .ps-Select[data-status='info'] .ps-Select__wrapper {
-    --ps-field-border-color: var(--perses-status-border-info);
   }
 
-  /* ---- Inside label: the notch border is the focus indicator, so it replaces the outline ---- */
+  /* ---- Inside label ---- */
   .ps-Select[data-label-placement='inside']
     .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
-    --ps-field-border-color: var(--perses-focus-ring-color);
+    --ps-field-border-color: var(--ps-field-focus-color);
     --ps-field-border-width: var(--perses-focus-ring-width);
     outline: none;
   }
 
-  /* Same condition as above, written without nesting :has() inside :has(), which is invalid. */
   :where(
-    .ps-Select[data-label-placement='inside']:has(
-        .ps-Select__wrapper .ps-Select__trigger:focus-visible,
-        .ps-Select__wrapper[data-open]
-      )
+    .ps-Select:has(.ps-Select__wrapper .ps-Select__trigger:focus-visible, .ps-Select__wrapper[data-open])
       .ps-Select__label
   ) {
-    color: var(--perses-focus-ring-color);
+    color: var(--ps-field-focus-color);
+  }
+  .ps-Select[data-status] .ps-Select__label {
+    color: var(--ps-field-status-text);
   }
 
   /* ---- Popup ---- */

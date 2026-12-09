@@ -462,5 +462,48 @@ describe('TextField', () => {
       expect(getRoot().querySelector('.ps-FieldNotch')).not.toBeNull();
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Hint');
     });
+
+    it('renders an inline label beside the wrapper, with no notch, as the accessible name', () => {
+      render(
+        <TextField
+          label="Name"
+          labelPlacement="inline"
+          helperText="Hint"
+          className="custom"
+          width="20rem"
+          slotProps={{ label: { className: 'custom-label' } }}
+        />,
+      );
+      const input = screen.getByRole('textbox', { name: 'Name' });
+      const label = screen.getByText('Name');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'inline');
+      expect(getRoot()).toHaveClass('custom', 'ps-width');
+      expect(label).toHaveClass('ps-TextField__label', 'custom-label');
+      expect(label.parentElement).toBe(getRoot());
+      expect(label.nextElementSibling).toHaveClass('ps-TextField__wrapper');
+      expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
+      expect(input).toHaveAccessibleDescription('Hint');
+    });
+
+    it.each([
+      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="inline" />],
+      ['a boolean label', <TextField key="bool" label={false} labelPlacement="inline" />],
+      [
+        'a FormControl label',
+        <FormControl key="fc">
+          <FormLabel>Name</FormLabel>
+          <TextField labelPlacement="inline" />
+        </FormControl>,
+      ],
+    ])('falls back to the top placement with %s, since there is no label to place inline', (_, field) => {
+      const { container } = render(field);
+      expect(container.querySelector('.ps-TextField')).toHaveAttribute('data-label-placement', 'top');
+    });
+
+    it('places a 0 label inline and respects disabled', () => {
+      render(<TextField label={0} labelPlacement="inline" disabled />);
+      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inline');
+      expect(screen.getByRole('textbox', { name: '0' })).toBeDisabled();
+    });
   });
 });
