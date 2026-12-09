@@ -15,9 +15,9 @@
 
 @import '@perses-dev/design-tokens/css/layers';
 
-/* Inside label, shared by TextField and Select. The wrapper's border turns transparent and the FieldNotch draws it
-   with a gap for the label. */
+/* Label placement shared by TextField and Select. */
 @layer perses.components {
+  /* ---- Inside: the wrapper's border turns transparent and the FieldNotch draws it with a gap for the label ---- */
   :where(.ps-TextField, .ps-Select)[data-label-placement='inside'] {
     --ps-field-label-height: calc(var(--perses-font-size-xs) * var(--perses-line-height-tight));
     padding-block-start: calc(var(--ps-field-label-height) / 2);

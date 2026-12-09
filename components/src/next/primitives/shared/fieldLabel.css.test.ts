@@ -14,10 +14,10 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-const source = readFileSync(resolve(__dirname, './fieldNotch.css'), 'utf-8');
+const source = readFileSync(resolve(__dirname, './fieldLabel.css'), 'utf-8');
 const declarations = source.replace(/\/\*[\s\S]*?\*\//g, '');
 
-describe('fieldNotch.css', () => {
+describe('fieldLabel.css', () => {
   it('declares its rules inside the components layer', () => {
     expect(source).toContain("@import '@perses-dev/design-tokens/css/layers';");
     expect(source).toContain('@layer perses.components {');
