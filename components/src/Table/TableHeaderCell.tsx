@@ -82,13 +82,19 @@ export function TableHeaderCell({
 }: TableHeaderCellProps): ReactElement {
   const showSortLabel = !!onSort;
 
-  const headerText = (
-    <Tooltip title={children} enterDelay={500} placement="top">
-      <Typography noWrap variant="inherit" component="div" color="inherit" onFocus={(e) => e.stopPropagation()}>
-        {children}
-      </Typography>
-    </Tooltip>
+  const headerTypography = (
+    <Typography noWrap variant="inherit" component="div" color="inherit" onFocus={(e) => e.stopPropagation()}>
+      {children}
+    </Typography>
   );
+  const headerText =
+    typeof children === 'string' || typeof children === 'number' ? (
+      <Tooltip title={children} enterDelay={500} placement="top">
+        {headerTypography}
+      </Tooltip>
+    ) : (
+      headerTypography
+    );
 
   const isActive = !!sortDirection;
   const direction = isActive ? sortDirection : nextSortDirection;
