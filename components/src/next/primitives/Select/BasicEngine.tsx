@@ -18,9 +18,11 @@ import type { ReactElement, ReactNode, Ref } from 'react';
 
 import { hasContent } from '../hasContent';
 import { Icon } from '../Icon';
+import { SELECT_ALL_VALUE, resolveSelectAllChange, selectableValues } from './selectAll';
+import { SelectAllItem } from './SelectAllItem';
 import { SelectChips } from './SelectChips';
 import type { SelectValue } from './SelectItem';
-import { SelectShell } from './SelectShell';
+import { SelectListHeader, SelectShell } from './SelectShell';
 import type { SelectEngineProps, SelectShellProps } from './SelectShell';
 import { isEmptySelection, isMultipleValue } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
@@ -36,12 +38,19 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
     offset,
     size,
     listHeader,
+    selectAll,
     options,
     loading,
     loadingText,
     emptyText,
     optionNodes,
+    value,
+    optionsByValue,
   } = engine;
+  const allValues = useMemo(() => options.map((option) => option.value), [options]);
+  const selectable = useMemo(() => selectableValues(allValues, optionsByValue), [allValues, optionsByValue]);
+  const selected = isMultipleValue(value) ? value : [];
+  const hasSelectAllRow = selectAll !== undefined && selectable.length > 0;
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
@@ -59,12 +68,22 @@ function BasicPopup({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'w
           style={slotProps?.popup?.style}
           data-size={size}
         >
-          {hasContent(listHeader) && <div className="ps-Select__list-header">{listHeader}</div>}
+          <SelectListHeader listHeader={listHeader} filteredValues={allValues} />
           {options.length === 0 && <div className="ps-Select__empty">{loading ? loadingText : emptyText}</div>}
           <BaseSelect.List
             className={clsx('ps-Select__list', slotProps?.list?.className)}
             style={slotProps?.list?.style}
+            data-has-select-all={hasSelectAllRow || undefined}
           >
+            {selectAll && (
+              <SelectAllItem
+                engine="basic"
+                config={selectAll}
+                selected={selected}
+                filtered={selectable}
+                matching={false}
+              />
+            )}
             {optionNodes}
           </BaseSelect.List>
         </BaseSelect.Popup>
@@ -94,15 +113,26 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
     setValue,
     open,
     setOpen,
+    options,
     optionsByValue,
     renderValue,
+    selectAll,
     slotProps,
   } = props;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const hasSelectAll = selectAll !== undefined;
   // From `optionsByValue`, not `options`, so a selected value that dropped out of the current items keeps its label.
-  const baseItems = useMemo(
-    () => Array.from(optionsByValue.values(), (option) => ({ value: option.value, label: option.content })),
-    [optionsByValue],
+  const baseItems = useMemo(() => {
+    const items = Array.from(optionsByValue.values(), (option) => ({ value: option.value, label: option.content }));
+    return hasSelectAll ? [{ value: SELECT_ALL_VALUE, label: 'Select all' }, ...items] : items;
+  }, [optionsByValue, hasSelectAll]);
+  const selectable = useMemo(
+    () =>
+      selectableValues(
+        options.map((option) => option.value),
+        optionsByValue,
+      ),
+    [options, optionsByValue],
   );
   const values = isMultipleValue(value) ? value : [];
   // The chips sit outside the button, so the trigger keeps the labels for screen readers (they are visually hidden).
@@ -117,7 +147,7 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
       items={baseItems}
       multiple={multiple}
       value={value as SelectValue | SelectValue[] | null}
-      onValueChange={(next) => setValue(next as SelectCurrentValue)}
+      onValueChange={(next) => setValue(resolveSelectAllChange(next as SelectCurrentValue, value, () => selectable))}
       name={name}
       form={form}
       required={required}
