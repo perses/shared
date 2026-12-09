@@ -15,11 +15,28 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { getEmotionRuleText } from '../test/emotion-styles';
 import { TableHeaderCell } from './TableHeaderCell';
 
 describe('TableHeaderCell', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('opts out of expanding on hover', () => {
+    render(
+      <TableHeaderCell density="standard" isFirstColumn={false} isLastColumn={false} variant="head">
+        Header
+      </TableHeaderCell>,
+    );
+
+    const hoverRule = getEmotionRuleText(
+      screen.getByText('Header').closest('td') as HTMLElement,
+      ':hover #original-cell',
+    );
+    expect(hoverRule).not.toContain('position: absolute');
+    expect(hoverRule).not.toContain('fit-content');
+    expect(hoverRule).toContain('outline');
   });
 
   it.each([
