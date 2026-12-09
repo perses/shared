@@ -304,9 +304,11 @@
     outline: none;
   }
 
+  /* Same condition as above, written without nesting :has() inside :has(), which is invalid. */
   :where(
     .ps-Select[data-label-placement='inside']:has(
-        .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])
+        .ps-Select__wrapper .ps-Select__trigger:focus-visible,
+        .ps-Select__wrapper[data-open]
       )
       .ps-Select__label
   ) {
