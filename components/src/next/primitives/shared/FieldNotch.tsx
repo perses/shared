@@ -16,7 +16,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { hasContent } from '../hasContent';
 import type { FieldLabelPlacement } from '../types';
 
-import './fieldNotch.css';
+import './fieldLabel.css';
 
 export function resolveLabelPlacement(label: ReactNode, placement: FieldLabelPlacement): FieldLabelPlacement {
   return hasContent(label) ? placement : 'top';
