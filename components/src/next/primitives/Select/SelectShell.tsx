@@ -29,8 +29,8 @@ import type {
 import { hasContent } from '../hasContent';
 import { CloseIcon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { FieldNotch } from '../shared/FieldNotch';
 import { Spinner } from '../Spinner';
-import { FieldNotch } from '../TextField/FieldNotch';
 import { TextHelper } from '../TextHelper';
 import type { FieldLabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';

@@ -19,11 +19,11 @@ import type { CSSProperties, InputHTMLAttributes, ReactElement, ReactNode } from
 import type { PersesCSSProperties, SlotStyleProps } from '../../types';
 import { useFormControlState } from '../formControlContext';
 import { hasContent } from '../hasContent';
+import { FieldNotch, resolveLabelPlacement } from '../shared/FieldNotch';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
 import type { FieldLabelPlacement, Size, Status } from '../types';
-import { FieldNotch, resolveLabelPlacement } from './FieldNotch';
 
 import '../system/layout.css';
 import '../system/radius.css';
