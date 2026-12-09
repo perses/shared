@@ -93,6 +93,7 @@ export function TableCell({
   dataLink,
   adjacentCellsValuesMap,
   expandOnHover = true,
+  onFocus,
   ...otherProps
 }: TableCellProps): ReactElement {
   const theme = useTheme();
@@ -107,6 +108,7 @@ export function TableCell({
   }, [focusState]);
 
   const handleFocus: React.FocusEventHandler<HTMLTableCellElement> = (e) => {
+    onFocus?.(e);
     // From https://zellwk.com/blog/keyboard-focusable-elements/
     const nestedFocusTarget = e.currentTarget?.querySelector<HTMLElement>(
       'a[href], button, input, textarea, select, details,[role="button"]',

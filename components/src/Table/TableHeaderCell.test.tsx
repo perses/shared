@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -74,5 +74,52 @@ describe('TableHeaderCell', () => {
     });
 
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
+  });
+
+  it('shows the tooltip when the cell receives keyboard focus and hides it on blur', async () => {
+    render(
+      <>
+        <table>
+          <thead>
+            <tr>
+              <TableHeaderCell density="standard" isFirstColumn={false} isLastColumn={false} variant="head">
+                Header
+              </TableHeaderCell>
+            </tr>
+          </thead>
+        </table>
+        <button>outside</button>
+      </>,
+    );
+
+    const cell = screen.getByText('Header').closest('td') as HTMLElement;
+    await act(async () => cell.focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Header');
+
+    await act(async () => screen.getByText('outside').focus());
+    await waitFor(() => expect(screen.queryByRole('tooltip')).not.toBeInTheDocument());
+  });
+
+  it('shows the tooltip when the sort label receives keyboard focus', async () => {
+    render(
+      <table>
+        <thead>
+          <tr>
+            <TableHeaderCell
+              density="standard"
+              isFirstColumn={false}
+              isLastColumn={false}
+              variant="head"
+              onSort={() => {}}
+            >
+              Header
+            </TableHeaderCell>
+          </tr>
+        </thead>
+      </table>,
+    );
+
+    await act(async () => screen.getByRole('button').focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Header');
   });
 });
