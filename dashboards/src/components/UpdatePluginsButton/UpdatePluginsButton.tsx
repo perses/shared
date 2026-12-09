@@ -11,16 +11,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Badge, Button, Tooltip } from '@mui/material';
-import { useListPluginMetadata } from '@perses-dev/plugin-system';
-import UpdateIcon from 'mdi-material-ui/Update';
-import type { ReactElement } from 'react';
-import { useMemo, useState } from 'react';
+import { Badge, Button, Tooltip } from "@mui/material";
+import { useListPluginMetadata } from "@perses-dev/plugin-system";
+import UpdateIcon from "mdi-material-ui/Update";
+import type { ReactElement } from "react";
+import { useMemo, useState } from "react";
 
-import { useDashboard } from '../../context/useDashboard';
-import type { OutdatedPlugin } from '../../utils/pluginVersioning';
-import { buildLatestPluginVersions, findOutdatedPlugins, updatePluginVersions } from '../../utils/pluginVersioning';
-import { UpdatePluginsDrawer } from '../UpdatePluginsDrawer';
+import { useDashboard } from "../../context/useDashboard";
+import type { OutdatedPlugin } from "../../utils/pluginVersioning";
+import {
+  buildLatestPluginVersions,
+  findOutdatedPlugins,
+  updatePluginVersions,
+} from "../../utils/pluginVersioning";
+import { UpdatePluginsDrawer } from "../UpdatePluginsDrawer";
 
 /**
  * Toolbar button shown when at least one plugin pinned by the dashboard has a newer version installed. Opens a drawer to
@@ -35,7 +39,11 @@ export function UpdatePluginsButton(): ReactElement | null {
   const [isDrawerOpen, setDrawerOpen] = useState(false);
 
   const outdatedPlugins = useMemo(
-    () => findOutdatedPlugins(dashboard, buildLatestPluginVersions(pluginMetadata ?? [])),
+    () =>
+      findOutdatedPlugins(
+        dashboard,
+        buildLatestPluginVersions(pluginMetadata ?? []),
+      ),
     [dashboard, pluginMetadata],
   );
 
@@ -44,21 +52,28 @@ export function UpdatePluginsButton(): ReactElement | null {
     setDrawerOpen(false);
   };
 
-  // Nothing to update: don't render the button at all.
-  if (outdatedPlugins.length === 0) {
+  // TODO REMOVE TESTING ONLY
+  const testingShowAlways = outdatedPlugins.length === 0 && false;
+  const testingShowAlwaysBadge = 88
+
+
+  if (testingShowAlways) {
     return null;
   }
 
   return (
     <>
-      <Tooltip title="Update plugins to their latest version" placement="bottom">
-        <Badge badgeContent={outdatedPlugins.length} color="primary">
+      <Tooltip
+        title="Update plugins to their latest version"
+        placement="bottom"
+      >
+        <Badge badgeContent={testingShowAlwaysBadge} color="primary">
           <Button
             onClick={() => setDrawerOpen(true)}
             startIcon={<UpdateIcon />}
             variant="outlined"
             color="secondary"
-            sx={{ whiteSpace: 'nowrap', minWidth: 'auto' }}
+            sx={{ whiteSpace: "nowrap", minWidth: "auto" }}
           >
             Update
           </Button>
