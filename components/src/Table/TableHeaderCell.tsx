@@ -119,7 +119,7 @@ export function TableHeaderCell({
       }}
       onBlur={(e) => {
         cellProps.onBlur?.(e);
-        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false);
       }}
     >
       <Box
