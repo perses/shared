@@ -44,6 +44,12 @@
     white-space: nowrap;
   }
 
+  /* Half the label hangs inside the wrapper. Small sizes have less top padding than that, so make room for it. */
+  :where(.ps-TextField[data-label-placement='inside']:is([data-size='xs'], [data-size='sm'])) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='inside']:is([data-size='xs'], [data-size='sm'])) .ps-Select__wrapper {
+    padding-block-start: calc(var(--ps-field-label-height) / 2);
+  }
+
   /* A fieldset centres its top border on the legend, so lifting the box by half a legend puts that border on the
      wrapper's top edge. The inline padding lines the legend up with the label. */
   :where(.ps-FieldNotch) {

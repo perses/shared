@@ -32,7 +32,7 @@ import { IconButton } from '../IconButton';
 import { Spinner } from '../Spinner';
 import { FieldNotch } from '../TextField/FieldNotch';
 import { TextHelper } from '../TextHelper';
-import type { LabelPlacement, Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
 import type {
   SelectAlign,
@@ -58,7 +58,7 @@ export interface SelectEngineProps {
   label: ReactNode;
   /** Id for the visible label, so a control outside the label's association can reference it. */
   labelId: string;
-  labelPlacement: LabelPlacement;
+  labelPlacement: FieldLabelPlacement;
   helperText: ReactNode;
   placeholder: ReactNode;
   icon: ReactNode;
@@ -308,11 +308,11 @@ export function SelectShell({
 }: SelectShellProps): ReactElement {
   const { open, setOpen, disabled, readOnly } = engine;
   const pressHandlers = useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressIsInside });
-  const labelInside = engine.labelPlacement === 'inside';
+  const [outerLabel, innerLabel] = engine.labelPlacement === 'inside' ? [null, label] : [label, null];
 
   return (
     <>
-      {!labelInside && label}
+      {outerLabel}
       <Wrapper
         ref={wrapperRef}
         className={clsx('ps-Select__wrapper', engine.wrapperClassName)}
@@ -322,8 +322,8 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
-        {labelInside && <FieldNotch label={engine.label} />}
-        {labelInside && label}
+        {innerLabel && <FieldNotch label={engine.label} />}
+        {innerLabel}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}
         <SelectActions engine={engine} wrapperRef={wrapperRef} trailing={trailing} onClear={onClear} />

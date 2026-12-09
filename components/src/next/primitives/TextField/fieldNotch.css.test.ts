@@ -40,4 +40,10 @@ describe('fieldNotch.css', () => {
   it('hides the wrapper border behind the notch when colours are forced', () => {
     expect(source.slice(source.indexOf('@media (forced-colors: active)'))).toMatch(/border-color: Canvas/);
   });
+
+  it('makes room for the hanging half of the label at small sizes', () => {
+    expect(declarations).toMatch(
+      /:is\(\[data-size='xs'\], \[data-size='sm'\]\)\) \.ps-Select__wrapper \{[^}]*padding-block-start: calc\(var\(--ps-field-label-height\) \/ 2\)/,
+    );
+  });
 });

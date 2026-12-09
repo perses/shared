@@ -24,7 +24,7 @@ import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
-import type { LabelPlacement, Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
 import type { SelectOption } from './collectItems';
@@ -177,7 +177,7 @@ interface SelectBaseProps
   status?: Status;
   fullWidth?: boolean;
   /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
-  labelPlacement?: LabelPlacement;
+  labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;
   required?: boolean;
@@ -617,7 +617,7 @@ interface SelectFieldRootProps {
   size: Size;
   status: Status | undefined;
   fullWidth: boolean | undefined;
-  labelPlacement: LabelPlacement;
+  labelPlacement: FieldLabelPlacement;
   children: ReactNode;
 }
 
