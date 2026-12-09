@@ -52,7 +52,7 @@ describe('TableHeaderCell', () => {
     );
 
     await act(async () => {
-      await userEvent.hover(screen.getByText(String(children)));
+      userEvent.hover(screen.getByText(String(children)));
       await vi.advanceTimersByTimeAsync(500);
     });
 
@@ -69,7 +69,7 @@ describe('TableHeaderCell', () => {
     );
 
     await act(async () => {
-      await userEvent.hover(screen.getByText('Header'));
+      userEvent.hover(screen.getByText('Header'));
       await vi.advanceTimersByTimeAsync(500);
     });
 
