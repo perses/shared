@@ -11,15 +11,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { Fragment, isValidElement } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { hasContent } from '../hasContent';
-import type { FieldLabelPlacement } from '../types';
 
 import './fieldLabel.css';
 
-export function resolveLabelPlacement(label: ReactNode, placement: FieldLabelPlacement): FieldLabelPlacement {
-  return hasContent(label) ? placement : 'top';
+/** Check transparent groups without trying to determine what custom components render. */
+export function hasFieldLabel(label: ReactNode): boolean {
+  if (Array.isArray(label)) return label.some(hasFieldLabel);
+  if (isValidElement<{ children?: ReactNode }>(label) && label.type === Fragment) {
+    return hasFieldLabel(label.props.children);
+  }
+  return hasContent(label);
 }
 
 /**

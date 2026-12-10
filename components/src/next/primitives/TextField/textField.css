@@ -37,6 +37,7 @@
   :where(.ps-TextField__wrapper) {
     --ps-field-border-color: var(--perses-border-default);
     --ps-field-border-width: var(--perses-border-width-sm);
+    --ps-field-focus-color: var(--perses-focus-ring-color);
     display: flex;
     align-items: center;
     gap: var(--perses-spacing-xs);
@@ -49,7 +50,7 @@
   }
 
   .ps-TextField__wrapper:focus-within {
-    outline: var(--perses-focus-ring-width) solid var(--perses-focus-ring-color);
+    outline: var(--perses-focus-ring-width) solid var(--ps-field-focus-color);
     outline-offset: var(--perses-focus-ring-offset);
   }
 
@@ -128,32 +129,54 @@
     font-size: var(--perses-font-size-md);
   }
 
-  /* ---- Status variants ---- */
-  /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-TextField[data-status='error'] .ps-TextField__wrapper {
+  /* Resolve semantic colors on the slots so slot-local token overrides still apply. */
+  .ps-TextField[data-status='error'] > .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-error);
-    --ps-field-border-width: var(--perses-border-width-md);
+    --ps-field-focus-color: var(--perses-status-solid-error);
   }
-  .ps-TextField[data-status='warning'] .ps-TextField__wrapper {
+  .ps-TextField[data-status='warning'] > .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-warning);
-    --ps-field-border-width: var(--perses-border-width-md);
+    --ps-field-focus-color: var(--perses-status-solid-warning);
   }
-  .ps-TextField[data-status='success'] .ps-TextField__wrapper {
+  .ps-TextField[data-status='success'] > .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-success);
+    --ps-field-focus-color: var(--perses-status-solid-success);
   }
-  .ps-TextField[data-status='info'] .ps-TextField__wrapper {
+  .ps-TextField[data-status='info'] > .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-info);
+    --ps-field-focus-color: var(--perses-status-solid-info);
+  }
+  /* error and warning also thicken the border so status is not conveyed by colour alone */
+  .ps-TextField:is([data-status='error'], [data-status='warning']) > .ps-TextField__wrapper {
+    --ps-field-border-width: var(--perses-border-width-md);
   }
 
   /* ---- Inside label: the notch border is the focus indicator, so it replaces the outline ---- */
   .ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper:focus-within {
-    --ps-field-border-color: var(--perses-focus-ring-color);
+    --ps-field-border-color: var(--ps-field-focus-color);
     --ps-field-border-width: var(--perses-focus-ring-width);
     outline: none;
   }
 
-  :where(.ps-TextField[data-label-placement='inside']:has(.ps-TextField__wrapper:focus-within) .ps-TextField__label) {
+  /* The label matches the focus colour, and a status colour wins over it. */
+  :where(.ps-TextField:has(.ps-TextField__wrapper:focus-within) .ps-TextField__label) {
     color: var(--perses-focus-ring-color);
+  }
+  .ps-TextField[data-status='error'] > .ps-TextField__label,
+  .ps-TextField[data-status='error'] > .ps-TextField__wrapper > .ps-TextField__label {
+    color: var(--perses-status-text-error);
+  }
+  .ps-TextField[data-status='warning'] > .ps-TextField__label,
+  .ps-TextField[data-status='warning'] > .ps-TextField__wrapper > .ps-TextField__label {
+    color: var(--perses-status-text-warning);
+  }
+  .ps-TextField[data-status='success'] > .ps-TextField__label,
+  .ps-TextField[data-status='success'] > .ps-TextField__wrapper > .ps-TextField__label {
+    color: var(--perses-status-text-success);
+  }
+  .ps-TextField[data-status='info'] > .ps-TextField__label,
+  .ps-TextField[data-status='info'] > .ps-TextField__wrapper > .ps-TextField__label {
+    color: var(--perses-status-text-info);
   }
 
   @media (forced-colors: active) {
