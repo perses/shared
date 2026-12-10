@@ -158,10 +158,7 @@
     outline: none;
   }
 
-  /* The label matches the focus colour, and a status colour wins over it. */
-  :where(.ps-TextField:has(.ps-TextField__wrapper:focus-within) .ps-TextField__label) {
-    color: var(--perses-focus-ring-color);
-  }
+  /* A status colours the label; focus does not. */
   .ps-TextField[data-status='error'] > .ps-TextField__label,
   .ps-TextField[data-status='error'] > .ps-TextField__wrapper > .ps-TextField__label {
     color: var(--perses-status-text-error);
