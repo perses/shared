@@ -518,7 +518,7 @@
 
   @media (forced-colors: active) {
     /* Same specificity as the focus rule above; a :where() restatement would always lose to it. */
-    .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
+    .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
       outline-color: Highlight;
     }
 

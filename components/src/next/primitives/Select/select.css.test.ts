@@ -420,12 +420,11 @@ describe('select.css', () => {
     });
   });
 
-  it('restates the focus ring and check in system colours when colours are forced', () => {
-    // The default focus rule is deliberately specific, so its forced-colors restatement must not be in :where().
+  it('restates the open or focused ring and check in system colours when colours are forced', () => {
+    // Match the default ring's conditions and specificity so Highlight also wins for a pointer-opened popup.
     expect(forcedColors).toMatch(
-      /\n\s*\.ps-Select__wrapper:has\(\.ps-Select__trigger:focus-visible\) \{[^}]*outline-color: Highlight/,
+      /\n\s*\.ps-Select__wrapper:is\(:has\(\.ps-Select__trigger:focus-visible\), \[data-open\]\) \{[^}]*outline-color: Highlight/,
     );
-    expect(forcedColors).not.toContain(':where(.ps-Select__wrapper:has(');
     expect(forcedColors).toMatch(/\.ps-SelectItem:focus-visible\)[\s\S]*?outline-color: Highlight/);
     expect(forcedColors).toMatch(/\.ps-SelectItem__indicator\)[\s\S]*?color: CanvasText/);
   });
