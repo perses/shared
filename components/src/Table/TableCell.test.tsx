@@ -64,4 +64,33 @@ describe('TableCell', () => {
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
   });
+
+  describe('hover expansion', () => {
+    // jsdom does not compute layout, so read the hover rule that emotion
+    // generated for this cell.
+    function getHoverRule(cell: HTMLElement): string {
+      const cssText = Array.from(document.querySelectorAll('style'))
+        .map((style) => style.textContent ?? '')
+        .join('\n');
+      const className = Array.from(cell.classList).find((name) => /^css-/.test(name));
+      const rule = cssText.match(new RegExp(`\\.${className}:hover #original-cell\\{([^}]*)\\}`));
+      return rule?.[1] ?? '';
+    }
+
+    it('keeps the hovered content in the normal flow so the row keeps its height', () => {
+      render(
+        <TableCell density="compact" isFirstColumn={true} isLastColumn={true}>
+          a long value that is truncated in the cell
+        </TableCell>,
+      );
+      const hoverRule = getHoverRule(screen.getByRole('cell'));
+
+      // The cell still expands to show the full value...
+      expect(hoverRule).toMatch(/(^|;)width:fit-content/);
+      expect(hoverRule).toContain('overflow:visible');
+      // ...without leaving the flow. An absolutely positioned child collapses a
+      // single-column row to its border and lets the next rows move under it.
+      expect(hoverRule).not.toContain('position:absolute');
+    });
+  });
 });
