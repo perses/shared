@@ -1449,6 +1449,8 @@ describe('table', () => {
   });
 
   describe('when column accessorKey contains dots', () => {
+    const dottedVirtuosoContext = { viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT };
+
     test('renders flat dotted keys, preserves column id, and still supports nested paths', () => {
       type DottedRow = {
         'k8s.node': string;
@@ -1461,7 +1463,7 @@ describe('table', () => {
       ];
 
       render(
-        <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT }}>
+        <VirtuosoMockContext.Provider value={dottedVirtuosoContext}>
           <Table
             data={[{ 'k8s.node': 'worker-1', data: { nested: 'ok' } }]}
             columns={dottedColumns}
@@ -1480,13 +1482,8 @@ describe('table', () => {
     });
 
     test('supports hiddenColumns for dotted accessorKeys', () => {
-      type DottedRow = {
-        'k8s.node': string;
-        service: string;
-      };
-
       render(
-        <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT }}>
+        <VirtuosoMockContext.Provider value={dottedVirtuosoContext}>
           <Table
             data={[{ 'k8s.node': 'worker-1', service: 'api' }]}
             columns={[
