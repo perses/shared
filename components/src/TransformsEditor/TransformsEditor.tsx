@@ -18,6 +18,7 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 
 import type { Transform } from '../model';
+import { useArrayItemKeys } from '../utils';
 import { TransformEditorContainer } from './TransformEditorContainer';
 
 export interface TransformsEditorProps extends Omit<StackProps, 'onChange'> {
@@ -27,6 +28,7 @@ export interface TransformsEditorProps extends Omit<StackProps, 'onChange'> {
 
 export function TransformsEditor({ value, onChange, ...props }: TransformsEditorProps): ReactElement {
   const [transformsCollapsed, setTransformsCollapsed] = useState(value.map(() => true));
+  const { getKey, onDelete: onKeyDelete } = useArrayItemKeys();
 
   function handleTransformChange(index: number, transform: Transform): void {
     const updatedTransforms = [...value];
@@ -53,6 +55,7 @@ export function TransformsEditor({ value, onChange, ...props }: TransformsEditor
       prev.splice(index, 1);
       return [...prev];
     });
+    onKeyDelete();
   }
 
   function handleTransformCollapseExpand(index: number, collapsed: boolean): void {
@@ -66,7 +69,7 @@ export function TransformsEditor({ value, onChange, ...props }: TransformsEditor
     <Stack gap={1} {...props}>
       {value.map((transform, i) => (
         <TransformEditorContainer
-          key={i}
+          key={getKey(i)}
           index={i}
           value={transform}
           isCollapsed={transformsCollapsed[i] ?? true}
