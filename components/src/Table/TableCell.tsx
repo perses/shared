@@ -153,9 +153,8 @@ export function TableCell({
         position: 'relative',
         borderBottom: isHeader ? `solid 1px ${theme.palette.grey[100]}` : `solid 1px ${theme.palette.grey[50]}`,
         '&:hover #original-cell': {
-          position: 'absolute',
-          top: 0,
-          left: 0,
+          // Keep the content in the normal flow so the row keeps its height.
+          // `table-layout: fixed` lets it overflow without resizing the column.
           zIndex: 10,
           width: 'fit-content',
           minWidth: '100%',
