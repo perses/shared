@@ -212,7 +212,7 @@ function SearchLabel({
   engine,
   wrapperRef,
   labelRef,
-}: Pick<SelectShellProps, 'engine' | 'wrapperRef' | 'labelRef'>): ReactElement {
+}: Pick<SelectShellProps, 'engine' | 'wrapperRef'> & { labelRef: Ref<HTMLElement> }): ReactElement {
   const { label, labelId, slotProps } = engine;
   const handleClick = (event: MouseEvent<HTMLLabelElement>): void => {
     // A native label click would click the input, and the input opens the list on click.

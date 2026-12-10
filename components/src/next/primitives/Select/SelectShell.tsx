@@ -139,7 +139,7 @@ export interface SelectShellProps {
   wrapperRef: RefObject<HTMLDivElement | null>;
   label: ReactNode;
   /** The label element, measured for the border gap when the label sits inside. */
-  labelRef: RefObject<HTMLElement>;
+  labelRef: RefObject<HTMLElement | null>;
   /** The focusable part of the wrapper: the trigger button or the search input. */
   field: ReactNode;
   /** The open indicator (chevron). It always renders last, after the end element, spinner and clear button. */
