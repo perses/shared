@@ -245,6 +245,7 @@ export function VirtualizedTable<TableData extends RowData>({
                             onFilterChange: (values: unknown[]): void => {
                               column.setFilterValue(values.length > 0 ? values : undefined);
                             },
+                            labelFormatter: column.columnDef.meta?.filterLabelFormatter,
                           }
                         : undefined;
 
