@@ -13,6 +13,8 @@
 import type { Exemplar, Labels } from '@perses-dev/spec';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { ChartsProvider } from '../context/ChartsProvider';
+import { testChartsTheme } from '../test-utils';
 import type { CursorCoordinates } from '../TimeSeriesTooltip/tooltip-model';
 import { ExemplarMetadataTooltip } from './ExemplarMetadataTooltip';
 
@@ -33,6 +35,10 @@ const pinnedPos: CursorCoordinates = {
   plotCanvas: { x: 10, y: 10 },
   target: null,
 };
+
+function getTooltipElement(): Element | null {
+  return screen.getByText('Exemplar labels').closest('[style*="transform"]');
+}
 
 describe('ExemplarMetadataTooltip', () => {
   const onUnpinClick = vi.fn();
@@ -179,5 +185,21 @@ describe('ExemplarMetadataTooltip', () => {
     expect(screen.getByText('Value')).toBeVisible();
     // Only the header divider remains: no separator is left for the hidden label sections.
     expect(document.body.querySelectorAll('hr')).toHaveLength(1);
+  });
+
+  describe('stacking of a pinned tooltip', () => {
+    it('stays below the dashboard chrome by default', () => {
+      renderComponent();
+      expect(getTooltipElement()).toHaveStyle({ zIndex: '3' });
+    });
+
+    it('uses the pinnedTooltipZIndex of the ChartsProvider, e.g. inside the panel editor drawer', () => {
+      render(
+        <ChartsProvider chartsTheme={testChartsTheme} pinnedTooltipZIndex={1500}>
+          <ExemplarMetadataTooltip exemplar={exemplar} seriesLabels={seriesLabels} pinnedPos={pinnedPos} />
+        </ChartsProvider>,
+      );
+      expect(getTooltipElement()).toHaveStyle({ zIndex: '1500' });
+    });
   });
 });

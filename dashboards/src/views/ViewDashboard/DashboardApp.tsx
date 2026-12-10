@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import type { DashboardResource } from '@perses-dev/client';
 import { ChartsProvider, ErrorAlert, ErrorBoundary, useChartsTheme } from '@perses-dev/components';
 import { useDatasourceStore } from '@perses-dev/plugin-system';
@@ -89,6 +89,7 @@ const DashboardAppContent = (props: DashboardAppProps): ReactElement => {
   } = props;
 
   const chartsTheme = useChartsTheme();
+  const theme = useTheme();
 
   const { isEditMode, setEditMode } = useEditMode();
 
@@ -184,7 +185,14 @@ const DashboardAppContent = (props: DashboardAppProps): ReactElement => {
             }}
           />
         </ErrorBoundary>
-        <ChartsProvider chartsTheme={chartsTheme} enablePinning={false} enableSyncGrouping={false}>
+        {/* The panel editor is a modal drawer: a pinned tooltip of its preview (e.g. an exemplar
+            tooltip, pinned to click its links) must be displayed above it, like a hovered tooltip. */}
+        <ChartsProvider
+          chartsTheme={chartsTheme}
+          enablePinning={false}
+          enableSyncGrouping={false}
+          pinnedTooltipZIndex={theme.zIndex.tooltip}
+        >
           <PanelDrawer />
         </ChartsProvider>
         <PanelGroupDialog />

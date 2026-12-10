@@ -21,6 +21,13 @@ export interface ChartsProviderProps {
   chartsTheme: PersesChartsTheme;
   enablePinning?: boolean;
   enableSyncGrouping?: boolean;
+  /**
+   * Stacking level (CSS z-index) of a pinned chart tooltip. By default, a pinned tooltip stays below
+   * the dashboard chrome (panel headers, sticky dashboard header, drawers). Set it when the charts
+   * are rendered inside an overlay, such as the panel editor drawer, so a pinned tooltip is not
+   * hidden behind that overlay.
+   */
+  pinnedTooltipZIndex?: number;
   children?: React.ReactNode;
 }
 
@@ -28,12 +35,13 @@ export interface SharedChartsState {
   chartsTheme: PersesChartsTheme;
   enablePinning: boolean;
   enableSyncGrouping: boolean;
+  pinnedTooltipZIndex?: number;
   lastTooltipPinnedCoords: CursorCoordinates | null;
   setLastTooltipPinnedCoords: (lastTooltipPinnedCoords: CursorCoordinates | null) => void;
 }
 
 export function ChartsProvider(props: ChartsProviderProps): ReactElement {
-  const { children, chartsTheme, enablePinning = false, enableSyncGrouping = true } = props;
+  const { children, chartsTheme, enablePinning = false, enableSyncGrouping = true, pinnedTooltipZIndex } = props;
 
   const [lastTooltipPinnedCoords, setLastTooltipPinnedCoords] = useState<CursorCoordinates | null>(null);
 
@@ -43,9 +51,17 @@ export function ChartsProvider(props: ChartsProviderProps): ReactElement {
       enablePinning,
       lastTooltipPinnedCoords,
       enableSyncGrouping,
+      pinnedTooltipZIndex,
       setLastTooltipPinnedCoords,
     };
-  }, [chartsTheme, enablePinning, enableSyncGrouping, lastTooltipPinnedCoords, setLastTooltipPinnedCoords]);
+  }, [
+    chartsTheme,
+    enablePinning,
+    enableSyncGrouping,
+    pinnedTooltipZIndex,
+    lastTooltipPinnedCoords,
+    setLastTooltipPinnedCoords,
+  ]);
 
   return <ChartsThemeContext.Provider value={ctx}>{children}</ChartsThemeContext.Provider>;
 }

@@ -16,9 +16,10 @@ import LaunchIcon from 'mdi-material-ui/Launch';
 import Pin from 'mdi-material-ui/Pin';
 import PinOutline from 'mdi-material-ui/PinOutline';
 import type { ReactElement } from 'react';
-import { Fragment } from 'react';
+import { Fragment, useContext } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 
+import { ChartsThemeContext } from '../context/ChartsProvider';
 import { useTimeZone } from '../context/TimeZoneProvider';
 import type { FormatOptions } from '../model/units';
 import { formatValue } from '../model/units';
@@ -71,6 +72,8 @@ export function ExemplarMetadataTooltip({
   const { formatWithUserTimeZone } = useTimeZone();
   const mousePos = useMousePosition();
   const { height, width, ref: tooltipRef } = useResizeObserver<HTMLDivElement>();
+  // Read without `useChartsContext`, which throws: the tooltip can be rendered without a ChartsProvider.
+  const pinnedTooltipZIndex = useContext(ChartsThemeContext)?.pinnedTooltipZIndex;
 
   const isPinned = pinnedPos !== null;
   if (!isPinned && mousePos === null) return null;
@@ -129,7 +132,11 @@ export function ExemplarMetadataTooltip({
 
   return (
     <Portal container={containerElement}>
-      <Box ref={tooltipRef} sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight)} style={{ transform }}>
+      <Box
+        ref={tooltipRef}
+        sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight, pinnedTooltipZIndex)}
+        style={{ transform }}
+      >
         <Stack spacing={0.5}>
           <Box
             sx={(theme) => ({

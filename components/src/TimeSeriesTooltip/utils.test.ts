@@ -236,4 +236,10 @@ describe('getTooltipStyles', () => {
   it('stacks an unpinned tooltip at the theme tooltip layer', () => {
     expect(getTooltipStyles(theme, null).zIndex).toBe(theme.zIndex.tooltip);
   });
+
+  it('stacks a pinned tooltip at the given z-index', () => {
+    expect(getTooltipStyles(theme, pinnedPos, undefined, theme.zIndex.tooltip).zIndex).toBe(theme.zIndex.tooltip);
+    // An unpinned tooltip ignores it.
+    expect(getTooltipStyles(theme, null, undefined, 42).zIndex).toBe(theme.zIndex.tooltip);
+  });
 });
