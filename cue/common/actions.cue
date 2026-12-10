@@ -17,20 +17,20 @@ package common
 	name:            string
 	icon?:           string
 	confirmMessage?: string
-	enabled:        bool | *true
-	bodyTemplate?: string
-	batchMode:     "batch" | *"individual"
+	enabled:         bool | *true
+	bodyTemplate?:   string
+	batchMode:       "batch" | *"individual"
 }
 #eventAction: {
-	#baseAction
+	#baseAction...
 	type:      "event"
 	eventName: string
 }
 #webhookAction: {
-	#baseAction
-	type:   "webhook"
-	url:    string
-	method: "GET" | *"POST" | "PUT" | "PATCH" | "DELETE"
+	#baseAction...
+	type:        "webhook"
+	url:         string
+	method:      "GET" | *"POST" | "PUT" | "PATCH" | "DELETE"
 	contentType: *"none" | "json" | "text"
 	headers?: [string]: string
 }
@@ -38,8 +38,8 @@ package common
 #itemAction: #eventAction | #webhookAction
 
 #actions: {
-	enabled: bool | *true
-	actionsList: [...#itemAction]
+	enabled:          bool | *true
+	actionsList:      [...#itemAction]
 	displayInHeader?: bool
 	displayWithItem?: bool
 }
