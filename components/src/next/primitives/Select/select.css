@@ -17,7 +17,6 @@
 
 @layer perses.components {
   :where(.ps-Select) {
-    --ps-field-focus-color: var(--perses-focus-ring-color);
     box-sizing: border-box;
     display: inline-flex;
     flex-direction: column;
@@ -42,6 +41,7 @@
   :where(.ps-Select__wrapper) {
     --ps-field-border-color: var(--perses-border-default);
     --ps-field-border-width: var(--perses-border-width-sm);
+    --ps-field-focus-color: var(--perses-focus-ring-color);
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -281,32 +281,25 @@
     font-size: var(--perses-font-size-md);
   }
 
-  /* ---- Status variants ---- */
-  .ps-Select[data-status='error'] {
-    --ps-field-status-border: var(--perses-status-border-error);
-    --ps-field-status-text: var(--perses-status-text-error);
+  /* Resolve semantic colors on the slots so slot-local token overrides still apply. */
+  .ps-Select[data-status='error'] > .ps-Select__wrapper {
+    --ps-field-border-color: var(--perses-status-border-error);
     --ps-field-focus-color: var(--perses-status-solid-error);
   }
-  .ps-Select[data-status='warning'] {
-    --ps-field-status-border: var(--perses-status-border-warning);
-    --ps-field-status-text: var(--perses-status-text-warning);
+  .ps-Select[data-status='warning'] > .ps-Select__wrapper {
+    --ps-field-border-color: var(--perses-status-border-warning);
     --ps-field-focus-color: var(--perses-status-solid-warning);
   }
-  .ps-Select[data-status='success'] {
-    --ps-field-status-border: var(--perses-status-border-success);
-    --ps-field-status-text: var(--perses-status-text-success);
+  .ps-Select[data-status='success'] > .ps-Select__wrapper {
+    --ps-field-border-color: var(--perses-status-border-success);
     --ps-field-focus-color: var(--perses-status-solid-success);
   }
-  .ps-Select[data-status='info'] {
-    --ps-field-status-border: var(--perses-status-border-info);
-    --ps-field-status-text: var(--perses-status-text-info);
+  .ps-Select[data-status='info'] > .ps-Select__wrapper {
+    --ps-field-border-color: var(--perses-status-border-info);
     --ps-field-focus-color: var(--perses-status-solid-info);
   }
-  .ps-Select[data-status] .ps-Select__wrapper {
-    --ps-field-border-color: var(--ps-field-status-border);
-  }
   /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper {
+  .ps-Select:is([data-status='error'], [data-status='warning']) > .ps-Select__wrapper {
     --ps-field-border-width: var(--perses-border-width-md);
   }
 
@@ -322,10 +315,23 @@
     .ps-Select:has(.ps-Select__wrapper .ps-Select__trigger:focus-visible, .ps-Select__wrapper[data-open])
       .ps-Select__label
   ) {
-    color: var(--ps-field-focus-color);
+    color: var(--perses-focus-ring-color);
   }
-  .ps-Select[data-status] .ps-Select__label {
-    color: var(--ps-field-status-text);
+  .ps-Select[data-status='error'] > .ps-Select__label,
+  .ps-Select[data-status='error'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-error);
+  }
+  .ps-Select[data-status='warning'] > .ps-Select__label,
+  .ps-Select[data-status='warning'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-warning);
+  }
+  .ps-Select[data-status='success'] > .ps-Select__label,
+  .ps-Select[data-status='success'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-success);
+  }
+  .ps-Select[data-status='info'] > .ps-Select__label,
+  .ps-Select[data-status='info'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-info);
   }
 
   /* ---- Popup ---- */

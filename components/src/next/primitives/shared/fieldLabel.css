@@ -79,7 +79,8 @@
      stacks in the second column. ---- */
   :where(.ps-TextField, .ps-Select)[data-label-placement='inline'] {
     display: inline-grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    /* Give the control priority over the label at narrow widths, including the Select search input and chevron. */
+    grid-template-columns: fit-content(min(40%, max(0rem, 100% - 7rem - var(--perses-spacing-sm)))) minmax(0, 1fr);
     column-gap: var(--perses-spacing-sm);
     align-items: first baseline;
   }
@@ -91,12 +92,50 @@
   :where(.ps-TextField[data-label-placement='inline']) > .ps-TextField__label,
   :where(.ps-Select[data-label-placement='inline']) > .ps-Select__label {
     grid-column: 1;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   :where(.ps-TextField[data-label-placement='inline']) > :not(.ps-TextField__label),
   :where(.ps-Select[data-label-placement='inline']) > :not(.ps-Select__label) {
     grid-column: 2;
+  }
+
+  /* Let the text supply the baseline instead of the start icon, but keep the line centered in tall controls.
+     align-content only centers a flex line if flex-wrap is enabled. */
+  :where(
+    .ps-TextField[data-label-placement='inline'] > .ps-TextField__wrapper:has(> .ps-TextField__adornment--start),
+    .ps-Select[data-label-placement='inline'] > .ps-Select__wrapper:has(> .ps-Select__adornment--start)
+  ) {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  /* Shrink the trigger before wrapping so the first flex line still contains the control, even at narrow widths. */
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :is(.ps-Select__trigger, .ps-Select__chips):where(:not(.ps-Select__chips ~ .ps-Select__trigger)) {
+    flex-basis: 0;
+    min-inline-size: 0;
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :where(.ps-Select__chips)
+    > .ps-Select__input {
+    min-inline-size: min(4rem, 100%);
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ .ps-Select__value {
+    flex: 1 1 0;
+    max-inline-size: max-content;
+  }
+
+  /* With chips, take their baseline rather than that of the basic trigger's visually hidden value. */
+  :where(.ps-TextField[data-label-placement='inline'] > .ps-TextField__wrapper > .ps-TextField__adornment--start)
+    ~ :where(.ps-TextField__input),
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :where(.ps-Select__chips, .ps-Select__value, .ps-Select__trigger:not(.ps-Select__chips ~ .ps-Select__trigger)) {
+    align-self: first baseline;
   }
 
   :where(.ps-Select[data-label-placement='inline'] .ps-Select__value:empty)::before {

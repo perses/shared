@@ -49,13 +49,13 @@ describe('fieldLabel.css', () => {
 
   it('lays the label and control out as a two-column grid aligned on the first text baseline', () => {
     expect(declarations).toMatch(
-      /\[data-label-placement='inline'\] \{[^}]*display: inline-grid;[^}]*grid-template-columns: auto minmax\(0, 1fr\);[^}]*align-items: first baseline/,
+      /\[data-label-placement='inline'\] \{[^}]*display: inline-grid;[^}]*grid-template-columns: fit-content\(min\(\d+%, max\(0rem, 100% - [^;]+\)\)\) minmax\(0, 1fr\);[^}]*align-items: first baseline/,
     );
     expect(declarations).toMatch(/\[data-full-width\] \{[^}]*display: grid/);
   });
 
   it('keeps the label in the first column and stacks everything else in the second', () => {
-    expect(declarations).toMatch(/> \.ps-Select__label \{[^}]*grid-column: 1;[^}]*white-space: nowrap/);
+    expect(declarations).toMatch(/> \.ps-Select__label \{[^}]*grid-column: 1;[^}]*overflow-wrap: anywhere/);
     expect(declarations).toMatch(/> :not\(\.ps-Select__label\) \{[^}]*grid-column: 2/);
   });
 

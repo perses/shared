@@ -58,6 +58,22 @@ describe('TextField CSS contracts', () => {
     style.remove();
   });
 
+  it('resolves semantic color tokens on the wrapper so it can override them locally', () => {
+    const { rerender } = render(<TextField label="Name" />);
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    const wrapper = input.closest('.ps-TextField__wrapper');
+    if (!wrapper) throw new Error('Missing text field wrapper');
+
+    expect(getComputedStyle(wrapper).getPropertyValue('--ps-field-focus-color')).toBe('var(--perses-focus-ring-color)');
+    rerender(<TextField label="Name" status="error" />);
+    expect(getComputedStyle(wrapper).getPropertyValue('--ps-field-border-color')).toBe(
+      'var(--perses-status-border-error)',
+    );
+    expect(getComputedStyle(wrapper).getPropertyValue('--ps-field-focus-color')).toBe(
+      'var(--perses-status-solid-error)',
+    );
+  });
+
   it.each([false, true])('dims the disabled field once while preserving colors (multiline=%s)', (multiline) => {
     const { rerender } = render(
       <TextField
@@ -84,7 +100,7 @@ describe('TextField CSS contracts', () => {
     expect(getOpacity(root)).toBe('var(--perses-opacity-disabled, 0.5)');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
     expect(getComputedStyle(screen.getByText('Hint')).color).toBe('var(--perses-status-text-error)');
-    expect(getComputedStyle(screen.getByText('Name')).color).toBe('var(--ps-field-status-text)');
+    expect(getComputedStyle(screen.getByText('Name')).color).toBe('var(--perses-status-text-error)');
     for (const element of [screen.getByText('$'), screen.getByText('%')]) {
       expect(getComputedStyle(element).color).toBe('var(--perses-text-secondary)');
     }
@@ -211,7 +227,7 @@ describe('TextField CSS contracts', () => {
     expect(input).toBeDisabled();
     expect(input).toHaveAccessibleDescription('Hint');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
-    expect(getComputedStyle(screen.getByText('Comment')).color).toBe('var(--ps-field-status-text)');
+    expect(getComputedStyle(screen.getByText('Comment')).color).toBe('var(--perses-status-text-error)');
     expect(getComputedStyle(screen.getByText('$')).color).toBe('var(--perses-text-secondary)');
 
     rerender(

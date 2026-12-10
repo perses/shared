@@ -500,6 +500,17 @@ describe('TextField', () => {
       expect(container.querySelector('.ps-TextField')).toHaveAttribute('data-label-placement', 'top');
     });
 
+    it('uses the enclosing FormControl when an inline label is an empty array', () => {
+      render(
+        <FormControl>
+          <FormLabel>Name</FormLabel>
+          <TextField label={[]} labelPlacement="inline" />
+        </FormControl>,
+      );
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(getRoot().querySelector('.ps-TextField__label')).toBeNull();
+    });
+
     it('places a 0 label inline and respects disabled', () => {
       render(<TextField label={0} labelPlacement="inline" disabled />);
       expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inline');

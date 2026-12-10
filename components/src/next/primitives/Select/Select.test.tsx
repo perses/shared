@@ -570,6 +570,25 @@ describe('Select', () => {
       expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
     });
 
+    it.each(MODES)('uses the enclosing label when its own fragment is empty (%s)', (mode) => {
+      const label = (
+        <>
+          {null}
+          {false}
+        </>
+      );
+      const field = { label, labelPlacement: 'inline' as const, children: units };
+      render(
+        <FormControl>
+          <FormLabel>Unit</FormLabel>
+          {mode === 'searchable' ? <Select searchable {...field} /> : <Select {...field} />}
+        </FormControl>,
+      );
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
+      expect(getRoot().querySelector('.ps-Select__label')).toBeNull();
+      expect(getTrigger()).toHaveAccessibleName('Unit');
+    });
+
     it('falls back to the top placement for an inline label when a FormControl provides the label', () => {
       render(
         <FormControl>
