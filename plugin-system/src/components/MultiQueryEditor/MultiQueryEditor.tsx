@@ -16,7 +16,7 @@ import type { QueryDefinition, QueryPluginType } from '@perses-dev/spec';
 import { produce } from 'immer';
 import AddIcon from 'mdi-material-ui/Plus';
 import type { ReactElement } from 'react';
-import { forwardRef, useState } from 'react';
+import { forwardRef, useId, useState } from 'react';
 
 import type { QueryData } from '../../runtime';
 import { useListPluginMetadata, usePlugin, usePluginRegistry } from '../../runtime';
@@ -86,8 +86,16 @@ function useDefaultQueryDefinition(
 export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProps>((props, ref): ReactElement => {
   const { queryTypes, queries = [], queryResults, filteredQueryPlugins, onChange, onQueryRun } = props;
   const { defaultInitialQueryDefinition, isLoading } = useDefaultQueryDefinition(queryTypes, filteredQueryPlugins);
+  const baseId = useId();
   // State for which queries are collapsed
   const [queriesCollapsed, setQueriesCollapsed] = useState(queries.map(() => false));
+  const [queryKeys, setQueryKeys] = useState<{ keys: string[]; nextId: number }>(() => {
+    const count = Math.max(1, queries.length);
+    return {
+      keys: Array.from({ length: count }, (_, idx) => `${baseId}-${idx}`),
+      nextId: count,
+    };
+  });
 
   // Query handlers
   const handleQueryChange = (index: number, queryDef: QueryDefinition): void => {
@@ -120,6 +128,12 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
       queriesCollapsed.push(false);
       return [...queriesCollapsed];
     });
+    if (queries.length > 0) {
+      setQueryKeys((prev) => ({
+        keys: [...prev.keys, `${baseId}-${prev.nextId}`],
+        nextId: prev.nextId + 1,
+      }));
+    }
   };
 
   const handleQueryDelete = (index: number): void => {
@@ -132,6 +146,10 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
       queriesCollapsed.splice(index, 1);
       return [...queriesCollapsed];
     });
+    setQueryKeys((prev) => ({
+      ...prev,
+      keys: prev.keys.filter((_, idx) => idx !== index),
+    }));
   };
 
   const handleQueryCollapseExpand = (index: number): void => {
@@ -154,7 +172,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
           <QueryEditorContainer
             ref={ref}
             queryTypes={queryTypes}
-            key={i}
+            key={queryKeys.keys[i] ?? `${baseId}-fallback-${i}`}
             index={i}
             query={query}
             queryResult={queryResults?.[i]}
