@@ -39,6 +39,10 @@ type TableCellPosition = {
   column: number;
 };
 
+function toCssVarSafeId(id: string): string {
+  return id.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
 type TableContext<TableData extends RowData> = {
   width: number | string;
   density: VirtualizedTableProps<TableData>['density'];
@@ -204,8 +208,8 @@ export function VirtualizedTable<TableData extends RowData>({
     headerGroup.headers
       .filter((header) => header.column.getCanResize())
       .forEach((header) => {
-        columnSizeVars[`--header-${header.id}-size`] = header.getSize();
-        columnSizeVars[`--col-${header.column.id}-size`] = header.column.getSize();
+        columnSizeVars[`--header-${toCssVarSafeId(header.id)}-size`] = header.getSize();
+        columnSizeVars[`--col-${toCssVarSafeId(header.column.id)}-size`] = header.column.getSize();
       });
   });
 
@@ -256,7 +260,7 @@ export function VirtualizedTable<TableData extends RowData>({
                           nextSortDirection={typeof nextSorting === 'string' ? nextSorting : undefined}
                           width={
                             header.column.getCanResize()
-                              ? `calc(var(--header-${header?.id}-size) * 1px)`
+                              ? `calc(var(--header-${toCssVarSafeId(header.id)}-size) * 1px)`
                               : column.getSize() || defaultColumnWidth
                           }
                           defaultColumnHeight={defaultColumnHeight}
@@ -372,7 +376,7 @@ export function VirtualizedTable<TableData extends RowData>({
                     }
                     width={
                       cell.column.getCanResize()
-                        ? `calc(var(--col-${cell.column.id}-size) * 1px)`
+                        ? `calc(var(--col-${toCssVarSafeId(cell.column.id)}-size) * 1px)`
                         : cell.column.getSize() || defaultColumnWidth
                     }
                     defaultColumnHeight={defaultColumnHeight}

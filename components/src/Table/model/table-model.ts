@@ -519,6 +519,19 @@ export interface TableColumnConfig<TableData extends RowData, TValue extends Cel
   dataLink?: DataLink;
 }
 
+function getDottedAccessorValue(row: unknown, key: string): unknown {
+  if (typeof row === 'object' && row !== null && Object.prototype.hasOwnProperty.call(row, key)) {
+    return (row as Record<string, unknown>)[key];
+  }
+
+  return key.split('.').reduce<unknown>((current, part) => {
+    if (typeof current === 'object' && current !== null) {
+      return (current as Record<string, unknown>)[part];
+    }
+    return undefined;
+  }, row);
+}
+
 /**
  * Takes in a perses table column and transforms it into a tanstack column.
  */
@@ -538,6 +551,8 @@ export function persesColumnsToTanstackColumns<TableData extends RowData>(
       enableColumnFilter,
       filterFn,
       sortingFn,
+      accessorKey,
+      id,
       ...otherProps
     }) => {
       const isResizingEnabled = enableResizing ?? defaultColumnConfig?.enableResizing ?? false;
@@ -551,8 +566,23 @@ export function persesColumnsToTanstackColumns<TableData extends RowData>(
               defaultColumnConfig?.maxWidth,
             );
 
+      // TanStack Table v9 treats dots in `accessorKey` as nested paths and rewrites `.` to `_` in column IDs.
+      // Replacing dotted keys with an explicit `id` + `accessorFn` preserves flat keys like `k8s.node` while
+      // keeping nested-path lookup working when the literal key is absent.
+      const accessorProps =
+        typeof accessorKey === 'string' && accessorKey.includes('.')
+          ? {
+              id: id ?? accessorKey,
+              accessorFn: (row: TableData): unknown => getDottedAccessorValue(row, accessorKey),
+            }
+          : {
+              ...(id !== undefined ? { id } : {}),
+              ...(accessorKey !== undefined ? { accessorKey } : {}),
+            };
+
       return {
         ...otherProps,
+        ...accessorProps,
         ...sizeProps,
 
         // Default sorting to false, so it is very explicitly set per column.
