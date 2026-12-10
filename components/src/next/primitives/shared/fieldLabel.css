@@ -32,16 +32,20 @@
     box-shadow: none;
   }
 
+  /* Anchored to the resting border's centre line. Long labels are clipped before the wrapper's end padding. */
   :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__label,
   :where(.ps-Select[data-label-placement='inside']) .ps-Select__label {
     position: absolute;
-    inset-block-start: var(--ps-field-border-center);
+    inset-block-start: calc(-1 * var(--perses-border-width-sm) / 2);
     inset-inline-start: var(--perses-spacing-sm);
+    max-width: calc(100% - 2 * var(--perses-spacing-sm));
     transform: translateY(-50%);
     padding-inline: var(--perses-spacing-xs);
     font-size: var(--perses-font-size-xs);
     line-height: var(--perses-line-height-tight);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* Half the label hangs inside the wrapper. Small sizes have less top padding than that, so make room for it. */
@@ -66,12 +70,11 @@
     pointer-events: none;
   }
 
+  /* FieldNotch sets its width to the measured label width. */
   :where(.ps-FieldNotch__legend) {
-    padding-block: 0;
-    padding-inline: var(--perses-spacing-xs);
-    font-size: var(--perses-font-size-xs);
-    line-height: var(--perses-line-height-tight);
-    white-space: nowrap;
+    block-size: var(--ps-field-label-height);
+    max-width: 100%;
+    padding: 0;
     visibility: hidden;
   }
 

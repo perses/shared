@@ -13,7 +13,7 @@
 
 import { Field } from '@base-ui/react/field';
 import clsx from 'clsx';
-import { forwardRef, useId, useMemo } from 'react';
+import { forwardRef, useId, useMemo, useRef } from 'react';
 import type { CSSProperties, InputHTMLAttributes, ReactElement, ReactNode } from 'react';
 
 import type { PersesCSSProperties, SlotStyleProps } from '../../types';
@@ -38,26 +38,21 @@ function Adornment({ position, children }: { position: 'start' | 'end'; children
   return <span className={`ps-TextField__adornment ps-TextField__adornment--${position}`}>{children}</span>;
 }
 
-function Label({
-  htmlFor,
-  slotProps,
-  children,
-}: {
-  htmlFor: string;
-  slotProps?: SlotStyleProps;
-  children: ReactNode;
-}): ReactElement | null {
-  if (!hasContent(children)) return null;
-  return (
-    <Field.Label
-      className={clsx('ps-TextField__label', slotProps?.className)}
-      style={slotProps?.style}
-      htmlFor={htmlFor}
-    >
-      {children}
-    </Field.Label>
-  );
-}
+const Label = forwardRef<HTMLLabelElement, { htmlFor: string; slotProps?: SlotStyleProps; children: ReactNode }>(
+  function Label({ htmlFor, slotProps, children }, ref): ReactElement | null {
+    if (!hasContent(children)) return null;
+    return (
+      <Field.Label
+        ref={ref}
+        className={clsx('ps-TextField__label', slotProps?.className)}
+        style={slotProps?.style}
+        htmlFor={htmlFor}
+      >
+        {children}
+      </Field.Label>
+    );
+  },
+);
 
 function FieldDescription({
   status,
@@ -211,6 +206,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
 ) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
+  const labelRef = useRef<HTMLLabelElement>(null);
   const { inFormControl, size, status, invalid, disabled, required } = useFormControlState({
     size: sizeProp,
     status: statusProp,
@@ -243,15 +239,14 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     'data-label-placement': placement,
   };
   const labelElement = (
-    <Label htmlFor={inputId} slotProps={slotProps?.label}>
+    <Label ref={labelRef} htmlFor={inputId} slotProps={slotProps?.label}>
       {label}
     </Label>
   );
   const [outerLabel, innerLabel] = placement === 'inside' ? [null, labelElement] : [labelElement, null];
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
-      {innerLabel && <FieldNotch label={label} />}
-      {innerLabel}
+      {innerLabel && <FieldNotch labelRef={labelRef}>{innerLabel}</FieldNotch>}
       <Adornment position="start">{startElement}</Adornment>
       <Field.Control
         {...(invalid && !disabled && { 'aria-invalid': true })}

@@ -519,7 +519,17 @@ describe('Select', () => {
       expect(getWrapper().querySelector('.ps-Select__label')).toHaveTextContent('Unit');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
-      expect(notch?.querySelector('legend')).toHaveTextContent('Unit');
+      expect(notch?.querySelector('legend')).toBeEmptyDOMElement();
+      expect(screen.getAllByText('Unit')).toHaveLength(1);
+    });
+
+    it.each(MODES)('sizes the notch gap from the measured label width (%s)', (mode) => {
+      const widthSpy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width: 42 } as DOMRect);
+      renderSelect({ ...modeProps(mode), labelPlacement: 'inside' });
+      expect(getWrapper().querySelector('legend')).toHaveStyle({ width: '42px' });
+      widthSpy.mockRestore();
     });
 
     it.each(MODES)('falls back to the top placement with only an aria-label (%s)', (mode) => {
