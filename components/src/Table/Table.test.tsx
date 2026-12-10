@@ -1447,4 +1447,65 @@ describe('table', () => {
       expect(activeCheckbox).toBeChecked();
     });
   });
+
+  describe('when column accessorKey contains dots', () => {
+    test('renders flat dotted keys, preserves column id, and still supports nested paths', () => {
+      type DottedRow = {
+        'k8s.node': string;
+        data: { nested: string };
+      };
+
+      const dottedColumns: Array<TableColumnConfig<DottedRow>> = [
+        { accessorKey: 'k8s.node', header: 'Node' },
+        { accessorKey: 'data.nested', header: 'Nested' },
+      ];
+
+      render(
+        <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT }}>
+          <Table
+            data={[{ 'k8s.node': 'worker-1', data: { nested: 'ok' } }]}
+            columns={dottedColumns}
+            height={400}
+            width={400}
+            rowSelection={{}}
+            onRowSelectionChange={vi.fn()}
+            onRowMouseOver={vi.fn()}
+            onRowMouseOut={vi.fn()}
+          />
+        </VirtuosoMockContext.Provider>,
+      );
+
+      expect(screen.getByTestId('0_k8s.node')).toHaveTextContent('worker-1');
+      expect(screen.getByTestId('0_data.nested')).toHaveTextContent('ok');
+    });
+
+    test('supports hiddenColumns for dotted accessorKeys', () => {
+      type DottedRow = {
+        'k8s.node': string;
+        service: string;
+      };
+
+      render(
+        <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT }}>
+          <Table
+            data={[{ 'k8s.node': 'worker-1', service: 'api' }]}
+            columns={[
+              { accessorKey: 'k8s.node', header: 'Node' },
+              { accessorKey: 'service', header: 'Service' },
+            ]}
+            hiddenColumns={['k8s.node']}
+            height={400}
+            width={400}
+            rowSelection={{}}
+            onRowSelectionChange={vi.fn()}
+            onRowMouseOver={vi.fn()}
+            onRowMouseOut={vi.fn()}
+          />
+        </VirtuosoMockContext.Provider>,
+      );
+
+      expect(screen.queryByText('worker-1')).not.toBeInTheDocument();
+      expect(screen.getByText('api')).toBeInTheDocument();
+    });
+  });
 });
