@@ -106,17 +106,19 @@ export function assembleTransform(
 /**
  * Stacking level of a pinned tooltip. It must cover the table legend's sticky header, which
  * react-virtuoso renders at z-index 2, and stay below PanelHeader (5, in @perses-dev/dashboards),
- * the drawer and the sticky dashboard header.
+ * the drawer and the sticky dashboard header. `ChartsProvider`'s `pinnedTooltipZIndex` overrides it.
  */
 const PINNED_TOOLTIP_Z_INDEX = 3;
 
 /**
  * Helper for tooltip positioning styles
+ * @param pinnedZIndex z-index of a pinned tooltip, see `ChartsProvider`'s `pinnedTooltipZIndex`.
  */
 export function getTooltipStyles(
   theme: Theme,
   pinnedPos: CursorCoordinates | null,
   maxHeight?: number,
+  pinnedZIndex: number = PINNED_TOOLTIP_Z_INDEX,
 ): Record<string, unknown> {
   const adjustedMaxHeight = maxHeight ? maxHeight - TOOLTIP_PADDING : undefined;
   return {
@@ -135,7 +137,7 @@ export function getTooltipStyles(
     opacity: 1,
     // Animating transform causes intermediate positions outside the viewport; animate opacity/visibility instead.
     transition: 'opacity 0.1s ease-out, visibility 0.1s ease-out',
-    zIndex: pinnedPos !== null ? PINNED_TOOLTIP_Z_INDEX : theme.zIndex.tooltip,
+    zIndex: pinnedPos !== null ? pinnedZIndex : theme.zIndex.tooltip,
     overflow: 'hidden',
     '&:hover': {
       overflowY: 'auto',
