@@ -85,6 +85,19 @@ describe('ExemplarMetadataTooltip', () => {
     expect(onUnpinClick).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the unpin button of a pinned tooltip without enablePinning', () => {
+    renderComponent({ enablePinning: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Click chart to unpin' }));
+    expect(onUnpinClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no pin affordance on an unpinned tooltip without enablePinning', () => {
+    renderComponent({ enablePinning: false, pinnedPos: null });
+    fireEvent.mouseMove(window, { pageX: 10, pageY: 10, clientX: 10, clientY: 10 });
+    expect(screen.getByText('Exemplar labels')).toBeVisible();
+    expect(screen.queryByTestId('PinOutlineIcon')).not.toBeInTheDocument();
+  });
+
   it('does not render a series labels section when seriesLabels is undefined', () => {
     renderComponent({ seriesLabels: undefined });
     expect(screen.queryByText('Series labels')).not.toBeInTheDocument();
@@ -195,11 +208,11 @@ describe('ExemplarMetadataTooltip', () => {
 
     it('uses the pinnedTooltipZIndex of the ChartsProvider, e.g. inside the panel editor drawer', () => {
       render(
-        <ChartsProvider chartsTheme={testChartsTheme} pinnedTooltipZIndex={1500}>
+        <ChartsProvider chartsTheme={testChartsTheme} pinnedTooltipZIndex={1201}>
           <ExemplarMetadataTooltip exemplar={exemplar} seriesLabels={seriesLabels} pinnedPos={pinnedPos} />
         </ChartsProvider>,
       );
-      expect(getTooltipElement()).toHaveStyle({ zIndex: '1500' });
+      expect(getTooltipElement()).toHaveStyle({ zIndex: '1201' });
     });
   });
 });

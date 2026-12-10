@@ -26,6 +26,10 @@ export interface ChartsProviderProps {
    * the dashboard chrome (panel headers, sticky dashboard header, drawers). Set it when the charts
    * are rendered inside an overlay, such as the panel editor drawer, so a pinned tooltip is not
    * hidden behind that overlay.
+   *
+   * Use a level just above the overlay, e.g. `theme.zIndex.drawer + 1` for an MUI drawer, and not
+   * `theme.zIndex.tooltip`: a pinned tooltip stays open, so it must stay below the dialogs, menus,
+   * popovers and snackbars (`theme.zIndex.modal`, `theme.zIndex.snackbar`) opened from the overlay.
    */
   pinnedTooltipZIndex?: number;
   children?: React.ReactNode;
@@ -35,6 +39,10 @@ export interface SharedChartsState {
   chartsTheme: PersesChartsTheme;
   enablePinning: boolean;
   enableSyncGrouping: boolean;
+  /**
+   * Stacking level (CSS z-index) of a pinned chart tooltip, see `ChartsProviderProps.pinnedTooltipZIndex`.
+   * `undefined` means the default stacking, below the dashboard chrome. Read it with `usePinnedTooltipZIndex`.
+   */
   pinnedTooltipZIndex?: number;
   lastTooltipPinnedCoords: CursorCoordinates | null;
   setLastTooltipPinnedCoords: (lastTooltipPinnedCoords: CursorCoordinates | null) => void;
@@ -79,4 +87,14 @@ export function useChartsContext(): SharedChartsState {
 export function useChartsTheme(): PersesChartsTheme {
   const ctx = useChartsContext();
   return ctx.chartsTheme;
+}
+
+/**
+ * Returns the z-index a pinned chart tooltip must use, set with `ChartsProvider`'s `pinnedTooltipZIndex`,
+ * to pass to `getTooltipStyles`. Returns `undefined` for the default stacking, below the dashboard chrome.
+ * Unlike `useChartsContext`, it does not throw without a `ChartsProvider`, as tooltips can be rendered
+ * without one.
+ */
+export function usePinnedTooltipZIndex(): number | undefined {
+  return useContext(ChartsThemeContext)?.pinnedTooltipZIndex;
 }

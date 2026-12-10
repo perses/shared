@@ -238,8 +238,9 @@ describe('getTooltipStyles', () => {
   });
 
   it('stacks a pinned tooltip at the given z-index', () => {
-    expect(getTooltipStyles(theme, pinnedPos, undefined, theme.zIndex.tooltip).zIndex).toBe(theme.zIndex.tooltip);
+    // A value that matches no other layer, so the test fails if the given z-index is not used as-is.
+    expect(getTooltipStyles(theme, pinnedPos, undefined, 1201).zIndex).toBe(1201);
     // An unpinned tooltip ignores it.
-    expect(getTooltipStyles(theme, null, undefined, 42).zIndex).toBe(theme.zIndex.tooltip);
+    expect(getTooltipStyles(theme, null, undefined, 1201).zIndex).toBe(theme.zIndex.tooltip);
   });
 });

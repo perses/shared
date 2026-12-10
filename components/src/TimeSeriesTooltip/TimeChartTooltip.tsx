@@ -15,10 +15,10 @@ import { Box, Portal, Stack } from '@mui/material';
 import type { TimeSeries } from '@perses-dev/spec';
 import type { ECharts as EChartsInstance } from 'echarts/core';
 import type { MutableRefObject } from 'react';
-import { memo, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 
-import { ChartsThemeContext } from '../context/ChartsProvider';
+import { usePinnedTooltipZIndex } from '../context/ChartsProvider';
 import type { FormatOptions, TimeChartSeriesMapping } from '../model';
 import type { NearbySeriesArray } from './nearby-series';
 import { getNearbySeriesData } from './nearby-series';
@@ -66,8 +66,7 @@ export const TimeChartTooltip = memo(function TimeChartTooltip({
 
   const mousePos = useMousePosition();
   const { height, width, ref: tooltipRef } = useResizeObserver();
-  // Read without `useChartsContext`, which throws: the tooltip can be rendered without a ChartsProvider.
-  const pinnedTooltipZIndex = useContext(ChartsThemeContext)?.pinnedTooltipZIndex;
+  const pinnedTooltipZIndex = usePinnedTooltipZIndex();
 
   const isTooltipPinned = pinnedPos !== null && enablePinning;
 
