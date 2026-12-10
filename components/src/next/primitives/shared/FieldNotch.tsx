@@ -34,7 +34,7 @@ export function FieldNotch({
   labelRef,
   children,
 }: {
-  labelRef: RefObject<HTMLElement>;
+  labelRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }): ReactElement {
   const width = useElementWidth(labelRef);
@@ -48,7 +48,7 @@ export function FieldNotch({
   );
 }
 
-function useElementWidth(ref: RefObject<HTMLElement>): number {
+function useElementWidth(ref: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const element = ref.current;
@@ -58,7 +58,7 @@ function useElementWidth(ref: RefObject<HTMLElement>): number {
     if (typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(update);
     observer.observe(element);
-    return () => observer.disconnect();
+    return (): void => observer.disconnect();
   }, [ref]);
   return width;
 }
