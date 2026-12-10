@@ -41,6 +41,7 @@
   :where(.ps-Select__wrapper) {
     --ps-field-border-color: var(--perses-border-default);
     --ps-field-border-width: var(--perses-border-width-sm);
+    --ps-field-focus-color: var(--perses-focus-ring-color);
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -75,8 +76,9 @@
     outline: 0;
   }
 
-  .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
-    outline: var(--perses-focus-ring-width) solid var(--perses-focus-ring-color);
+  /* Keyboard focus or an open popup shows the ring, like the inside border and the label below. */
+  .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
+    outline: var(--perses-focus-ring-width) solid var(--ps-field-focus-color);
     outline-offset: var(--perses-focus-ring-offset);
   }
 
@@ -279,40 +281,57 @@
     font-size: var(--perses-font-size-md);
   }
 
-  /* ---- Status variants ---- */
-  /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-Select[data-status='error'] .ps-Select__wrapper {
+  /* Resolve semantic colors on the slots so slot-local token overrides still apply. */
+  .ps-Select[data-status='error'] > .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-error);
-    --ps-field-border-width: var(--perses-border-width-md);
+    --ps-field-focus-color: var(--perses-status-solid-error);
   }
-  .ps-Select[data-status='warning'] .ps-Select__wrapper {
+  .ps-Select[data-status='warning'] > .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-warning);
-    --ps-field-border-width: var(--perses-border-width-md);
+    --ps-field-focus-color: var(--perses-status-solid-warning);
   }
-  .ps-Select[data-status='success'] .ps-Select__wrapper {
+  .ps-Select[data-status='success'] > .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-success);
+    --ps-field-focus-color: var(--perses-status-solid-success);
   }
-  .ps-Select[data-status='info'] .ps-Select__wrapper {
+  .ps-Select[data-status='info'] > .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-info);
+    --ps-field-focus-color: var(--perses-status-solid-info);
+  }
+  /* error and warning also thicken the border so status is not conveyed by colour alone */
+  .ps-Select:is([data-status='error'], [data-status='warning']) > .ps-Select__wrapper {
+    --ps-field-border-width: var(--perses-border-width-md);
   }
 
-  /* ---- Inside label: the notch border is the focus indicator, so it replaces the outline ---- */
+  /* ---- Inside label ---- */
   .ps-Select[data-label-placement='inside']
     .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
-    --ps-field-border-color: var(--perses-focus-ring-color);
+    --ps-field-border-color: var(--ps-field-focus-color);
     --ps-field-border-width: var(--perses-focus-ring-width);
     outline: none;
   }
 
-  /* Same condition as above, written without nesting :has() inside :has(), which is invalid. */
   :where(
-    .ps-Select[data-label-placement='inside']:has(
-        .ps-Select__wrapper .ps-Select__trigger:focus-visible,
-        .ps-Select__wrapper[data-open]
-      )
+    .ps-Select:has(.ps-Select__wrapper .ps-Select__trigger:focus-visible, .ps-Select__wrapper[data-open])
       .ps-Select__label
   ) {
     color: var(--perses-focus-ring-color);
+  }
+  .ps-Select[data-status='error'] > .ps-Select__label,
+  .ps-Select[data-status='error'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-error);
+  }
+  .ps-Select[data-status='warning'] > .ps-Select__label,
+  .ps-Select[data-status='warning'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-warning);
+  }
+  .ps-Select[data-status='success'] > .ps-Select__label,
+  .ps-Select[data-status='success'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-success);
+  }
+  .ps-Select[data-status='info'] > .ps-Select__label,
+  .ps-Select[data-status='info'] > .ps-Select__wrapper > .ps-Select__label {
+    color: var(--perses-status-text-info);
   }
 
   /* ---- Popup ---- */
@@ -499,7 +518,7 @@
 
   @media (forced-colors: active) {
     /* Same specificity as the focus rule above; a :where() restatement would always lose to it. */
-    .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
+    .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
       outline-color: Highlight;
     }
 

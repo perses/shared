@@ -19,7 +19,7 @@ import type { CSSProperties, InputHTMLAttributes, ReactElement, ReactNode } from
 import type { PersesCSSProperties, SlotStyleProps } from '../../types';
 import { useFormControlState } from '../formControlContext';
 import { hasContent } from '../hasContent';
-import { FieldNotch, resolveLabelPlacement } from '../shared/FieldNotch';
+import { FieldNotch, hasFieldLabel } from '../shared/FieldNotch';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import { TextHelper } from '../TextHelper';
@@ -131,7 +131,10 @@ interface TextFieldBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the control. */
   status?: Status;
   fullWidth?: boolean;
-  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  /**
+   * Where the visible label sits: above the control (`top`), in its top border (`inside`), or beside it on the start
+   * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
+   */
   labelPlacement?: FieldLabelPlacement;
   size?: Size;
   /** Renders a `textarea` instead of an `input`. */
@@ -186,7 +189,7 @@ export type TextFieldProps = TextFieldBaseProps & TextFieldAccessibleName;
  */
 export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, TextFieldProps>(function TextField(
   {
-    label,
+    label: labelProp,
     labelPlacement = 'top',
     helperText,
     status: statusProp,
@@ -214,8 +217,10 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     disabled: disabledProp,
     required: requiredProp,
   });
+  const hasLabel = hasFieldLabel(labelProp);
+  const label = hasLabel ? labelProp : undefined;
   // Without its own label the field defers its label and helper text to the enclosing FormControl.
-  const nested = inFormControl && !hasContent(label);
+  const nested = inFormControl && !hasLabel;
   const {
     className: radiusClassName,
     style: radiusStyle,
@@ -227,7 +232,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
     rest,
   } = applyStyleProps(restWithoutRadius, TEXT_FIELD_STYLE_PROPS, style);
   const { display: _display, ...restWithoutDisplay } = rest as typeof rest & { display?: unknown };
-  const placement = resolveLabelPlacement(label, labelPlacement);
+  const placement = hasLabel ? labelPlacement : 'top';
   const rootProps = {
     className: clsx('ps-TextField', styleClassName, className),
     style: computedStyle,

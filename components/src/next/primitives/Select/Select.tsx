@@ -22,7 +22,7 @@ import type { PersesCSSProperties, SlotStyleProps } from '../../types';
 import { useFormControlState } from '../formControlContext';
 import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
-import { resolveLabelPlacement } from '../shared/FieldNotch';
+import { hasFieldLabel } from '../shared/FieldNotch';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
 import type { FieldLabelPlacement, Size, Status } from '../types';
@@ -151,8 +151,9 @@ export interface SelectSlotProps {
 
 /**
  * Props shared by single and multiple selection. Spacing and sizing style props apply to the root; radius props
- * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet
- * (`inline-flex`, or `flex` with `fullWidth`) and is ignored if passed.
+ * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet.
+ * The root uses flex layout for `top` and `inside` labels and grid layout for `inline` labels, and is inline-level
+ * unless `fullWidth` is set.
  */
 interface SelectBaseProps
   extends
@@ -177,7 +178,10 @@ interface SelectBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the trigger. */
   status?: Status;
   fullWidth?: boolean;
-  /** Where the visible label sits: above the control, or floating in its top border. Defaults to `top`. */
+  /**
+   * Where the visible label sits: above the control (`top`), in its top border (`inside`), or beside it on the start
+   * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
+   */
   labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;
@@ -721,9 +725,10 @@ function SelectRoot({
     disabled: disabledProp,
     required: requiredProp,
   });
+  const hasLabel = hasFieldLabel(label);
   // Without its own label the select defers its label and helper text to the enclosing FormControl.
-  const nested = inFormControl && !hasContent(label);
-  const effectiveLabelPlacement = resolveLabelPlacement(label, labelPlacement);
+  const nested = inFormControl && !hasLabel;
+  const effectiveLabelPlacement = hasLabel ? labelPlacement : 'top';
   const isMultiple = multiple === true;
   // Only the search engine virtualizes; a basic-mode caller that bypasses the types still gets its full list.
   const isVirtualized = virtualized && searchable === true;
@@ -748,7 +753,7 @@ function SelectRoot({
       ...styleParts.domProps,
       id: id ?? generatedId,
     },
-    label,
+    label: hasLabel ? label : undefined,
     labelId,
     labelPlacement: effectiveLabelPlacement,
     helperText: nested ? undefined : helperText,

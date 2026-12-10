@@ -146,17 +146,21 @@ describe('select.css', () => {
       .filter((selector) => !selector.startsWith(':where('));
     // State and status rules are intentionally specific; defaults must stay zero-specificity.
     expect(unwrapped).toEqual([
-      '.ps-Select__wrapper:has(.ps-Select__trigger:focus-visible)',
+      '.ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])',
       '.ps-Select__wrapper:not([data-open]) .ps-Select__chips:not(:focus-within) .ps-Select__chip[data-overflow]',
       '.ps-Select__wrapper[data-readonly]',
       '.ps-Select[data-disabled]',
       '.ps-Select[data-disabled] .ps-Text[data-disabled]',
       '.ps-Select__wrapper[data-disabled]',
-      ".ps-Select[data-status='error'] .ps-Select__wrapper",
-      ".ps-Select[data-status='warning'] .ps-Select__wrapper",
-      ".ps-Select[data-status='success'] .ps-Select__wrapper",
-      ".ps-Select[data-status='info'] .ps-Select__wrapper",
+      ...['error', 'warning', 'success', 'info'].map(
+        (status) => `.ps-Select[data-status='${status}'] > .ps-Select__wrapper`,
+      ),
+      ".ps-Select:is([data-status='error'], [data-status='warning']) > .ps-Select__wrapper",
       ".ps-Select[data-label-placement='inside'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
+      ...['error', 'warning', 'success', 'info'].map(
+        (status) =>
+          `.ps-Select[data-status='${status}'] > .ps-Select__label, .ps-Select[data-status='${status}'] > .ps-Select__wrapper > .ps-Select__label`,
+      ),
     ]);
   });
 
@@ -217,9 +221,15 @@ describe('select.css', () => {
     ['warning', true],
     ['success', false],
     ['info', false],
-  ])('colours the %s border from the status token (thickened=%s)', (status, thickened) => {
-    const { wrapper } = makeSelect({ 'data-status': status });
+  ])('colours the %s border, focus ring and label from the status tokens (thickened=%s)', (status, thickened) => {
+    const { root, wrapper } = makeSelect({ 'data-status': status });
+    const label = document.createElement('div');
+    label.className = 'ps-Select__label';
+    root.prepend(label);
+    // Resolve the semantic tokens on the slots, where consumers can override them for a single control.
     expect(propertyFor(wrapper, '--ps-field-border-color')).toBe(`var(--perses-status-border-${status})`);
+    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe(`var(--perses-status-solid-${status})`);
+    expect(propertyFor(label, 'color')).toBe(`var(--perses-status-text-${status})`);
     expect(propertyFor(wrapper, '--ps-field-border-width')).toBe(
       thickened ? 'var(--perses-border-width-md)' : 'var(--perses-border-width-sm)',
     );
@@ -250,13 +260,14 @@ describe('select.css', () => {
     expect(propertyFor(popup, 'z-index')).toBe('');
   });
 
-  it('draws the focus ring on the control while its trigger has keyboard focus', () => {
+  it('draws the focus ring on the control while its trigger has keyboard focus or the popup is open', () => {
     const ring = styleRules().find(
-      (rule) => rule.selectorText === '.ps-Select__wrapper:has(.ps-Select__trigger:focus-visible)',
+      (rule) => rule.selectorText === '.ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])',
     );
     expect(ring?.style.getPropertyValue('outline')).toBe(
-      'var(--perses-focus-ring-width) solid var(--perses-focus-ring-color)',
+      'var(--perses-focus-ring-width) solid var(--ps-field-focus-color)',
     );
+    expect(propertyFor(makeSelect().wrapper, '--ps-field-focus-color')).toBe('var(--perses-focus-ring-color)');
     expect(ring?.style.getPropertyValue('outline-offset')).toBe('var(--perses-focus-ring-offset)');
   });
 
@@ -409,12 +420,11 @@ describe('select.css', () => {
     });
   });
 
-  it('restates the focus ring and check in system colours when colours are forced', () => {
-    // The default focus rule is deliberately specific, so its forced-colors restatement must not be in :where().
+  it('restates the open or focused ring and check in system colours when colours are forced', () => {
+    // Match the default ring's conditions and specificity so Highlight also wins for a pointer-opened popup.
     expect(forcedColors).toMatch(
-      /\n\s*\.ps-Select__wrapper:has\(\.ps-Select__trigger:focus-visible\) \{[^}]*outline-color: Highlight/,
+      /\n\s*\.ps-Select__wrapper:is\(:has\(\.ps-Select__trigger:focus-visible\), \[data-open\]\) \{[^}]*outline-color: Highlight/,
     );
-    expect(forcedColors).not.toContain(':where(.ps-Select__wrapper:has(');
     expect(forcedColors).toMatch(/\.ps-SelectItem:focus-visible\)[\s\S]*?outline-color: Highlight/);
     expect(forcedColors).toMatch(/\.ps-SelectItem__indicator\)[\s\S]*?color: CanvasText/);
   });
