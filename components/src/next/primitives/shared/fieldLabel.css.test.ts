@@ -32,6 +32,18 @@ describe('fieldLabel.css', () => {
     expect(declarations).toMatch(/\.ps-FieldNotch__legend\) \{[^}]*visibility: hidden/);
   });
 
+  it('clips long inside labels with an ellipsis', () => {
+    const label = declarations.slice(declarations.indexOf("[data-label-placement='inside']) .ps-TextField__label"));
+    expect(label).toMatch(/max-width: calc\(100% - 2 \* var\(--perses-spacing-sm\)\)/);
+    expect(label).toMatch(/text-overflow: ellipsis/);
+  });
+
+  it('anchors the inside label to the resting border width, so it does not move when the border thickens', () => {
+    const label = declarations.slice(declarations.indexOf("[data-label-placement='inside']) .ps-TextField__label"));
+    expect(label).toMatch(/inset-block-start: calc\(-1 \* var\(--perses-border-width-sm\) \/ 2\)/);
+    expect(label).not.toMatch(/inset-block-start: var\(--ps-field-border-center\)/);
+  });
+
   it('uses only tokens and logical properties, so it follows the writing direction', () => {
     expect(declarations).not.toMatch(/\d+px|#[0-9a-f]{3,8}\b/i);
     expect(declarations).not.toMatch(/(^|[\s;{])(left|right|top|bottom|padding-top|margin-left|margin-right):/m);

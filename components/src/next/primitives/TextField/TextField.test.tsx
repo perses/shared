@@ -431,7 +431,17 @@ describe('TextField', () => {
       expect(wrapper?.querySelector('label')).toHaveClass('ps-TextField__label', 'custom-label');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
-      expect(notch?.querySelector('legend')).toHaveTextContent('Name');
+      expect(notch?.querySelector('legend')).toBeEmptyDOMElement();
+      expect(screen.getAllByText('Name')).toHaveLength(1);
+    });
+
+    it('sizes the notch gap from the measured label width', () => {
+      const widthSpy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width: 42 } as DOMRect);
+      render(<TextField label="Name" labelPlacement="inside" />);
+      expect(getRoot().querySelector('legend')).toHaveStyle({ width: '42px' });
+      widthSpy.mockRestore();
     });
 
     it.each([
@@ -453,7 +463,7 @@ describe('TextField', () => {
     it('floats a 0 label, which counts as content', () => {
       render(<TextField label={0} labelPlacement="inside" />);
       expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inside');
-      expect(getRoot('0').querySelector('legend')).toHaveTextContent('0');
+      expect(getRoot('0').querySelector('.ps-FieldNotch')).not.toBeNull();
     });
 
     it.each(['error', 'success'] as const)('keeps the notch with status %s and helper text', (status) => {

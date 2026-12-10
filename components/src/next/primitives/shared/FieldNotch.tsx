@@ -11,8 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Fragment, isValidElement } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import { Fragment, isValidElement, useLayoutEffect, useState } from 'react';
+import type { ReactElement, ReactNode, RefObject } from 'react';
 
 import { hasContent } from '../hasContent';
 
@@ -30,10 +30,35 @@ export function hasFieldLabel(label: ReactNode): boolean {
 /**
  * Border for a field whose label sits `inside` the top edge.
  */
-export function FieldNotch({ label }: { label: ReactNode }): ReactElement {
+export function FieldNotch({
+  labelRef,
+  children,
+}: {
+  labelRef: RefObject<HTMLElement>;
+  children: ReactNode;
+}): ReactElement {
+  const width = useElementWidth(labelRef);
   return (
-    <fieldset aria-hidden className="ps-FieldNotch">
-      <legend className="ps-FieldNotch__legend">{label}</legend>
-    </fieldset>
+    <>
+      {children}
+      <fieldset aria-hidden className="ps-FieldNotch">
+        <legend className="ps-FieldNotch__legend" style={{ width }} />
+      </fieldset>
+    </>
   );
+}
+
+function useElementWidth(ref: RefObject<HTMLElement>): number {
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return undefined;
+    const update = (): void => setWidth(element.getBoundingClientRect().width);
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
 }

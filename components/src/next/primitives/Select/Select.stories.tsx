@@ -116,11 +116,15 @@ ${code('label="Unit" status="error" defaultValue="bytes"')}`;
 const labelInsideCode = `// labelPlacement="inside" sets the label in a gap in the top border, so the field is a single row tall.
 // The gap is cut from the border rather than painted over it, so it works on any background.
 // Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
+// A label wider than the field is clipped with an ellipsis.
 <Select label="Unit" labelPlacement="inside" defaultValue="bytes">
   {units}
 </Select>
 <Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
 <Select label="Unit" labelPlacement="inside" status="error" helperText="Pick a unit">
+  {units}
+</Select>
+<Select label="A label too long for the field is clipped" labelPlacement="inside" defaultValue="bytes">
   {units}
 </Select>`;
 const labelInlineCode = `// labelPlacement="inline" puts the label beside the control on the start side; helper text stays under the control.
@@ -169,6 +173,9 @@ export const Variants: Story = () => (
         </Select>
         <Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
         <Select label="Unit" labelPlacement="inside" status="error" helperText="Pick a unit">
+          {units}
+        </Select>
+        <Select label="A label too long for the field is clipped" labelPlacement="inside" defaultValue="bytes">
           {units}
         </Select>
         <Card>

@@ -138,6 +138,8 @@ export interface SelectShellProps {
   engine: SelectEngineProps;
   wrapperRef: RefObject<HTMLDivElement | null>;
   label: ReactNode;
+  /** The label element, measured for the border gap when the label sits inside. */
+  labelRef: RefObject<HTMLElement>;
   /** The focusable part of the wrapper: the trigger button or the search input. */
   field: ReactNode;
   /** The open indicator (chevron). It always renders last, after the end element, spinner and clear button. */
@@ -298,6 +300,7 @@ export function SelectShell({
   engine,
   wrapperRef,
   label,
+  labelRef,
   field,
   trailing,
   liveRegion,
@@ -322,8 +325,7 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
-        {innerLabel && <FieldNotch label={engine.label} />}
-        {innerLabel}
+        {innerLabel && <FieldNotch labelRef={labelRef}>{innerLabel}</FieldNotch>}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}
         <SelectActions engine={engine} wrapperRef={wrapperRef} trailing={trailing} onClear={onClear} />
