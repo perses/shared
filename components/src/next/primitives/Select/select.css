@@ -311,12 +311,7 @@
     outline: none;
   }
 
-  :where(
-    .ps-Select:has(.ps-Select__wrapper .ps-Select__trigger:focus-visible, .ps-Select__wrapper[data-open])
-      .ps-Select__label
-  ) {
-    color: var(--perses-focus-ring-color);
-  }
+  /* A status colours the label; focus does not. */
   .ps-Select[data-status='error'] > .ps-Select__label,
   .ps-Select[data-status='error'] > .ps-Select__wrapper > .ps-Select__label {
     color: var(--perses-status-text-error);
