@@ -15,7 +15,7 @@ import type { DashboardKind, DashboardResource, ProjectMetadata } from '@perses-
 import { usePlugin, usePluginRegistry } from '@perses-dev/plugin-system';
 import type { Display, DurationString, DatasourceSpec } from '@perses-dev/spec';
 import type { ReactElement, ReactNode } from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -87,6 +87,40 @@ export function useDashboardStore<T>(selector: (state: DashboardStoreState) => T
     throw new Error('No DashboardContext found. Did you forget a Provider?');
   }
   return useStoreWithEqualityFn(store, selector, shallow);
+}
+
+const EMPTY_DASHBOARD_REF = { project: '', name: '' };
+
+function subscribeNothing(): () => void {
+  return () => {};
+}
+
+/** Project and name of the open dashboard. Empty when no dashboard provider is mounted. */
+export function useCurrentDashboardRef(): { project: string; name: string } {
+  const store = useContext(DashboardContext);
+  const cache = useRef(EMPTY_DASHBOARD_REF);
+  return useSyncExternalStore(
+    store === undefined ? subscribeNothing : store.subscribe,
+    () => readDashboardRef(store, cache),
+    () => EMPTY_DASHBOARD_REF,
+  );
+}
+
+function readDashboardRef(
+  store: StoreApi<DashboardStoreState> | undefined,
+  cache: { current: { project: string; name: string } },
+): { project: string; name: string } {
+  if (store === undefined) {
+    return EMPTY_DASHBOARD_REF;
+  }
+  const { project, name } = store.getState().metadata;
+  const prev = cache.current;
+  if (prev.project === project && prev.name === name) {
+    return prev;
+  }
+  const next = { project, name };
+  cache.current = next;
+  return next;
 }
 
 export interface DashboardStoreProps {
