@@ -54,10 +54,11 @@ export function resolveMultipleValue(
   searching: boolean,
 ): VariableValue {
   if (!allowAllValue) return next;
-  const added = next.filter((value) => !current.includes(value));
+  const currentValues = new Set(current);
+  const added = next.filter((value) => !currentValues.has(value));
   const values = searching && added.length > 1 ? next.filter((value) => value !== DEFAULT_ALL_VALUE) : next;
   if (values.length === 0) return DEFAULT_ALL_VALUE;
-  const hadAll = current.includes(DEFAULT_ALL_VALUE);
+  const hadAll = currentValues.has(DEFAULT_ALL_VALUE);
   const hasAll = values.includes(DEFAULT_ALL_VALUE);
   if (hasAll && !hadAll) return DEFAULT_ALL_VALUE;
   const others = values.filter((value) => value !== DEFAULT_ALL_VALUE);
