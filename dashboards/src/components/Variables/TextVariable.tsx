@@ -45,7 +45,7 @@ export function TextVariable({ name, source }: VariableProps): ReactElement {
       onBlur={() => setVariableValue(name, tempValue, source)}
       placeholder={name}
       label={definition?.spec.display?.name ?? name}
-      labelPlacement="inside"
+      labelPlacement="notched"
       readOnly={definition?.spec.constant ?? false}
       size="sm"
       width={`${inputWidth}px`}

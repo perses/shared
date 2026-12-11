@@ -76,7 +76,7 @@ export function ListVariable({ name, source }: VariableProps): ReactElement {
     searchable: true,
     size: 'sm',
     label: title,
-    labelPlacement: 'inside',
+    labelPlacement: 'notched',
     slotProps: VARIABLE_SLOT_PROPS,
     loading,
     items: viewOptions,
