@@ -152,7 +152,7 @@ export interface SelectSlotProps {
 /**
  * Props shared by single and multiple selection. Spacing and sizing style props apply to the root; radius props
  * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet.
- * The root uses flex layout for `top` and `inside` labels and grid layout for `inline` labels, and is inline-level
+ * The root uses flex layout for `top` and `notched` labels and grid layout for `inline` labels, and is inline-level
  * unless `fullWidth` is set.
  */
 interface SelectBaseProps
@@ -179,8 +179,12 @@ interface SelectBaseProps
   status?: Status;
   fullWidth?: boolean;
   /**
-   * Where the visible label sits: above the control (`top`), in its top border (`inside`), or beside it on the start
+   * Where the visible label sits: above the control (`top`), in its top border (`notched`), or beside it on the start
    * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
+   *
+   * A `notched` label is clipped with an ellipsis when it is too long for the field, so use plain text. A status
+   * colours a `notched` label and its focus border. Clicking a `notched` label opens the list, like the rest of the
+   * control; a `top` label only names it.
    */
   labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */

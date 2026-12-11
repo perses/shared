@@ -129,55 +129,62 @@
     font-size: var(--perses-font-size-md);
   }
 
-  /* Resolve semantic colors on the slots so slot-local token overrides still apply. */
-  .ps-TextField[data-status='error'] > .ps-TextField__wrapper {
+  /* ---- Status variants ---- */
+  /* Resolve semantic colors on the wrapper so slot-local token overrides still apply. */
+  .ps-TextField[data-status='error'] .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-error);
-    --ps-field-focus-color: var(--perses-status-solid-error);
   }
-  .ps-TextField[data-status='warning'] > .ps-TextField__wrapper {
+  .ps-TextField[data-status='warning'] .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-warning);
-    --ps-field-focus-color: var(--perses-status-solid-warning);
   }
-  .ps-TextField[data-status='success'] > .ps-TextField__wrapper {
+  .ps-TextField[data-status='success'] .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-success);
-    --ps-field-focus-color: var(--perses-status-solid-success);
   }
-  .ps-TextField[data-status='info'] > .ps-TextField__wrapper {
+  .ps-TextField[data-status='info'] .ps-TextField__wrapper {
     --ps-field-border-color: var(--perses-status-border-info);
-    --ps-field-focus-color: var(--perses-status-solid-info);
   }
   /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-TextField:is([data-status='error'], [data-status='warning']) > .ps-TextField__wrapper {
+  .ps-TextField:is([data-status='error'], [data-status='warning']) .ps-TextField__wrapper {
     --ps-field-border-width: var(--perses-border-width-md);
   }
 
-  /* ---- Inside label: the notch border is the focus indicator, so it replaces the outline ---- */
-  .ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper:focus-within {
+  /* ---- Notched label: the notch border is the focus indicator, so it replaces the outline. The focus indicator and
+     the label colour follow the status only here, so `top` and `inline` fields look as they always did. ---- */
+  .ps-TextField[data-label-placement='notched'] .ps-TextField__wrapper:focus-within {
     --ps-field-border-color: var(--ps-field-focus-color);
     --ps-field-border-width: var(--perses-focus-ring-width);
     outline: none;
   }
 
+  .ps-TextField[data-label-placement='notched'][data-status='error'] .ps-TextField__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-error);
+  }
+  .ps-TextField[data-label-placement='notched'][data-status='warning'] .ps-TextField__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-warning);
+  }
+  .ps-TextField[data-label-placement='notched'][data-status='success'] .ps-TextField__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-success);
+  }
+  .ps-TextField[data-label-placement='notched'][data-status='info'] .ps-TextField__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-info);
+  }
+
   /* A status colours the label; focus does not. */
-  .ps-TextField[data-status='error'] > .ps-TextField__label,
-  .ps-TextField[data-status='error'] > .ps-TextField__wrapper > .ps-TextField__label {
+  .ps-TextField[data-label-placement='notched'][data-status='error'] .ps-TextField__wrapper > .ps-TextField__label {
     color: var(--perses-status-text-error);
   }
-  .ps-TextField[data-status='warning'] > .ps-TextField__label,
-  .ps-TextField[data-status='warning'] > .ps-TextField__wrapper > .ps-TextField__label {
+  .ps-TextField[data-label-placement='notched'][data-status='warning'] .ps-TextField__wrapper > .ps-TextField__label {
     color: var(--perses-status-text-warning);
   }
-  .ps-TextField[data-status='success'] > .ps-TextField__label,
-  .ps-TextField[data-status='success'] > .ps-TextField__wrapper > .ps-TextField__label {
+  .ps-TextField[data-label-placement='notched'][data-status='success'] .ps-TextField__wrapper > .ps-TextField__label {
     color: var(--perses-status-text-success);
   }
-  .ps-TextField[data-status='info'] > .ps-TextField__label,
-  .ps-TextField[data-status='info'] > .ps-TextField__wrapper > .ps-TextField__label {
+  .ps-TextField[data-label-placement='notched'][data-status='info'] .ps-TextField__wrapper > .ps-TextField__label {
     color: var(--perses-status-text-info);
   }
 
   @media (forced-colors: active) {
-    .ps-TextField[data-label-placement='inside'] .ps-TextField__wrapper:focus-within {
+    .ps-TextField[data-label-placement='notched'] .ps-TextField__wrapper:focus-within {
       --ps-field-border-color: Highlight;
     }
   }

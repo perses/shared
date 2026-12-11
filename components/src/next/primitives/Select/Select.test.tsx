@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -498,6 +498,10 @@ describe('Select', () => {
   });
 
   describe('labelPlacement', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
     it.each(MODES)('renders the label above the wrapper by default, with no notch (%s)', (mode) => {
       renderSelect(modeProps(mode));
       const label = screen.getByText('Unit');
@@ -510,13 +514,14 @@ describe('Select', () => {
     it.each(MODES)('renders the label inside the wrapper over a hidden notch, as the accessible name (%s)', (mode) => {
       renderSelect({
         ...modeProps(mode),
-        labelPlacement: 'inside',
+        labelPlacement: 'notched',
         slotProps: { label: { className: 'custom-label' } },
       });
       const notch = getWrapper().querySelector('fieldset');
-      expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'notched');
       expect(getWrapper().querySelector('.ps-Select__label')).toHaveClass('custom-label');
       expect(getWrapper().querySelector('.ps-Select__label')).toHaveTextContent('Unit');
+      expect(getTrigger()).toHaveAccessibleName('Unit');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
       expect(notch?.querySelector('legend')).toBeEmptyDOMElement();
@@ -527,13 +532,57 @@ describe('Select', () => {
       const widthSpy = vi
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockReturnValue({ width: 42 } as DOMRect);
-      renderSelect({ ...modeProps(mode), labelPlacement: 'inside' });
+      renderSelect({ ...modeProps(mode), labelPlacement: 'notched' });
       expect(getWrapper().querySelector('legend')).toHaveStyle({ width: '42px' });
       widthSpy.mockRestore();
     });
 
+    it.each(MODES)('resizes the notch gap when the label resizes and stops observing on unmount (%s)', (mode) => {
+      const callbacks: ResizeObserverCallback[] = [];
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = observe;
+          disconnect = disconnect;
+          unobserve = vi.fn();
+          constructor(callback: ResizeObserverCallback) {
+            callbacks.push(callback);
+          }
+        },
+      );
+      const widthSpy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width: 42 } as DOMRect);
+      const { unmount } = renderSelect({ ...modeProps(mode), labelPlacement: 'notched' });
+      const legend = getWrapper().querySelector('legend');
+      expect(observe).toHaveBeenCalledWith(getWrapper().querySelector('.ps-Select__label'));
+      expect(legend).toHaveStyle({ width: '42px' });
+
+      widthSpy.mockReturnValue({ width: 80 } as DOMRect);
+      act(() => {
+        for (const callback of callbacks) callback([], {} as ResizeObserver);
+      });
+      expect(legend).toHaveStyle({ width: '80px' });
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it.each(MODES)('opens the list when a notched label is pressed, unlike a top label (%s)', async (mode) => {
+      const { unmount } = renderSelect({ ...modeProps(mode), labelPlacement: 'top' });
+      await userEvent.click(screen.getByText('Unit'));
+      expect(screen.queryByRole('listbox')).toBeNull();
+      unmount();
+
+      renderSelect({ ...modeProps(mode), labelPlacement: 'notched' });
+      await userEvent.click(screen.getByText('Unit'));
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
+    });
+
     it.each(MODES)('falls back to the top placement with only an aria-label (%s)', (mode) => {
-      renderSelect({ ...modeProps(mode), label: undefined, 'aria-label': 'Unit', labelPlacement: 'inside' });
+      renderSelect({ ...modeProps(mode), label: undefined, 'aria-label': 'Unit', labelPlacement: 'notched' });
       expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
       expect(getRoot().querySelector('.ps-FieldNotch')).toBeNull();
     });
@@ -542,7 +591,7 @@ describe('Select', () => {
       render(
         <FormControl>
           <FormLabel>Unit</FormLabel>
-          <Select labelPlacement="inside">{units}</Select>
+          <Select labelPlacement="notched">{units}</Select>
         </FormControl>,
       );
       expect(getRoot()).toHaveAttribute('data-label-placement', 'top');
@@ -550,7 +599,7 @@ describe('Select', () => {
     });
 
     it('keeps the notch with a status and helper text', () => {
-      renderSelect({ labelPlacement: 'inside', status: 'error', helperText: 'Hint' });
+      renderSelect({ labelPlacement: 'notched', status: 'error', helperText: 'Hint' });
       expect(getRoot()).toHaveAttribute('data-status', 'error');
       expect(getWrapper().querySelector('.ps-FieldNotch')).not.toBeNull();
       expect(getTrigger()).toHaveAccessibleDescription('Hint');

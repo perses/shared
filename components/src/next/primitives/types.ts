@@ -17,4 +17,4 @@ export type Status = 'error' | 'warning' | 'success' | 'info';
 
 export type Size = 'xs' | 'sm' | 'md' | 'lg';
 
-export type FieldLabelPlacement = 'top' | 'inside' | 'inline';
+export type FieldLabelPlacement = 'top' | 'notched' | 'inline';

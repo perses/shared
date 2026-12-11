@@ -17,14 +17,14 @@
 
 /* Label placement shared by TextField and Select. */
 @layer perses.components {
-  /* ---- Inside: the wrapper's border turns transparent and the FieldNotch draws it with a gap for the label ---- */
-  :where(.ps-TextField, .ps-Select)[data-label-placement='inside'] {
+  /* ---- Notched: the wrapper's border turns transparent and the FieldNotch draws it with a gap for the label ---- */
+  :where(.ps-TextField, .ps-Select)[data-label-placement='notched'] {
     --ps-field-label-height: calc(var(--perses-font-size-xs) * var(--perses-line-height-tight));
     padding-block-start: calc(var(--ps-field-label-height) / 2);
   }
 
-  :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__wrapper,
-  :where(.ps-Select[data-label-placement='inside']) .ps-Select__wrapper {
+  :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='notched']) .ps-Select__wrapper {
     /* Centre line of the drawn border; its outer edge stays on the wrapper's outer edge. */
     --ps-field-border-center: calc(var(--ps-field-border-width) / 2 - var(--perses-border-width-sm));
     position: relative;
@@ -33,8 +33,8 @@
   }
 
   /* Anchored to the resting border's centre line. Long labels are clipped before the wrapper's end padding. */
-  :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__label,
-  :where(.ps-Select[data-label-placement='inside']) .ps-Select__label {
+  :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__label,
+  :where(.ps-Select[data-label-placement='notched']) .ps-Select__label {
     position: absolute;
     inset-block-start: calc(-1 * var(--perses-border-width-sm) / 2);
     inset-inline-start: var(--perses-spacing-sm);
@@ -49,8 +49,8 @@
   }
 
   /* Half the label hangs inside the wrapper. Small sizes have less top padding than that, so make room for it. */
-  :where(.ps-TextField[data-label-placement='inside']:is([data-size='xs'], [data-size='sm'])) .ps-TextField__wrapper,
-  :where(.ps-Select[data-label-placement='inside']:is([data-size='xs'], [data-size='sm'])) .ps-Select__wrapper {
+  :where(.ps-TextField[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-Select__wrapper {
     padding-block-start: calc(var(--ps-field-label-height) / 2);
   }
 
@@ -147,8 +147,8 @@
 
   @media (forced-colors: active) {
     /* Forced colours repaint transparent borders, so match the background instead. */
-    :where(.ps-TextField[data-label-placement='inside']) .ps-TextField__wrapper,
-    :where(.ps-Select[data-label-placement='inside']) .ps-Select__wrapper {
+    :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__wrapper,
+    :where(.ps-Select[data-label-placement='notched']) .ps-Select__wrapper {
       border-color: Canvas;
     }
   }

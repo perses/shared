@@ -113,18 +113,18 @@ const sizeCode = `// size: 'xs' | 'sm' | 'md' | 'lg'. The popup text and row hei
 ${code('label="Unit" size="lg" defaultValue="bytes"')}`;
 const statusCode = `// status: 'error' | 'warning' | 'success' | 'info'. status="error" also sets aria-invalid.
 ${code('label="Unit" status="error" defaultValue="bytes"')}`;
-const labelInsideCode = `// labelPlacement="inside" sets the label in a gap in the top border, so the field is a single row tall.
+const labelNotchedCode = `// labelPlacement="notched" sets the label in a gap in the top border, so the field is a single row tall.
 // The gap is cut from the border rather than painted over it, so it works on any background.
 // Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
 // A label wider than the field is clipped with an ellipsis.
-<Select label="Unit" labelPlacement="inside" defaultValue="bytes">
+<Select label="Unit" labelPlacement="notched" defaultValue="bytes">
   {units}
 </Select>
-<Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
-<Select label="Unit" labelPlacement="inside" status="error" helperText="Pick a unit">
+<Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
   {units}
 </Select>
-<Select label="A label too long for the field is clipped" labelPlacement="inside" defaultValue="bytes">
+<Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
   {units}
 </Select>`;
 const labelInlineCode = `// labelPlacement="inline" puts the label beside the control on the start side; helper text stays under the control.
@@ -166,21 +166,21 @@ export const Variants: Story = () => (
       </div>
     </Sample>
 
-    <Sample title='labelPlacement="inside"' code={labelInsideCode}>
+    <Sample title='labelPlacement="notched"' code={labelNotchedCode}>
       <div style={rowStyle}>
-        <Select label="Unit" labelPlacement="inside" defaultValue="bytes">
+        <Select label="Unit" labelPlacement="notched" defaultValue="bytes">
           {units}
         </Select>
-        <Select label="Metrics" labelPlacement="inside" searchable multiple chips items={metricItems} />
-        <Select label="Unit" labelPlacement="inside" status="error" helperText="Pick a unit">
+        <Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+        <Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
           {units}
         </Select>
-        <Select label="A label too long for the field is clipped" labelPlacement="inside" defaultValue="bytes">
+        <Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
           {units}
         </Select>
         <Card>
           <CardContent>
-            <Select label="On a card" labelPlacement="inside" defaultValue="bytes">
+            <Select label="On a card" labelPlacement="notched" defaultValue="bytes">
               {units}
             </Select>
           </CardContent>

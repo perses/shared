@@ -11,8 +11,9 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box, Divider, TableSortLabel, tableSortLabelClasses, Typography } from '@mui/material';
+import { Box, Divider, TableSortLabel, tableSortLabelClasses, Tooltip, Typography } from '@mui/material';
 import type { ReactElement } from 'react';
+import { useState } from 'react';
 
 import type { SortDirection } from './model/table-model';
 import type { TableCellProps } from './TableCell';
@@ -81,18 +82,46 @@ export function TableHeaderCell({
   ...cellProps
 }: TableHeaderCellProps): ReactElement {
   const showSortLabel = !!onSort;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
 
-  const headerText = (
-    <Typography noWrap variant="inherit" component="div" color="inherit" onFocus={(e) => e.stopPropagation()}>
+  const headerTypography = (
+    <Typography noWrap variant="inherit" component="div" color="inherit">
       {children}
     </Typography>
   );
+  const headerText =
+    typeof children === 'string' || typeof children === 'number' ? (
+      <Tooltip
+        title={children}
+        enterDelay={500}
+        placement="top"
+        open={hovered || focused}
+        onOpen={() => setHovered(true)}
+        onClose={() => setHovered(false)}
+      >
+        {headerTypography}
+      </Tooltip>
+    ) : (
+      headerTypography
+    );
 
   const isActive = !!sortDirection;
   const direction = isActive ? sortDirection : nextSortDirection;
 
   return (
-    <TableCell {...cellProps}>
+    <TableCell
+      {...cellProps}
+      expandOnHover={false}
+      onFocus={(e) => {
+        cellProps.onFocus?.(e);
+        setFocused(true);
+      }}
+      onBlur={(e) => {
+        cellProps.onBlur?.(e);
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false);
+      }}
+    >
       <Box
         sx={{
           display: 'flex',

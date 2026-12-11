@@ -250,6 +250,25 @@ not structure or behavior. See each component's Slots story for available target
 uses the component's own custom properties, type it as `SlotStyleProps<ComponentNameStyle>` (for example
 `control?: SlotStyleProps<CheckboxStyle>`) so those values are type-checked the same way as the top-level `style`. 
 
+## Label placement
+
+`TextField` and `Select` take `labelPlacement`: `top` (default), `notched` or `inline`. A field with no visible `label`
+(only an `aria-label`, or a label owned by an enclosing `FormControl`) always uses `top`.
+The shared styles are in [`shared/fieldLabel.css`](./primitives/shared/fieldLabel.css), and the placement is exposed
+as `data-label-placement` on the root.
+
+- **`notched`** puts the label in the field's top border. The wrapper's own border turns transparent and
+  [`FieldNotch`](./primitives/shared/FieldNotch.tsx) draws it instead, using an `aria-hidden` fieldset whose legend is
+  as wide as the label (measured with a `ResizeObserver`). The label stays the real `<label>`, so the accessible name
+  is unchanged, and no background is painted behind it. Use plain text: a label wider than the field is clipped with an
+  ellipsis, which would also cut an icon or tooltip trigger. Because the notch border is the focus indicator, it
+  replaces the focus outline, and the label and focus border take the status colour. `Select` also shows this border
+  while the list is open, and pressing the label opens the list.
+- **`inline`** puts the label beside the control, on the start side.
+- Placement-specific styling belongs under `[data-label-placement='...']`, so `top` fields do not change.
+- A new field component that adopts this should reuse `FieldNotch` and `hasFieldLabel`, and set
+  `--ps-field-border-color`, `--ps-field-border-width` and `--ps-field-focus-color` on its wrapper as `TextField` does.
+
 ## Checks when changing styles
 
 - Compare neighboring primitives before introducing a new pattern.

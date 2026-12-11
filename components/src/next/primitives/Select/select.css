@@ -76,8 +76,7 @@
     outline: 0;
   }
 
-  /* Keyboard focus or an open popup shows the ring, like the inside border and the label below. */
-  .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
+  .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
     outline: var(--perses-focus-ring-width) solid var(--ps-field-focus-color);
     outline-offset: var(--perses-focus-ring-offset);
   }
@@ -281,51 +280,58 @@
     font-size: var(--perses-font-size-md);
   }
 
-  /* Resolve semantic colors on the slots so slot-local token overrides still apply. */
-  .ps-Select[data-status='error'] > .ps-Select__wrapper {
+  /* ---- Status variants ---- */
+  /* Resolve semantic colors on the wrapper so slot-local token overrides still apply. */
+  .ps-Select[data-status='error'] .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-error);
-    --ps-field-focus-color: var(--perses-status-solid-error);
   }
-  .ps-Select[data-status='warning'] > .ps-Select__wrapper {
+  .ps-Select[data-status='warning'] .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-warning);
-    --ps-field-focus-color: var(--perses-status-solid-warning);
   }
-  .ps-Select[data-status='success'] > .ps-Select__wrapper {
+  .ps-Select[data-status='success'] .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-success);
-    --ps-field-focus-color: var(--perses-status-solid-success);
   }
-  .ps-Select[data-status='info'] > .ps-Select__wrapper {
+  .ps-Select[data-status='info'] .ps-Select__wrapper {
     --ps-field-border-color: var(--perses-status-border-info);
-    --ps-field-focus-color: var(--perses-status-solid-info);
   }
   /* error and warning also thicken the border so status is not conveyed by colour alone */
-  .ps-Select:is([data-status='error'], [data-status='warning']) > .ps-Select__wrapper {
+  .ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper {
     --ps-field-border-width: var(--perses-border-width-md);
   }
 
-  /* ---- Inside label ---- */
-  .ps-Select[data-label-placement='inside']
+  /* ---- Notched label: the notch border is the focus indicator, so it replaces the outline. The focus indicator and
+     the label colour follow the status only here, so `top` and `inline` fields look as they always did. ---- */
+  .ps-Select[data-label-placement='notched']
     .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
     --ps-field-border-color: var(--ps-field-focus-color);
     --ps-field-border-width: var(--perses-focus-ring-width);
     outline: none;
   }
 
+  .ps-Select[data-label-placement='notched'][data-status='error'] .ps-Select__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-error);
+  }
+  .ps-Select[data-label-placement='notched'][data-status='warning'] .ps-Select__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-warning);
+  }
+  .ps-Select[data-label-placement='notched'][data-status='success'] .ps-Select__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-success);
+  }
+  .ps-Select[data-label-placement='notched'][data-status='info'] .ps-Select__wrapper {
+    --ps-field-focus-color: var(--perses-status-solid-info);
+  }
+
   /* A status colours the label; focus does not. */
-  .ps-Select[data-status='error'] > .ps-Select__label,
-  .ps-Select[data-status='error'] > .ps-Select__wrapper > .ps-Select__label {
+  .ps-Select[data-label-placement='notched'][data-status='error'] .ps-Select__wrapper > .ps-Select__label {
     color: var(--perses-status-text-error);
   }
-  .ps-Select[data-status='warning'] > .ps-Select__label,
-  .ps-Select[data-status='warning'] > .ps-Select__wrapper > .ps-Select__label {
+  .ps-Select[data-label-placement='notched'][data-status='warning'] .ps-Select__wrapper > .ps-Select__label {
     color: var(--perses-status-text-warning);
   }
-  .ps-Select[data-status='success'] > .ps-Select__label,
-  .ps-Select[data-status='success'] > .ps-Select__wrapper > .ps-Select__label {
+  .ps-Select[data-label-placement='notched'][data-status='success'] .ps-Select__wrapper > .ps-Select__label {
     color: var(--perses-status-text-success);
   }
-  .ps-Select[data-status='info'] > .ps-Select__label,
-  .ps-Select[data-status='info'] > .ps-Select__wrapper > .ps-Select__label {
+  .ps-Select[data-label-placement='notched'][data-status='info'] .ps-Select__wrapper > .ps-Select__label {
     color: var(--perses-status-text-info);
   }
 
@@ -513,7 +519,7 @@
 
   @media (forced-colors: active) {
     /* Same specificity as the focus rule above; a :where() restatement would always lose to it. */
-    .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
+    .ps-Select__wrapper:has(.ps-Select__trigger:focus-visible) {
       outline-color: Highlight;
     }
 
@@ -530,14 +536,14 @@
       color: CanvasText;
     }
 
-    /* Forced colours drop box-shadow and recolour borders, so thicken the border itself instead. An inside label's
+    /* Forced colours drop box-shadow and recolour borders, so thicken the border itself instead. A notched label's
        notch draws the thick border already. */
-    .ps-Select:not([data-label-placement='inside'])[data-status='error'] .ps-Select__wrapper,
-    .ps-Select:not([data-label-placement='inside'])[data-status='warning'] .ps-Select__wrapper {
+    .ps-Select:not([data-label-placement='notched'])[data-status='error'] .ps-Select__wrapper,
+    .ps-Select:not([data-label-placement='notched'])[data-status='warning'] .ps-Select__wrapper {
       border-width: var(--perses-border-width-md);
     }
 
-    .ps-Select[data-label-placement='inside']
+    .ps-Select[data-label-placement='notched']
       .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open]) {
       --ps-field-border-color: Highlight;
     }

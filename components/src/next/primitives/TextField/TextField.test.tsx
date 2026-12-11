@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 
@@ -414,6 +414,10 @@ describe('TextField', () => {
   });
 
   describe('labelPlacement', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
     it('renders the label above the wrapper by default, with no notch', () => {
       const { container } = render(<TextField label="Name" />);
       const label = screen.getByText('Name');
@@ -424,10 +428,10 @@ describe('TextField', () => {
     });
 
     it('renders the label inside the wrapper over a hidden notch and keeps it as the accessible name', () => {
-      render(<TextField label="Name" labelPlacement="inside" slotProps={{ label: { className: 'custom-label' } }} />);
+      render(<TextField label="Name" labelPlacement="notched" slotProps={{ label: { className: 'custom-label' } }} />);
       const wrapper = screen.getByRole('textbox', { name: 'Name' }).closest('.ps-TextField__wrapper');
       const notch = wrapper?.querySelector('fieldset');
-      expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'notched');
       expect(wrapper?.querySelector('label')).toHaveClass('ps-TextField__label', 'custom-label');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
@@ -439,19 +443,52 @@ describe('TextField', () => {
       const widthSpy = vi
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockReturnValue({ width: 42 } as DOMRect);
-      render(<TextField label="Name" labelPlacement="inside" />);
+      render(<TextField label="Name" labelPlacement="notched" />);
       expect(getRoot().querySelector('legend')).toHaveStyle({ width: '42px' });
       widthSpy.mockRestore();
     });
 
+    it('resizes the notch gap when the label resizes and stops observing on unmount', () => {
+      const callbacks: ResizeObserverCallback[] = [];
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = observe;
+          disconnect = disconnect;
+          unobserve = vi.fn();
+          constructor(callback: ResizeObserverCallback) {
+            callbacks.push(callback);
+          }
+        },
+      );
+      const widthSpy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width: 42 } as DOMRect);
+      const { unmount } = render(<TextField label="Name" labelPlacement="notched" />);
+      const legend = getRoot().querySelector('legend');
+      expect(observe).toHaveBeenCalledWith(screen.getByText('Name'));
+      expect(legend).toHaveStyle({ width: '42px' });
+
+      widthSpy.mockReturnValue({ width: 80 } as DOMRect);
+      act(() => {
+        for (const callback of callbacks) callback([], {} as ResizeObserver);
+      });
+      expect(legend).toHaveStyle({ width: '80px' });
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
+
     it.each([
-      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="inside" />],
-      ['a boolean label', <TextField key="bool" label={false} labelPlacement="inside" />],
+      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="notched" />],
+      ['a boolean label', <TextField key="bool" label={false} labelPlacement="notched" />],
       [
         'a FormControl label',
         <FormControl key="fc">
           <FormLabel>Name</FormLabel>
-          <TextField labelPlacement="inside" />
+          <TextField labelPlacement="notched" />
         </FormControl>,
       ],
     ])('falls back to the top placement with %s, since there is no label to float', (_, field) => {
@@ -461,13 +498,13 @@ describe('TextField', () => {
     });
 
     it('floats a 0 label, which counts as content', () => {
-      render(<TextField label={0} labelPlacement="inside" />);
-      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inside');
+      render(<TextField label={0} labelPlacement="notched" />);
+      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'notched');
       expect(getRoot('0').querySelector('.ps-FieldNotch')).not.toBeNull();
     });
 
     it.each(['error', 'success'] as const)('keeps the notch with status %s and helper text', (status) => {
-      render(<TextField label="Name" labelPlacement="inside" status={status} helperText="Hint" />);
+      render(<TextField label="Name" labelPlacement="notched" status={status} helperText="Hint" />);
       expect(getRoot()).toHaveAttribute('data-status', status);
       expect(getRoot().querySelector('.ps-FieldNotch')).not.toBeNull();
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Hint');

@@ -28,7 +28,15 @@ export function hasFieldLabel(label: ReactNode): boolean {
 }
 
 /**
- * Border for a field whose label sits `inside` the top edge.
+ * Border for a field whose label is `notched` into the top edge. Renders `children` (the label) followed by an
+ * `aria-hidden` fieldset whose legend is as wide as the label, which leaves a gap in the drawn border for it.
+ *
+ * The label stays the field's real label; the legend is empty and only reserves space. Because the gap is the label's
+ * own width, the label should be plain text: it is clipped with an ellipsis when it is too long for the field, so
+ * icons or tooltip triggers inside it could be cut off.
+ *
+ * @param labelRef Ref to the label element rendered inside `children`; its width sets the gap.
+ * @param children The label, rendered as-is.
  */
 export function FieldNotch({
   labelRef,
@@ -48,6 +56,11 @@ export function FieldNotch({
   );
 }
 
+/**
+ * Tracks an element's rendered width. The layout effect measures before paint to avoid a frame with no gap, and the
+ * `ResizeObserver` keeps it current. A late font load needs no separate handling: the text's width changes the label's
+ * box, which the observer reports. Without `ResizeObserver` (old test environments), only the first measurement runs.
+ */
 function useElementWidth(ref: RefObject<HTMLElement | null>): number {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
