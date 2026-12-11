@@ -428,10 +428,10 @@ describe('TextField', () => {
     });
 
     it('renders the label inside the wrapper over a hidden notch and keeps it as the accessible name', () => {
-      render(<TextField label="Name" labelPlacement="inside" slotProps={{ label: { className: 'custom-label' } }} />);
+      render(<TextField label="Name" labelPlacement="notched" slotProps={{ label: { className: 'custom-label' } }} />);
       const wrapper = screen.getByRole('textbox', { name: 'Name' }).closest('.ps-TextField__wrapper');
       const notch = wrapper?.querySelector('fieldset');
-      expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
+      expect(getRoot()).toHaveAttribute('data-label-placement', 'notched');
       expect(wrapper?.querySelector('label')).toHaveClass('ps-TextField__label', 'custom-label');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
@@ -443,7 +443,7 @@ describe('TextField', () => {
       const widthSpy = vi
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockReturnValue({ width: 42 } as DOMRect);
-      render(<TextField label="Name" labelPlacement="inside" />);
+      render(<TextField label="Name" labelPlacement="notched" />);
       expect(getRoot().querySelector('legend')).toHaveStyle({ width: '42px' });
       widthSpy.mockRestore();
     });
@@ -466,7 +466,7 @@ describe('TextField', () => {
       const widthSpy = vi
         .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
         .mockReturnValue({ width: 42 } as DOMRect);
-      const { unmount } = render(<TextField label="Name" labelPlacement="inside" />);
+      const { unmount } = render(<TextField label="Name" labelPlacement="notched" />);
       const legend = getRoot().querySelector('legend');
       expect(observe).toHaveBeenCalledWith(screen.getByText('Name'));
       expect(legend).toHaveStyle({ width: '42px' });
@@ -482,13 +482,13 @@ describe('TextField', () => {
     });
 
     it.each([
-      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="inside" />],
-      ['a boolean label', <TextField key="bool" label={false} labelPlacement="inside" />],
+      ['an aria-label only', <TextField key="aria" aria-label="Name" labelPlacement="notched" />],
+      ['a boolean label', <TextField key="bool" label={false} labelPlacement="notched" />],
       [
         'a FormControl label',
         <FormControl key="fc">
           <FormLabel>Name</FormLabel>
-          <TextField labelPlacement="inside" />
+          <TextField labelPlacement="notched" />
         </FormControl>,
       ],
     ])('falls back to the top placement with %s, since there is no label to float', (_, field) => {
@@ -498,13 +498,13 @@ describe('TextField', () => {
     });
 
     it('floats a 0 label, which counts as content', () => {
-      render(<TextField label={0} labelPlacement="inside" />);
-      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'inside');
+      render(<TextField label={0} labelPlacement="notched" />);
+      expect(getRoot('0')).toHaveAttribute('data-label-placement', 'notched');
       expect(getRoot('0').querySelector('.ps-FieldNotch')).not.toBeNull();
     });
 
     it.each(['error', 'success'] as const)('keeps the notch with status %s and helper text', (status) => {
-      render(<TextField label="Name" labelPlacement="inside" status={status} helperText="Hint" />);
+      render(<TextField label="Name" labelPlacement="notched" status={status} helperText="Hint" />);
       expect(getRoot()).toHaveAttribute('data-status', status);
       expect(getRoot().querySelector('.ps-FieldNotch')).not.toBeNull();
       expect(screen.getByRole('textbox', { name: 'Name' })).toHaveAccessibleDescription('Hint');

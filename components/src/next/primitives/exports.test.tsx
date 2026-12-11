@@ -233,7 +233,7 @@ describe('primitives barrel exports', () => {
     const iconProps: IconProps = {};
     const selectValue: SelectValue = 'bytes';
     const selectPlacement: SelectPlacement = 'top';
-    const fieldLabelPlacement: FieldLabelPlacement = 'inside';
+    const fieldLabelPlacement: FieldLabelPlacement = 'notched';
     const selectAlign: SelectAlign = 'end';
     const selectProps: SelectProps = {
       label: 'Unit',

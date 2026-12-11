@@ -83,9 +83,9 @@ describe('TextField CSS contracts', () => {
   );
 
   it.each(['error', 'warning', 'success', 'info'] as const)(
-    'colours the focus border and the label of an inside-label field with status %s',
+    'colours the focus border and the label of a notched-label field with status %s',
     (status) => {
-      render(<TextField label="Name" labelPlacement="inside" status={status} />);
+      render(<TextField label="Name" labelPlacement="notched" status={status} />);
       const wrapper = screen.getByRole('textbox', { name: 'Name' }).closest('.ps-TextField__wrapper');
       if (!wrapper) throw new Error('Missing text field wrapper');
 
@@ -96,7 +96,7 @@ describe('TextField CSS contracts', () => {
     },
   );
 
-  it('replaces the focus outline with the notch border for an inside label only', () => {
+  it('replaces the focus outline with the notch border for a notched label only', () => {
     const { rerender } = render(<TextField label="Name" />);
     const wrapper = screen.getByRole('textbox', { name: 'Name' }).closest('.ps-TextField__wrapper');
     if (!wrapper) throw new Error('Missing text field wrapper');
@@ -104,7 +104,7 @@ describe('TextField CSS contracts', () => {
     wrapper.querySelector('input')?.focus();
     expect(outlineOf(wrapper)).toBe('var(--perses-focus-ring-width) solid var(--ps-field-focus-color)');
 
-    rerender(<TextField label="Name" labelPlacement="inside" />);
+    rerender(<TextField label="Name" labelPlacement="notched" />);
     expect(outlineOf(wrapper)).toBe('none');
     expect(getComputedStyle(wrapper).getPropertyValue('--ps-field-border-width')).toBe(
       'var(--perses-focus-ring-width)',
@@ -138,8 +138,7 @@ describe('TextField CSS contracts', () => {
     expect(getOpacity(root)).toBe('var(--perses-opacity-disabled, 0.5)');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
     expect(getComputedStyle(screen.getByText('Hint')).color).toBe('var(--perses-status-text-error)');
-    expect(getComputedStyle(screen.getByText('Name')).color).toBe('var(--perses-status-text-error)');
-    for (const element of [screen.getByText('$'), screen.getByText('%')]) {
+    for (const element of [screen.getByText('Name'), screen.getByText('$'), screen.getByText('%')]) {
       expect(getComputedStyle(element).color).toBe('var(--perses-text-secondary)');
     }
     for (const element of [input, ...supportingText]) {
@@ -265,8 +264,9 @@ describe('TextField CSS contracts', () => {
     expect(input).toBeDisabled();
     expect(input).toHaveAccessibleDescription('Hint');
     expect(getComputedStyle(input).color).toBe('var(--perses-text-primary)');
-    expect(getComputedStyle(screen.getByText('Comment')).color).toBe('var(--perses-status-text-error)');
-    expect(getComputedStyle(screen.getByText('$')).color).toBe('var(--perses-text-secondary)');
+    for (const element of [screen.getByText('Comment'), screen.getByText('$')]) {
+      expect(getComputedStyle(element).color).toBe('var(--perses-text-secondary)');
+    }
 
     rerender(
       <Fieldset.Root>

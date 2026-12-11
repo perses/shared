@@ -160,7 +160,7 @@ describe('select.css', () => {
       .filter((selector) => !selector.startsWith(':where('));
     // State and status rules are intentionally specific; defaults must stay zero-specificity.
     expect(unwrapped).toEqual([
-      '.ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])',
+      '.ps-Select__wrapper:has(.ps-Select__trigger:focus-visible)',
       '.ps-Select__wrapper:not([data-open]) .ps-Select__chips:not(:focus-within) .ps-Select__chip[data-overflow]',
       '.ps-Select__wrapper[data-readonly]',
       '.ps-Select[data-disabled]',
@@ -168,13 +168,13 @@ describe('select.css', () => {
       '.ps-Select__wrapper[data-disabled]',
       ...STATUSES.map((status) => `.ps-Select[data-status='${status}'] .ps-Select__wrapper`),
       ".ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper",
-      ".ps-Select[data-label-placement='inside'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
+      ".ps-Select[data-label-placement='notched'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
       ...STATUSES.map(
-        (status) => `.ps-Select[data-label-placement='inside'][data-status='${status}'] .ps-Select__wrapper`,
+        (status) => `.ps-Select[data-label-placement='notched'][data-status='${status}'] .ps-Select__wrapper`,
       ),
       ...STATUSES.map(
         (status) =>
-          `.ps-Select[data-label-placement='inside'][data-status='${status}'] .ps-Select__wrapper > .ps-Select__label`,
+          `.ps-Select[data-label-placement='notched'][data-status='${status}'] .ps-Select__wrapper > .ps-Select__label`,
       ),
     ]);
   });
@@ -255,8 +255,8 @@ describe('select.css', () => {
     expect(propertyFor(label, 'color')).toBe('var(--perses-text-secondary)');
   });
 
-  it.each(STATUSES)('colours the focus ring and the label of an inside-label %s select from the status', (status) => {
-    const { wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'inside' });
+  it.each(STATUSES)('colours the focus ring and the label of a notched-label %s select from the status', (status) => {
+    const { wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'notched' });
     const label = document.createElement('div');
     label.className = 'ps-Select__label';
     wrapper.prepend(label);
@@ -264,13 +264,13 @@ describe('select.css', () => {
     expect(propertyFor(label, 'color')).toBe(`var(--perses-status-text-${status})`);
   });
 
-  it('draws the open state on the border only for an inside label, so other placements gain no ring', () => {
+  it('draws the open state on the border only for a notched label, so other placements gain no ring', () => {
     expect(outlineOf(makeOpenSelect('top'))).toBe('');
     expect(outlineOf(makeOpenSelect('inline'))).toBe('');
-    // The notch border is the indicator for an inside label, so the outline is replaced rather than added.
-    expect(outlineOf(makeOpenSelect('inside'))).toBe('none');
-    expect(propertyFor(makeOpenSelect('inside'), '--ps-field-border-width')).toBe('var(--perses-focus-ring-width)');
-    expect(propertyFor(makeOpenSelect('inside'), '--ps-field-border-color')).toBe('var(--ps-field-focus-color)');
+    // The notch border is the indicator for a notched label, so the outline is replaced rather than added.
+    expect(outlineOf(makeOpenSelect('notched'))).toBe('none');
+    expect(propertyFor(makeOpenSelect('notched'), '--ps-field-border-width')).toBe('var(--perses-focus-ring-width)');
+    expect(propertyFor(makeOpenSelect('notched'), '--ps-field-border-color')).toBe('var(--ps-field-focus-color)');
   });
 
   it('dims the disabled root once and not the disabled helper text again', () => {
@@ -297,9 +297,9 @@ describe('select.css', () => {
     expect(propertyFor(popup, 'z-index')).toBe('');
   });
 
-  it('draws the focus ring on the control while its trigger has keyboard focus or the popup is open', () => {
+  it('draws the focus ring on the control while its trigger has keyboard focus', () => {
     const ring = styleRules().find(
-      (rule) => rule.selectorText === '.ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])',
+      (rule) => rule.selectorText === '.ps-Select__wrapper:has(.ps-Select__trigger:focus-visible)',
     );
     expect(ring?.style.getPropertyValue('outline')).toBe(
       'var(--perses-focus-ring-width) solid var(--ps-field-focus-color)',
@@ -457,18 +457,19 @@ describe('select.css', () => {
     });
   });
 
-  it('restates the open or focused ring and check in system colours when colours are forced', () => {
-    // Match the default ring's conditions and specificity so Highlight also wins for a pointer-opened popup.
+  it('restates the focus ring and check in system colours when colours are forced', () => {
+    // The default focus rule is deliberately specific, so its forced-colors restatement must not be in :where().
     expect(forcedColors).toMatch(
-      /\n\s*\.ps-Select__wrapper:is\(:has\(\.ps-Select__trigger:focus-visible\), \[data-open\]\) \{[^}]*outline-color: Highlight/,
+      /\n\s*\.ps-Select__wrapper:has\(\.ps-Select__trigger:focus-visible\) \{[^}]*outline-color: Highlight/,
     );
+    expect(forcedColors).not.toContain(':where(.ps-Select__wrapper:has(');
     expect(forcedColors).toMatch(/\.ps-SelectItem:focus-visible\)[\s\S]*?outline-color: Highlight/);
     expect(forcedColors).toMatch(/\.ps-SelectItem__indicator\)[\s\S]*?color: CanvasText/);
   });
 
   it('thickens the error and warning border when colours are forced, since box-shadow is dropped', () => {
     expect(forcedColors).toMatch(
-      /\.ps-Select:not\(\[data-label-placement='inside'\]\)\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select:not\(\[data-label-placement='inside'\]\)\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
+      /\.ps-Select:not\(\[data-label-placement='notched'\]\)\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select:not\(\[data-label-placement='notched'\]\)\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
     );
   });
 

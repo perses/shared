@@ -311,7 +311,7 @@ export function SelectShell({
 }: SelectShellProps): ReactElement {
   const { open, setOpen, disabled, readOnly } = engine;
   const pressHandlers = useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressIsInside });
-  const [outerLabel, innerLabel] = engine.labelPlacement === 'inside' ? [null, label] : [label, null];
+  const [outerLabel, innerLabel] = engine.labelPlacement === 'notched' ? [null, label] : [label, null];
 
   return (
     <>

@@ -28,7 +28,7 @@ export function hasFieldLabel(label: ReactNode): boolean {
 }
 
 /**
- * Border for a field whose label sits `inside` the top edge. Renders `children` (the label) followed by an
+ * Border for a field whose label is `notched` into the top edge. Renders `children` (the label) followed by an
  * `aria-hidden` fieldset whose legend is as wide as the label, which leaves a gap in the drawn border for it.
  *
  * The label stays the field's real label; the legend is empty and only reserves space. Because the gap is the label's

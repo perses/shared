@@ -252,12 +252,12 @@ uses the component's own custom properties, type it as `SlotStyleProps<Component
 
 ## Label placement
 
-`TextField` and `Select` take `labelPlacement`: `top` (default), `inside` or `inline`. A field with no visible `label`
+`TextField` and `Select` take `labelPlacement`: `top` (default), `notched` or `inline`. A field with no visible `label`
 (only an `aria-label`, or a label owned by an enclosing `FormControl`) always uses `top`.
 The shared styles are in [`shared/fieldLabel.css`](./primitives/shared/fieldLabel.css), and the placement is exposed
 as `data-label-placement` on the root.
 
-- **`inside`** puts the label in the field's top border. The wrapper's own border turns transparent and
+- **`notched`** puts the label in the field's top border. The wrapper's own border turns transparent and
   [`FieldNotch`](./primitives/shared/FieldNotch.tsx) draws it instead, using an `aria-hidden` fieldset whose legend is
   as wide as the label (measured with a `ResizeObserver`). The label stays the real `<label>`, so the accessible name
   is unchanged, and no background is painted behind it. Use plain text: a label wider than the field is clipped with an

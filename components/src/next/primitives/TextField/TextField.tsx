@@ -127,11 +127,11 @@ interface TextFieldBaseProps
   status?: Status;
   fullWidth?: boolean;
   /**
-   * Where the visible label sits: above the control (`top`), in its top border (`inside`), or beside it on the start
+   * Where the visible label sits: above the control (`top`), in its top border (`notched`), or beside it on the start
    * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
    *
-   * An `inside` label is clipped with an ellipsis when it is too long for the field, so use plain text. A status
-   * colours an `inside` label and its focus border.
+   * A `notched` label is clipped with an ellipsis when it is too long for the field, so use plain text. A status
+   * colours a `notched` label and its focus border.
    */
   labelPlacement?: FieldLabelPlacement;
   size?: Size;
@@ -246,7 +246,7 @@ export const TextField = forwardRef<HTMLInputElement | HTMLTextAreaElement, Text
       {label}
     </Label>
   );
-  const [outerLabel, innerLabel] = placement === 'inside' ? [null, labelElement] : [labelElement, null];
+  const [outerLabel, innerLabel] = placement === 'notched' ? [null, labelElement] : [labelElement, null];
   const control = (
     <div className={clsx('ps-TextField__wrapper', radiusClassName, slotProps?.wrapper?.className)} style={radiusStyle}>
       {innerLabel && <FieldNotch labelRef={labelRef}>{innerLabel}</FieldNotch>}
