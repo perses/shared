@@ -1,0 +1,155 @@
+/*
+ * Copyright The Perses Authors
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+@import '@perses-dev/design-tokens/css/layers';
+
+/* Label placement shared by TextField and Select. */
+@layer perses.components {
+  /* ---- Notched: the wrapper's border turns transparent and the FieldNotch draws it with a gap for the label ---- */
+  :where(.ps-TextField, .ps-Select)[data-label-placement='notched'] {
+    --ps-field-label-height: calc(var(--perses-font-size-xs) * var(--perses-line-height-tight));
+    padding-block-start: calc(var(--ps-field-label-height) / 2);
+  }
+
+  :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='notched']) .ps-Select__wrapper {
+    /* Centre line of the drawn border; its outer edge stays on the wrapper's outer edge. */
+    --ps-field-border-center: calc(var(--ps-field-border-width) / 2 - var(--perses-border-width-sm));
+    position: relative;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Anchored to the resting border's centre line. Long labels are clipped before the wrapper's end padding. */
+  :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__label,
+  :where(.ps-Select[data-label-placement='notched']) .ps-Select__label {
+    position: absolute;
+    inset-block-start: calc(-1 * var(--perses-border-width-sm) / 2);
+    inset-inline-start: var(--perses-spacing-sm);
+    max-width: calc(100% - 2 * var(--perses-spacing-sm));
+    transform: translateY(-50%);
+    padding-inline: var(--perses-spacing-xs);
+    font-size: var(--perses-font-size-xs);
+    line-height: var(--perses-line-height-tight);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Half the label hangs inside the wrapper. Small sizes have less top padding than that, so make room for it. */
+  :where(.ps-TextField[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-TextField__wrapper,
+  :where(.ps-Select[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-Select__wrapper {
+    padding-block-start: calc(var(--ps-field-label-height) / 2);
+  }
+
+  /* A fieldset centres its top border on the legend, so lifting the box by half a legend puts that border on the
+     wrapper's top edge. The inline padding lines the legend up with the label. */
+  :where(.ps-FieldNotch) {
+    position: absolute;
+    inset-block: calc(var(--ps-field-border-center) - var(--ps-field-label-height) / 2)
+      calc(-1 * var(--perses-border-width-sm));
+    inset-inline: calc(-1 * var(--perses-border-width-sm));
+    min-width: 0;
+    margin: 0;
+    padding-block: 0;
+    padding-inline: calc(var(--perses-spacing-sm) + var(--perses-border-width-sm) - var(--ps-field-border-width));
+    border: var(--ps-field-border-width) solid var(--ps-field-border-color);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* FieldNotch sets its width to the measured label width. */
+  :where(.ps-FieldNotch__legend) {
+    block-size: var(--ps-field-label-height);
+    max-width: 100%;
+    padding: 0;
+    visibility: hidden;
+  }
+
+  /* ---- Inline: the label sits beside the control on the start side, and everything else (control, helper text)
+     stacks in the second column. ---- */
+  :where(.ps-TextField, .ps-Select)[data-label-placement='inline'] {
+    display: inline-grid;
+    /* Give the control priority over the label at narrow widths, including the Select search input and chevron. */
+    grid-template-columns: fit-content(min(40%, max(0rem, 100% - 7rem - var(--perses-spacing-sm)))) minmax(0, 1fr);
+    column-gap: var(--perses-spacing-sm);
+    align-items: first baseline;
+  }
+
+  :where(.ps-TextField, .ps-Select)[data-label-placement='inline'][data-full-width] {
+    display: grid;
+  }
+
+  :where(.ps-TextField[data-label-placement='inline']) > .ps-TextField__label,
+  :where(.ps-Select[data-label-placement='inline']) > .ps-Select__label {
+    grid-column: 1;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :where(.ps-TextField[data-label-placement='inline']) > :not(.ps-TextField__label),
+  :where(.ps-Select[data-label-placement='inline']) > :not(.ps-Select__label) {
+    grid-column: 2;
+  }
+
+  /* Let the text supply the baseline instead of the start icon, but keep the line centered in tall controls.
+     align-content only centers a flex line if flex-wrap is enabled. */
+  :where(
+    .ps-TextField[data-label-placement='inline'] > .ps-TextField__wrapper:has(> .ps-TextField__adornment--start),
+    .ps-Select[data-label-placement='inline'] > .ps-Select__wrapper:has(> .ps-Select__adornment--start)
+  ) {
+    flex-wrap: wrap;
+    align-content: center;
+  }
+
+  /* Shrink the trigger before wrapping so the first flex line still contains the control, even at narrow widths. */
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :is(.ps-Select__trigger, .ps-Select__chips):where(:not(.ps-Select__chips ~ .ps-Select__trigger)) {
+    flex-basis: 0;
+    min-inline-size: 0;
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :where(.ps-Select__chips)
+    > .ps-Select__input {
+    min-inline-size: min(4rem, 100%);
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ .ps-Select__value {
+    flex: 1 1 0;
+    max-inline-size: max-content;
+  }
+
+  /* With chips, take their baseline rather than that of the basic trigger's visually hidden value. */
+  :where(.ps-TextField[data-label-placement='inline'] > .ps-TextField__wrapper > .ps-TextField__adornment--start)
+    ~ :where(.ps-TextField__input),
+  :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
+    ~ :where(.ps-Select__chips, .ps-Select__value, .ps-Select__trigger:not(.ps-Select__chips ~ .ps-Select__trigger)) {
+    align-self: first baseline;
+  }
+
+  :where(.ps-Select[data-label-placement='inline'] .ps-Select__value:empty)::before {
+    content: '\200b';
+  }
+
+  @media (forced-colors: active) {
+    /* Forced colours repaint transparent borders, so match the background instead. */
+    :where(.ps-TextField[data-label-placement='notched']) .ps-TextField__wrapper,
+    :where(.ps-Select[data-label-placement='notched']) .ps-Select__wrapper {
+      border-color: Canvas;
+    }
+  }
+}

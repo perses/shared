@@ -16,6 +16,7 @@ import { resolve } from 'path';
 
 const source = readFileSync(resolve(__dirname, './select.css'), 'utf-8');
 const forcedColors = source.slice(source.indexOf('@media (forced-colors: active)'));
+const STATUSES = ['error', 'warning', 'success', 'info'] as const;
 
 // jsdom cannot resolve token values; inspect declarations from rules matching synthetic elements.
 const css = source
@@ -63,6 +64,19 @@ function makeSelect(attributes: Record<string, string> = {}): {
   root.append(wrapper);
   document.body.append(root);
   return { root, wrapper, trigger };
+}
+
+/** The winning `outline` declaration for an element, or '' when none of the matching rules sets one. */
+function outlineOf(element: Element): string {
+  return styleRules()
+    .filter((rule) => element.matches(rule.selectorText))
+    .reduce((value, rule) => rule.style.getPropertyValue('outline') || value, '');
+}
+
+function makeOpenSelect(labelPlacement: string): HTMLElement {
+  const { wrapper } = makeSelect({ 'data-label-placement': labelPlacement });
+  wrapper.setAttribute('data-open', '');
+  return wrapper;
 }
 
 function makeChips(attributes: Record<string, string> = {}): {
@@ -142,7 +156,7 @@ describe('select.css', () => {
 
   it('wraps every default-styling rule in :where() so a single consumer class wins', () => {
     const unwrapped = styleRules()
-      .map((rule) => rule.selectorText)
+      .map((rule) => rule.selectorText.replace(/\s+/g, ' '))
       .filter((selector) => !selector.startsWith(':where('));
     // State and status rules are intentionally specific; defaults must stay zero-specificity.
     expect(unwrapped).toEqual([
@@ -152,10 +166,16 @@ describe('select.css', () => {
       '.ps-Select[data-disabled]',
       '.ps-Select[data-disabled] .ps-Text[data-disabled]',
       '.ps-Select__wrapper[data-disabled]',
-      ".ps-Select[data-status='error'] .ps-Select__wrapper",
-      ".ps-Select[data-status='warning'] .ps-Select__wrapper",
-      ".ps-Select[data-status='success'] .ps-Select__wrapper",
-      ".ps-Select[data-status='info'] .ps-Select__wrapper",
+      ...STATUSES.map((status) => `.ps-Select[data-status='${status}'] .ps-Select__wrapper`),
+      ".ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper",
+      ".ps-Select[data-label-placement='notched'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
+      ...STATUSES.map(
+        (status) => `.ps-Select[data-label-placement='notched'][data-status='${status}'] .ps-Select__wrapper`,
+      ),
+      ...STATUSES.map(
+        (status) =>
+          `.ps-Select[data-label-placement='notched'][data-status='${status}'] .ps-Select__wrapper > .ps-Select__label`,
+      ),
     ]);
   });
 
@@ -218,8 +238,39 @@ describe('select.css', () => {
     ['info', false],
   ])('colours the %s border from the status token (thickened=%s)', (status, thickened) => {
     const { wrapper } = makeSelect({ 'data-status': status });
-    expect(propertyFor(wrapper, 'border-color')).toBe(`var(--perses-status-border-${status})`);
-    expect(propertyFor(wrapper, 'box-shadow') !== '').toBe(thickened);
+    // Resolve the semantic token on the wrapper, where consumers can override it for a single control.
+    expect(propertyFor(wrapper, '--ps-field-border-color')).toBe(`var(--perses-status-border-${status})`);
+    expect(propertyFor(wrapper, '--ps-field-border-width')).toBe(
+      thickened ? 'var(--perses-border-width-md)' : 'var(--perses-border-width-sm)',
+    );
+    expect(propertyFor(wrapper, 'border')).toBe('var(--perses-border-width-sm) solid var(--ps-field-border-color)');
+  });
+
+  it.each(STATUSES)('leaves the focus ring and label of a top-label %s select unchanged', (status) => {
+    const { root, wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'top' });
+    const label = document.createElement('div');
+    label.className = 'ps-Select__label';
+    root.prepend(label);
+    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe('var(--perses-focus-ring-color)');
+    expect(propertyFor(label, 'color')).toBe('var(--perses-text-secondary)');
+  });
+
+  it.each(STATUSES)('colours the focus ring and the label of a notched-label %s select from the status', (status) => {
+    const { wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'notched' });
+    const label = document.createElement('div');
+    label.className = 'ps-Select__label';
+    wrapper.prepend(label);
+    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe(`var(--perses-status-solid-${status})`);
+    expect(propertyFor(label, 'color')).toBe(`var(--perses-status-text-${status})`);
+  });
+
+  it('draws the open state on the border only for a notched label, so other placements gain no ring', () => {
+    expect(outlineOf(makeOpenSelect('top'))).toBe('');
+    expect(outlineOf(makeOpenSelect('inline'))).toBe('');
+    // The notch border is the indicator for a notched label, so the outline is replaced rather than added.
+    expect(outlineOf(makeOpenSelect('notched'))).toBe('none');
+    expect(propertyFor(makeOpenSelect('notched'), '--ps-field-border-width')).toBe('var(--perses-focus-ring-width)');
+    expect(propertyFor(makeOpenSelect('notched'), '--ps-field-border-color')).toBe('var(--ps-field-focus-color)');
   });
 
   it('dims the disabled root once and not the disabled helper text again', () => {
@@ -251,8 +302,9 @@ describe('select.css', () => {
       (rule) => rule.selectorText === '.ps-Select__wrapper:has(.ps-Select__trigger:focus-visible)',
     );
     expect(ring?.style.getPropertyValue('outline')).toBe(
-      'var(--perses-focus-ring-width) solid var(--perses-focus-ring-color)',
+      'var(--perses-focus-ring-width) solid var(--ps-field-focus-color)',
     );
+    expect(propertyFor(makeSelect().wrapper, '--ps-field-focus-color')).toBe('var(--perses-focus-ring-color)');
     expect(ring?.style.getPropertyValue('outline-offset')).toBe('var(--perses-focus-ring-offset)');
   });
 
@@ -417,7 +469,7 @@ describe('select.css', () => {
 
   it('thickens the error and warning border when colours are forced, since box-shadow is dropped', () => {
     expect(forcedColors).toMatch(
-      /\.ps-Select\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
+      /\.ps-Select:not\(\[data-label-placement='notched'\]\)\[data-status='error'\] \.ps-Select__wrapper,\s*\.ps-Select:not\(\[data-label-placement='notched'\]\)\[data-status='warning'\] \.ps-Select__wrapper \{\s*border-width: var\(--perses-border-width-md\)/,
     );
   });
 

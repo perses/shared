@@ -120,6 +120,7 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
     slotProps,
   } = props;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLDivElement>(null);
   const hasSelectAll = selectAll !== undefined;
   // From `optionsByValue`, not `options`, so a selected value that dropped out of the current items keeps its label.
   const baseItems = useMemo(() => {
@@ -160,9 +161,11 @@ export function BasicEngine(props: SelectEngineProps): ReactElement {
       <SelectShell
         engine={props}
         wrapperRef={wrapperRef}
+        labelRef={labelRef}
         label={
           hasContent(label) ? (
             <BaseSelect.Label
+              ref={labelRef}
               className={clsx('ps-Select__label', slotProps?.label?.className)}
               style={slotProps?.label?.style}
             >
