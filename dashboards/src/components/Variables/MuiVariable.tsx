@@ -18,43 +18,31 @@ import { useListVariablePluginValues } from '@perses-dev/plugin-system';
 import type { ListVariableDefinition, TextVariableDefinition } from '@perses-dev/spec';
 import { DEFAULT_ALL_VALUE } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { MIN_VARIABLE_WIDTH } from '../../constants';
 import { useVariableDefinitionAndState, useVariableDefinitionActions } from '../../context';
 import { ListVariableListBoxProvider, ListVariableListBox } from './ListVariableListBox';
-import { useListVariableState, variableOptionToVariableValue } from './useListVariableState';
+import { useListVariableState, useSyncListVariableState, variableOptionToVariableValue } from './useListVariableState';
 import { getWidthPx } from './variableUtils';
 import type { VariableProps } from './variableUtils';
-
-/** MUI implementation, used when no `ComponentsProvider` is mounted. */
-export function MuiVariable({ name, source }: VariableProps): ReactElement {
-  const ctx = useVariableDefinitionAndState(name, source);
-  const kind = ctx.definition?.kind;
-  switch (kind) {
-    case 'TextVariable':
-      return <MuiTextVariable name={name} source={source} />;
-    case 'ListVariable':
-      return <MuiListVariable name={name} source={source} />;
-  }
-
-  return <div>Unsupported Variable Kind: ${kind}</div>;
-}
 
 const StyledPopper = (props: PopperProps): ReactElement => (
   <Popper {...props} sx={{ minWidth: 'fit-content' }} placement="bottom-start" />
 );
 
-function MuiListVariable({ name, source }: VariableProps): ReactElement {
+/** MUI implementation, used when no `ComponentsProvider` is mounted. */
+export function MuiListVariable({ name, source }: VariableProps): ReactElement {
   const ctx = useVariableDefinitionAndState(name, source);
   const definition = ctx.definition as ListVariableDefinition;
   const variablesOptionsQuery = useListVariablePluginValues(definition);
-  const { setVariableValue, setVariableLoading, setVariableOptions } = useVariableDefinitionActions();
+  const { setVariableValue } = useVariableDefinitionActions();
   const { selectedOptions, value, loading, options, viewOptions } = useListVariableState(
     definition?.spec,
     ctx.state,
     variablesOptionsQuery,
   );
+  useSyncListVariableState(name, source, { value, loading, options });
   const [inputWidth, setInputWidth] = useState(MIN_VARIABLE_WIDTH);
   // Used for multiple value variables, it will not clear variable input when selecting an option
   const [inputValue, setInputValue] = useState('');
@@ -69,25 +57,6 @@ function MuiListVariable({ name, source }: VariableProps): ReactElement {
     () => filterOptions(viewOptions, { inputValue, getOptionLabel: (o) => o.label }),
     [inputValue, viewOptions, filterOptions],
   );
-
-  // Update value when changed
-  useEffect(() => {
-    if (value) {
-      setVariableValue(name, value, source);
-    }
-  }, [setVariableValue, name, value, source]);
-
-  // Update loading when changed
-  useEffect(() => {
-    setVariableLoading(name, loading, source);
-  }, [setVariableLoading, name, loading, source]);
-
-  // Update options when changed
-  useEffect(() => {
-    if (options) {
-      setVariableOptions(name, options, source);
-    }
-  }, [setVariableOptions, name, options, source]);
 
   const handleGlobalSelect = useCallback(
     (options: VariableOption[]): void => {
@@ -216,7 +185,8 @@ function MuiListVariable({ name, source }: VariableProps): ReactElement {
   return autocompleteComponent;
 }
 
-function MuiTextVariable({ name, source }: VariableProps): ReactElement {
+/** MUI implementation, used when no `ComponentsProvider` is mounted. */
+export function MuiTextVariable({ name, source }: VariableProps): ReactElement {
   const ctx = useVariableDefinitionAndState(name, source);
   const state = ctx.state;
   const definition = ctx.definition as TextVariableDefinition;

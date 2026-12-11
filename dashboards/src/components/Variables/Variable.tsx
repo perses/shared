@@ -16,25 +16,38 @@ import type { ReactElement } from 'react';
 
 import { useVariableDefinitionAndState } from '../../context';
 import { ListVariable } from './ListVariable';
-import { MuiVariable } from './MuiVariable';
+import { MuiListVariable, MuiTextVariable } from './MuiVariable';
 import { TextVariable } from './TextVariable';
 import type { VariableProps } from './variableUtils';
 
-/** Renders the `next` version when a `ComponentsProvider` is mounted, otherwise the MUI one. */
-export function Variable(props: VariableProps): ReactElement {
-  const hasNextComponents = useNextComponents() !== undefined;
-  return hasNextComponents ? <NextVariable {...props} /> : <MuiVariable {...props} />;
-}
+export { useListVariableState } from './useListVariableState';
 
-function NextVariable({ name, source }: VariableProps): ReactElement {
-  const ctx = useVariableDefinitionAndState(name, source);
-  const kind = ctx.definition?.kind;
+/**
+ * Renders the input for a dashboard variable.
+ *
+ * When a `ComponentsProvider` is mounted, it renders with the next `Select` and `TextField` the host registered there,
+ * so the host decides which implementation is used. Until the host mounts one, it keeps the previous MUI implementation.
+ *
+ * With the next components, the All value of a multiple list variable stands alone: picking it replaces the other
+ * values and picking another value replaces it.
+ */
+export function Variable({ name, source }: VariableProps): ReactElement {
+  const hasNextComponents = useNextComponents() !== undefined;
+  const kind = useVariableDefinitionAndState(name, source).definition?.kind;
   switch (kind) {
     case 'TextVariable':
-      return <TextVariable name={name} source={source} />;
+      return hasNextComponents ? (
+        <TextVariable name={name} source={source} />
+      ) : (
+        <MuiTextVariable name={name} source={source} />
+      );
     case 'ListVariable':
-      return <ListVariable name={name} source={source} />;
+      return hasNextComponents ? (
+        <ListVariable name={name} source={source} />
+      ) : (
+        <MuiListVariable name={name} source={source} />
+      );
   }
 
-  return <div>Unsupported Variable Kind: ${kind}</div>;
+  return <div>Unsupported Variable Kind: {kind}</div>;
 }

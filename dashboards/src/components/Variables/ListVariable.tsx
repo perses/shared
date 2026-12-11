@@ -17,13 +17,36 @@ import type { VariableOption } from '@perses-dev/plugin-system';
 import { useListVariablePluginValues } from '@perses-dev/plugin-system';
 import type { ListVariableDefinition } from '@perses-dev/spec';
 import { DEFAULT_ALL_VALUE } from '@perses-dev/spec';
-import type { ReactElement } from 'react';
-import { useEffect, useState } from 'react';
+import type { CSSProperties, ReactElement } from 'react';
+import { useState } from 'react';
 
 import { useVariableDefinitionAndState, useVariableDefinitionActions } from '../../context';
-import { useListVariableState } from './useListVariableState';
+import { useListVariableState, useSyncListVariableState } from './useListVariableState';
 import { getWidthPx, resolveMultipleValue, VARIABLE_SLOT_PROPS } from './variableUtils';
 import type { VariableProps } from './variableUtils';
+
+const VISUALLY_HIDDEN: CSSProperties = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clipPath: 'inset(50%)',
+  whiteSpace: 'nowrap',
+};
+
+/** Shows the selected count, and names the row by its action for screen readers. `matching` is true while searching. */
+function SelectAllLabel({ count, matching }: { count: number; matching: boolean }): ReactElement {
+  return (
+    <>
+      <span aria-hidden="true">
+        <strong>{count}</strong> Selected
+      </span>
+      <span style={VISUALLY_HIDDEN}>
+        {matching ? 'Select all matching' : 'Select all'}, {count} selected
+      </span>
+    </>
+  );
+}
 
 export function ListVariable({ name, source }: VariableProps): ReactElement {
   const {
@@ -32,12 +55,13 @@ export function ListVariable({ name, source }: VariableProps): ReactElement {
   const ctx = useVariableDefinitionAndState(name, source);
   const definition = ctx.definition as ListVariableDefinition;
   const variablesOptionsQuery = useListVariablePluginValues(definition);
-  const { setVariableValue, setVariableLoading, setVariableOptions } = useVariableDefinitionActions();
+  const { setVariableValue } = useVariableDefinitionActions();
   const { selectedOptions, value, loading, options, viewOptions } = useListVariableState(
     definition?.spec,
     ctx.state,
     variablesOptionsQuery,
   );
+  useSyncListVariableState(name, source, { value, loading, options });
   const [inputValue, setInputValue] = useState('');
   const [typedText, setTypedText] = useState<string>();
 
@@ -45,28 +69,12 @@ export function ListVariable({ name, source }: VariableProps): ReactElement {
   const allowMultiple = definition?.spec.allowMultiple === true;
   const allowAllValue = definition?.spec.allowAllValue === true;
 
-  useEffect(() => {
-    if (value) {
-      setVariableValue(name, value, source);
-    }
-  }, [setVariableValue, name, value, source]);
-
-  useEffect(() => {
-    setVariableLoading(name, loading, source);
-  }, [setVariableLoading, name, loading, source]);
-
-  useEffect(() => {
-    if (options) {
-      setVariableOptions(name, options, source);
-    }
-  }, [setVariableOptions, name, options, source]);
-
   const handleValueChange = (next: SelectValue | SelectValue[] | null): void => {
     if (next === null) {
       setVariableValue(name, allowAllValue ? DEFAULT_ALL_VALUE : null, source);
     } else if (Array.isArray(next)) {
       const current = (selectedOptions as VariableOption[]).map((o) => o.value);
-      setVariableValue(name, resolveMultipleValue(next.map(String), current, allowAllValue), source);
+      setVariableValue(name, resolveMultipleValue(next.map(String), current, allowAllValue, inputValue !== ''), source);
     } else {
       setVariableValue(name, String(next), source);
     }
@@ -91,11 +99,7 @@ export function ListVariable({ name, source }: VariableProps): ReactElement {
         chips
         limitChips={3}
         selectAll={{
-          label: (
-            <span>
-              <strong>{selectedValues.length}</strong> Selected
-            </span>
-          ),
+          label: <SelectAllLabel count={selectedValues.length} matching={inputValue !== ''} />,
         }}
         value={selectedValues}
         onValueChange={handleValueChange}

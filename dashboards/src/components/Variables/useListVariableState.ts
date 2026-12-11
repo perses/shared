@@ -16,7 +16,9 @@ import { SORT_METHODS } from '@perses-dev/plugin-system';
 import type { ListVariableSpec, VariableValue } from '@perses-dev/spec';
 import { DEFAULT_ALL_VALUE } from '@perses-dev/spec';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+
+import { useVariableDefinitionActions } from '../../context';
 
 export function variableOptionToVariableValue(options: VariableOption | VariableOption[] | null): VariableValue {
   if (options === null) {
@@ -119,4 +121,29 @@ export function useListVariableState(
   }, [value, viewOptions]);
 
   return { value, loading, options, selectedOptions, viewOptions };
+}
+
+/** Writes the resolved value, loading flag, and fetched options of a list variable back to the variable store. */
+export function useSyncListVariableState(
+  name: string,
+  source: string | undefined,
+  { value, loading, options }: { value: VariableValue | undefined; loading: boolean; options?: VariableOption[] },
+): void {
+  const { setVariableValue, setVariableLoading, setVariableOptions } = useVariableDefinitionActions();
+
+  useEffect(() => {
+    if (value) {
+      setVariableValue(name, value, source);
+    }
+  }, [setVariableValue, name, value, source]);
+
+  useEffect(() => {
+    setVariableLoading(name, loading, source);
+  }, [setVariableLoading, name, loading, source]);
+
+  useEffect(() => {
+    if (options) {
+      setVariableOptions(name, options, source);
+    }
+  }, [setVariableOptions, name, options, source]);
 }

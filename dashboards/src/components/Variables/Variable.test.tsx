@@ -67,7 +67,12 @@ function renderVariable(
 
 const currentValue = (): unknown => JSON.parse(screen.getByTestId('value').textContent ?? 'null');
 const expectValue = (expected: unknown): Promise<void> => waitFor(() => expect(currentValue()).toEqual(expected));
-const selectAll = (): HTMLElement => screen.getByRole('option', { name: /Selected$/ });
+const selectAll = (): HTMLElement => screen.getByRole('option', { name: /^Select all/ });
+const optionNames = (): Array<string | null> =>
+  screen
+    .getAllByRole('option')
+    .filter((option) => !option.hasAttribute('data-select-all'))
+    .map((option) => option.textContent);
 
 async function openList(name: string, typed?: string): Promise<HTMLElement> {
   const trigger = screen.getByRole('combobox', { name });
@@ -100,9 +105,50 @@ describe('Variable', () => {
       renderVariable(textVariable(), undefined, false);
       expect(screen.getByRole('textbox', { name: 'namespace' })).toHaveClass('MuiInputBase-input');
     });
+
+    it.each([true, false])('names an unsupported kind (ComponentsProvider mounted: %s)', (nextComponents) => {
+      const definition = { kind: 'UnknownVariable', spec: { name: 'mystery' } } as unknown as VariableDefinition;
+      renderVariable(definition, undefined, nextComponents);
+      expect(screen.getByText('Unsupported Variable Kind: UnknownVariable')).toBeInTheDocument();
+    });
   });
 
   describe('ListVariable single', () => {
+    it('marks the field busy while the options load', async () => {
+      renderVariable(listVariable());
+      const trigger = screen.getByRole('combobox', { name: 'region' });
+      await waitFor(() => expect(trigger).toHaveAttribute('aria-busy', 'true'));
+
+      await expectValue('eu-west');
+      await waitFor(() => expect(trigger).not.toHaveAttribute('aria-busy', 'true'));
+    });
+
+    it('falls back to the first option when the stored value is not one of the options', async () => {
+      renderVariable(listVariable(), { region: 'ap-south' });
+
+      await expectValue('eu-west');
+      expect(screen.getByRole('combobox', { name: 'region' })).toHaveValue('eu-west');
+    });
+
+    it('orders the options with the configured sort and defaults to the first sorted one', async () => {
+      renderVariable(listVariable({ sort: 'alphabetical-asc' }));
+      await expectValue('eu-central');
+
+      await openList('region');
+
+      await waitFor(() => expect(optionNames()).toEqual(['eu-central', 'eu-west', 'us-east', 'us-west']));
+    });
+
+    it('stores the All value when it is picked and allowAllValue is set', async () => {
+      renderVariable(listVariable({ allowAllValue: true }));
+      await expectValue('eu-west');
+
+      await openList('region');
+      await waitFor(() => expect(optionNames()).toEqual(['All', ...REGIONS]));
+      pick(screen.getByRole('option', { name: 'All' }));
+
+      await expectValue(DEFAULT_ALL_VALUE);
+    });
     it('writes the picked option to the variable state', async () => {
       renderVariable(listVariable());
       await expectValue('eu-west');
@@ -134,12 +180,13 @@ describe('Variable', () => {
       expect(document.querySelectorAll('.ps-Select__chip[data-overflow]')).toHaveLength(1);
     });
 
-    it('shows the selected count as a mixed select-all row that the keyboard can reach', async () => {
+    it('names the select-all row by its action and shows the selected count as a mixed row the keyboard can reach', async () => {
       renderVariable(listVariable({ allowMultiple: true }), { region: ['eu-west'] });
       await expectValue(['eu-west']);
       await openList('region');
 
-      expect(selectAll()).toHaveTextContent('1 Selected');
+      expect(selectAll()).toHaveAccessibleName('Select all, 1 selected');
+      expect(selectAll().querySelector('[aria-hidden="true"]')).toHaveTextContent('1 Selected');
       expect(selectAll()).toHaveAttribute('aria-checked', 'mixed');
       expect(screen.queryByRole('checkbox')).toBeNull();
 
@@ -154,7 +201,8 @@ describe('Variable', () => {
       renderVariable(listVariable({ allowMultiple: true }), { region: ['us-east'] });
       await expectValue(['us-east']);
       const trigger = await openList('region', 'eu');
-      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['1 Selected', 'eu-west', 'eu-central']);
+      expect(selectAll()).toHaveAccessibleName('Select all matching, 1 selected');
+      expect(optionNames()).toEqual(['eu-west', 'eu-central']);
 
       pick(selectAll());
 
@@ -168,6 +216,28 @@ describe('Variable', () => {
       await openList('region');
 
       pick(selectAll());
+
+      await expectValue(DEFAULT_ALL_VALUE);
+    });
+
+    it('adds the matching options, not the All value, when select-all is toggled while the search matches "All"', async () => {
+      renderVariable(listVariable({ allowMultiple: true, allowAllValue: true }), { region: ['us-east'] });
+      await expectValue(['us-east']);
+      await openList('region', 'a');
+      await waitFor(() => expect(optionNames()).toEqual(['All', 'eu-central', 'us-east']));
+
+      pick(selectAll());
+
+      await expectValue(['us-east', 'eu-central']);
+    });
+
+    it('stores the All value when the All option itself is picked while searching', async () => {
+      renderVariable(listVariable({ allowMultiple: true, allowAllValue: true }), { region: ['us-east'] });
+      await expectValue(['us-east']);
+      await openList('region', 'all');
+      await waitFor(() => expect(optionNames()).toEqual(['All']));
+
+      pick(screen.getByRole('option', { name: 'All' }));
 
       await expectValue(DEFAULT_ALL_VALUE);
     });

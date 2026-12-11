@@ -44,14 +44,22 @@ export const getWidthPx = (inputValue: string, kind: 'list' | 'text'): number =>
 
 /**
  * With `allowAllValue`, All stands alone: picking it drops the others, picking anything else drops it, and an empty
- * selection means All.
+ * selection means All. While `searching`, a select-all press adds every match at once; All is dropped from such a
+ * press because it only matches by its label, so the matching options are kept instead.
  */
-export function resolveMultipleValue(next: string[], current: string[], allowAllValue: boolean): VariableValue {
+export function resolveMultipleValue(
+  next: string[],
+  current: string[],
+  allowAllValue: boolean,
+  searching: boolean,
+): VariableValue {
   if (!allowAllValue) return next;
-  if (next.length === 0) return DEFAULT_ALL_VALUE;
+  const added = next.filter((value) => !current.includes(value));
+  const values = searching && added.length > 1 ? next.filter((value) => value !== DEFAULT_ALL_VALUE) : next;
+  if (values.length === 0) return DEFAULT_ALL_VALUE;
   const hadAll = current.includes(DEFAULT_ALL_VALUE);
-  const hasAll = next.includes(DEFAULT_ALL_VALUE);
+  const hasAll = values.includes(DEFAULT_ALL_VALUE);
   if (hasAll && !hadAll) return DEFAULT_ALL_VALUE;
-  const others = next.filter((value) => value !== DEFAULT_ALL_VALUE);
+  const others = values.filter((value) => value !== DEFAULT_ALL_VALUE);
   return others.length === 0 ? DEFAULT_ALL_VALUE : others;
 }
