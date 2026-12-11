@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import type { ReactElement } from 'react';
@@ -498,6 +498,10 @@ describe('Select', () => {
   });
 
   describe('labelPlacement', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
     it.each(MODES)('renders the label above the wrapper by default, with no notch (%s)', (mode) => {
       renderSelect(modeProps(mode));
       const label = screen.getByText('Unit');
@@ -517,6 +521,7 @@ describe('Select', () => {
       expect(getRoot()).toHaveAttribute('data-label-placement', 'inside');
       expect(getWrapper().querySelector('.ps-Select__label')).toHaveClass('custom-label');
       expect(getWrapper().querySelector('.ps-Select__label')).toHaveTextContent('Unit');
+      expect(getTrigger()).toHaveAccessibleName('Unit');
       expect(notch).toHaveClass('ps-FieldNotch');
       expect(notch).toHaveAttribute('aria-hidden', 'true');
       expect(notch?.querySelector('legend')).toBeEmptyDOMElement();
@@ -530,6 +535,50 @@ describe('Select', () => {
       renderSelect({ ...modeProps(mode), labelPlacement: 'inside' });
       expect(getWrapper().querySelector('legend')).toHaveStyle({ width: '42px' });
       widthSpy.mockRestore();
+    });
+
+    it.each(MODES)('resizes the notch gap when the label resizes and stops observing on unmount (%s)', (mode) => {
+      const callbacks: ResizeObserverCallback[] = [];
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe = observe;
+          disconnect = disconnect;
+          unobserve = vi.fn();
+          constructor(callback: ResizeObserverCallback) {
+            callbacks.push(callback);
+          }
+        },
+      );
+      const widthSpy = vi
+        .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+        .mockReturnValue({ width: 42 } as DOMRect);
+      const { unmount } = renderSelect({ ...modeProps(mode), labelPlacement: 'inside' });
+      const legend = getWrapper().querySelector('legend');
+      expect(observe).toHaveBeenCalledWith(getWrapper().querySelector('.ps-Select__label'));
+      expect(legend).toHaveStyle({ width: '42px' });
+
+      widthSpy.mockReturnValue({ width: 80 } as DOMRect);
+      act(() => {
+        for (const callback of callbacks) callback([], {} as ResizeObserver);
+      });
+      expect(legend).toHaveStyle({ width: '80px' });
+
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
+
+    it.each(MODES)('opens the list when an inside label is pressed, unlike a top label (%s)', async (mode) => {
+      const { unmount } = renderSelect({ ...modeProps(mode), labelPlacement: 'top' });
+      await userEvent.click(screen.getByText('Unit'));
+      expect(screen.queryByRole('listbox')).toBeNull();
+      unmount();
+
+      renderSelect({ ...modeProps(mode), labelPlacement: 'inside' });
+      await userEvent.click(screen.getByText('Unit'));
+      expect(await screen.findByRole('listbox')).toBeInTheDocument();
     });
 
     it.each(MODES)('falls back to the top placement with only an aria-label (%s)', (mode) => {

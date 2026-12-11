@@ -16,6 +16,7 @@ import { resolve } from 'path';
 
 const source = readFileSync(resolve(__dirname, './select.css'), 'utf-8');
 const forcedColors = source.slice(source.indexOf('@media (forced-colors: active)'));
+const STATUSES = ['error', 'warning', 'success', 'info'] as const;
 
 // jsdom cannot resolve token values; inspect declarations from rules matching synthetic elements.
 const css = source
@@ -63,6 +64,19 @@ function makeSelect(attributes: Record<string, string> = {}): {
   root.append(wrapper);
   document.body.append(root);
   return { root, wrapper, trigger };
+}
+
+/** The winning `outline` declaration for an element, or '' when none of the matching rules sets one. */
+function outlineOf(element: Element): string {
+  return styleRules()
+    .filter((rule) => element.matches(rule.selectorText))
+    .reduce((value, rule) => rule.style.getPropertyValue('outline') || value, '');
+}
+
+function makeOpenSelect(labelPlacement: string): HTMLElement {
+  const { wrapper } = makeSelect({ 'data-label-placement': labelPlacement });
+  wrapper.setAttribute('data-open', '');
+  return wrapper;
 }
 
 function makeChips(attributes: Record<string, string> = {}): {
@@ -152,14 +166,15 @@ describe('select.css', () => {
       '.ps-Select[data-disabled]',
       '.ps-Select[data-disabled] .ps-Text[data-disabled]',
       '.ps-Select__wrapper[data-disabled]',
-      ...['error', 'warning', 'success', 'info'].map(
-        (status) => `.ps-Select[data-status='${status}'] > .ps-Select__wrapper`,
-      ),
-      ".ps-Select:is([data-status='error'], [data-status='warning']) > .ps-Select__wrapper",
+      ...STATUSES.map((status) => `.ps-Select[data-status='${status}'] .ps-Select__wrapper`),
+      ".ps-Select:is([data-status='error'], [data-status='warning']) .ps-Select__wrapper",
       ".ps-Select[data-label-placement='inside'] .ps-Select__wrapper:is(:has(.ps-Select__trigger:focus-visible), [data-open])",
-      ...['error', 'warning', 'success', 'info'].map(
+      ...STATUSES.map(
+        (status) => `.ps-Select[data-label-placement='inside'][data-status='${status}'] .ps-Select__wrapper`,
+      ),
+      ...STATUSES.map(
         (status) =>
-          `.ps-Select[data-status='${status}'] > .ps-Select__label, .ps-Select[data-status='${status}'] > .ps-Select__wrapper > .ps-Select__label`,
+          `.ps-Select[data-label-placement='inside'][data-status='${status}'] .ps-Select__wrapper > .ps-Select__label`,
       ),
     ]);
   });
@@ -221,19 +236,41 @@ describe('select.css', () => {
     ['warning', true],
     ['success', false],
     ['info', false],
-  ])('colours the %s border, focus ring and label from the status tokens (thickened=%s)', (status, thickened) => {
-    const { root, wrapper } = makeSelect({ 'data-status': status });
-    const label = document.createElement('div');
-    label.className = 'ps-Select__label';
-    root.prepend(label);
-    // Resolve the semantic tokens on the slots, where consumers can override them for a single control.
+  ])('colours the %s border from the status token (thickened=%s)', (status, thickened) => {
+    const { wrapper } = makeSelect({ 'data-status': status });
+    // Resolve the semantic token on the wrapper, where consumers can override it for a single control.
     expect(propertyFor(wrapper, '--ps-field-border-color')).toBe(`var(--perses-status-border-${status})`);
-    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe(`var(--perses-status-solid-${status})`);
-    expect(propertyFor(label, 'color')).toBe(`var(--perses-status-text-${status})`);
     expect(propertyFor(wrapper, '--ps-field-border-width')).toBe(
       thickened ? 'var(--perses-border-width-md)' : 'var(--perses-border-width-sm)',
     );
     expect(propertyFor(wrapper, 'border')).toBe('var(--perses-border-width-sm) solid var(--ps-field-border-color)');
+  });
+
+  it.each(STATUSES)('leaves the focus ring and label of a top-label %s select unchanged', (status) => {
+    const { root, wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'top' });
+    const label = document.createElement('div');
+    label.className = 'ps-Select__label';
+    root.prepend(label);
+    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe('var(--perses-focus-ring-color)');
+    expect(propertyFor(label, 'color')).toBe('var(--perses-text-secondary)');
+  });
+
+  it.each(STATUSES)('colours the focus ring and the label of an inside-label %s select from the status', (status) => {
+    const { wrapper } = makeSelect({ 'data-status': status, 'data-label-placement': 'inside' });
+    const label = document.createElement('div');
+    label.className = 'ps-Select__label';
+    wrapper.prepend(label);
+    expect(propertyFor(wrapper, '--ps-field-focus-color')).toBe(`var(--perses-status-solid-${status})`);
+    expect(propertyFor(label, 'color')).toBe(`var(--perses-status-text-${status})`);
+  });
+
+  it('draws the open state on the border only for an inside label, so other placements gain no ring', () => {
+    expect(outlineOf(makeOpenSelect('top'))).toBe('');
+    expect(outlineOf(makeOpenSelect('inline'))).toBe('');
+    // The notch border is the indicator for an inside label, so the outline is replaced rather than added.
+    expect(outlineOf(makeOpenSelect('inside'))).toBe('none');
+    expect(propertyFor(makeOpenSelect('inside'), '--ps-field-border-width')).toBe('var(--perses-focus-ring-width)');
+    expect(propertyFor(makeOpenSelect('inside'), '--ps-field-border-color')).toBe('var(--ps-field-focus-color)');
   });
 
   it('dims the disabled root once and not the disabled helper text again', () => {
