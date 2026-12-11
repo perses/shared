@@ -487,11 +487,15 @@ describe('select.css', () => {
       ['sm', 'xs'],
       ['md', 'sm'],
       ['lg', 'sm'],
-    ])('sizes the chip row of a %s field like a %s chip', (size, chipStep) => {
-      const { wrapper } = makeChips({ 'data-size': size });
-      expect(propertyFor(wrapper, '--ps-select-chip-row')).toBe(
-        `var(--perses-chip-size-${chipStep}, var(--perses-selection-control-size-${chipStep}))`,
+    ])('sizes the chip row of a %s field like a rendered %s chip', (size, chipStep) => {
+      const { wrapper, chip } = makeChips({ 'data-size': size });
+      // The chip's text line plus borders outgrows the chip-size token, so the row takes whichever is taller.
+      expect(propertyFor(wrapper, '--ps-select-chip-row').replace(/\s+/g, ' ')).toBe(
+        `max( var(--perses-chip-size-${chipStep}, var(--perses-selection-control-size-${chipStep})), calc( ` +
+          `var(--perses-font-size-${chipStep}) * var(--perses-line-height-normal) + 2 * ` +
+          `var(--perses-chip-border-width, var(--perses-border-width-sm)) ) )`,
       );
+      expect(propertyFor(chip, 'box-sizing')).toBe('border-box');
     });
 
     // The chips can span several rows, or collapse to one row with "+N". A bottom-aligned end group one chip row tall

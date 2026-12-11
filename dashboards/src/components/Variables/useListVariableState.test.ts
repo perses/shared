@@ -11,10 +11,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useListVariableState } from '@perses-dev/dashboards';
 import type { VariableOption } from '@perses-dev/plugin-system';
 import type { VariableValue } from '@perses-dev/spec';
 import { renderHook } from '@testing-library/react';
+
+import { useListVariableState } from './useListVariableState';
 
 /**
  * Builder shortcut used in test to build a dummy option from value.

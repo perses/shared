@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-export { ComponentsProvider, useComponents } from './contexts/ComponentsProvider';
+export { ComponentsProvider, useComponents, useNextComponents } from './contexts/ComponentsProvider';
 export type {
   PersesComponents,
   PersesIcons,

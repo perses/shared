@@ -37,3 +37,12 @@ export function useComponents(): ComponentsContextValue {
   }
   return ctx;
 }
+
+/**
+ * Like `useComponents`, but returns `undefined` instead of throwing when no `ComponentsProvider` is mounted. Library
+ * components migrating to the next components use it to render with the components the host registered once a
+ * provider is mounted, and keep their previous implementation until then.
+ */
+export function useNextComponents(): ComponentsContextValue | undefined {
+  return useContext(ComponentsContext);
+}
