@@ -46,14 +46,10 @@ export const OptionsEditorControl = ({ label, control, description }: OptionsEdi
             <InfoTooltip description={description} enterDelay={100}>
               <IconButton
                 size="small"
+                aria-label={typeof label === 'string' ? `More information about ${label}` : 'More information'}
                 sx={(theme) => ({ borderRadius: theme.shape.borderRadius, padding: '4x', margin: '0 2px' })}
               >
-                <InformationOutlineIcon
-                  aria-describedby="info-tooltip"
-                  aria-hidden={false}
-                  fontSize="inherit"
-                  sx={{ color: (theme) => theme.palette.grey[700] }}
-                />
+                <InformationOutlineIcon fontSize="inherit" sx={{ color: (theme) => theme.palette.grey[700] }} />
               </IconButton>
             </InfoTooltip>
           )}
