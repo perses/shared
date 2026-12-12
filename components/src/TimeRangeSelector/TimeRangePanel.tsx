@@ -1,0 +1,130 @@
+// Copyright The Perses Authors
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import { Box, Divider, Stack } from '@mui/material';
+import type { TimeRangeValue } from '@perses-dev/spec';
+import type { ReactElement } from 'react';
+import { useState } from 'react';
+
+import type { TimeOption } from '../model';
+import type { TimeZoneOption } from '../model/timeZoneOption';
+import { QuickTimeRanges } from './QuickTimeRanges';
+import { RecentTimeRanges } from './RecentTimeRanges';
+import { useRecentTimeRanges, useWeekStartsOn } from './storage';
+import { TimeRangeCalendar } from './TimeRangeCalendar';
+import { TimeRangeForm } from './TimeRangeForm';
+import { TimeZoneSettings } from './TimeZoneSettings';
+import type { TimeRangeField, TimeRangeInputs } from './utils';
+import { convertTimeRangeInputs, toTimeRangeInputs } from './utils';
+
+export interface TimeRangePanelProps {
+  value: TimeRangeValue;
+  timeOptions: TimeOption[];
+  timeZone: string;
+  timeZoneOptions: TimeZoneOption[];
+  showCustomTimeRange: boolean;
+  onChange: (value: TimeRangeValue) => void;
+  onClose: () => void;
+  onTimeZoneChange?: (timeZone: TimeZoneOption) => void;
+}
+
+const FORM_COLUMN_WIDTH = 320;
+// Fits the 320px wide calendar and its padding.
+const QUICK_RANGES_COLUMN_WIDTH = 360;
+
+/**
+ * Content of the time range selector popover: custom range form and recent searches on the left, quick ranges (or a
+ * calendar while picking a date) on the right, time zone settings at the bottom.
+ */
+export function TimeRangePanel({
+  value,
+  timeOptions,
+  timeZone,
+  timeZoneOptions,
+  showCustomTimeRange,
+  onChange,
+  onClose,
+  onTimeZoneChange,
+}: TimeRangePanelProps): ReactElement {
+  const [inputs, setInputs] = useState<TimeRangeInputs>(() => toTimeRangeInputs(value, timeZone));
+  const [calendarField, setCalendarField] = useState<TimeRangeField>();
+  const { recentTimeRanges, addRecentTimeRange } = useRecentTimeRanges();
+  const [weekStartsOn, setWeekStartsOn] = useWeekStartsOn();
+
+  const handleApply = (next: TimeRangeValue): void => {
+    addRecentTimeRange(next);
+    onChange(next);
+  };
+
+  const handleReset = (): void => {
+    setInputs(toTimeRangeInputs(value, timeZone));
+    setCalendarField(undefined);
+  };
+
+  const handleCalendarSelect = (field: TimeRangeField, day: string): void => {
+    setInputs({ ...inputs, [field]: `${day} ${field === 'from' ? '00:00:00' : '23:59:59'}` });
+    setCalendarField(field === 'from' ? 'to' : undefined);
+  };
+
+  const handleTimeZoneChange = (option: TimeZoneOption): void => {
+    setInputs(convertTimeRangeInputs(inputs, timeZone, option.value));
+    onTimeZoneChange?.(option);
+  };
+
+  return (
+    <Box>
+      <Stack direction={{ xs: 'column', sm: 'row' }}>
+        {showCustomTimeRange && (
+          <>
+            <Stack divider={<Divider />} sx={{ width: { xs: '100%', sm: FORM_COLUMN_WIDTH }, flexShrink: 0 }}>
+              <TimeRangeForm
+                inputs={inputs}
+                timeZone={timeZone}
+                calendarField={calendarField}
+                onInputsChange={setInputs}
+                onCalendarFieldChange={setCalendarField}
+                onApply={handleApply}
+                onReset={handleReset}
+              />
+              <RecentTimeRanges recentTimeRanges={recentTimeRanges} timeZone={timeZone} onSelect={onChange} />
+            </Stack>
+            <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' } }} />
+            <Divider sx={{ display: { sm: 'none' } }} />
+          </>
+        )}
+        <Box sx={{ width: { xs: '100%', sm: QUICK_RANGES_COLUMN_WIDTH }, flexShrink: 0 }}>
+          {calendarField ? (
+            <TimeRangeCalendar
+              field={calendarField}
+              inputs={inputs}
+              timeZone={timeZone}
+              weekStartsOn={weekStartsOn}
+              onSelect={handleCalendarSelect}
+              onClose={() => setCalendarField(undefined)}
+            />
+          ) : (
+            <QuickTimeRanges value={value} timeOptions={timeOptions} onSelect={onChange} onClose={onClose} />
+          )}
+        </Box>
+      </Stack>
+      <Divider />
+      <TimeZoneSettings
+        timeZone={timeZone}
+        timeZoneOptions={timeZoneOptions}
+        onTimeZoneChange={onTimeZoneChange ? handleTimeZoneChange : undefined}
+        weekStartsOn={weekStartsOn}
+        onWeekStartsOnChange={setWeekStartsOn}
+      />
+    </Box>
+  );
+}

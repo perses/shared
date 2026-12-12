@@ -1,0 +1,232 @@
+// Copyright The Perses Authors
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  InputAdornment,
+  List,
+  ListItem,
+  ListItemButton,
+  ListItemText,
+  ListSubheader,
+  Stack,
+  TextField,
+  Typography,
+} from '@mui/material';
+import type { DurationString, RelativeTimeRange, TimeRangeValue } from '@perses-dev/spec';
+import { isDurationString, isRelativeTimeRange } from '@perses-dev/spec';
+import CloseIcon from 'mdi-material-ui/Close';
+import DeleteOutlineIcon from 'mdi-material-ui/DeleteOutline';
+import MagnifyIcon from 'mdi-material-ui/Magnify';
+import PlusIcon from 'mdi-material-ui/Plus';
+import type { FormEvent, KeyboardEvent, ReactElement } from 'react';
+import { useId, useState } from 'react';
+
+import type { TimeOption } from '../model';
+import { buildRelativeTimeOption } from '../model';
+import { useCustomDurations } from './storage';
+import { getDurationMs, parseDurationInput } from './utils';
+
+export interface QuickTimeRangesProps {
+  value: TimeRangeValue;
+  timeOptions: TimeOption[];
+  onSelect: (value: RelativeTimeRange) => void;
+  onClose: () => void;
+}
+
+interface QuickTimeOption extends TimeOption {
+  isCustom: boolean;
+}
+
+const DURATION_UNITS = [
+  { value: 's', label: 'seconds' },
+  { value: 'm', label: 'minutes' },
+  { value: 'h', label: 'hours' },
+  { value: 'd', label: 'days' },
+  { value: 'w', label: 'weeks' },
+  { value: 'y', label: 'years' },
+];
+
+/**
+ * Insert the user's custom durations among the configured options, ordered by duration.
+ */
+function buildQuickTimeOptions(timeOptions: TimeOption[], customDurations: DurationString[]): QuickTimeOption[] {
+  const options: QuickTimeOption[] = [];
+  for (const option of timeOptions) {
+    if (!options.some((item) => item.value.pastDuration === option.value.pastDuration)) {
+      options.push({ ...option, isCustom: false });
+    }
+  }
+  for (const duration of customDurations) {
+    if (options.some((item) => item.value.pastDuration === duration)) continue;
+    const durationMs = getDurationMs(duration);
+    const index = options.findIndex((item) => getDurationMs(item.value.pastDuration) > durationMs);
+    options.splice(index === -1 ? options.length : index, 0, { ...buildRelativeTimeOption(duration), isCustom: true });
+  }
+  return options;
+}
+
+function filterQuickTimeOptions(options: QuickTimeOption[], search: string): QuickTimeOption[] {
+  const query = search.trim().toLowerCase();
+  if (query === '') {
+    return options;
+  }
+  const filtered = options.filter(
+    (option) => option.display.toLowerCase().includes(query) || option.value.pastDuration.includes(query),
+  );
+  const typedDuration = parseDurationInput(query);
+  if (typedDuration && !filtered.some((option) => option.value.pastDuration === typedDuration)) {
+    filtered.unshift({ ...buildRelativeTimeOption(typedDuration), isCustom: false });
+  }
+  return filtered;
+}
+
+/**
+ * Searchable list of relative time ranges. Users can add their own "Last ..." ranges, saved in the local storage.
+ */
+export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: QuickTimeRangesProps): ReactElement {
+  const subheaderId = useId();
+  const [search, setSearch] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [unit, setUnit] = useState('m');
+  const { customDurations, addCustomDuration, removeCustomDuration } = useCustomDurations();
+
+  const options = filterQuickTimeOptions(buildQuickTimeOptions(timeOptions, customDurations), search);
+  const selectedDuration = isRelativeTimeRange(value) && value.end === undefined ? value.pastDuration : undefined;
+  const customDuration = /^\d+$/.test(amount) && Number(amount) > 0 ? `${Number(amount)}${unit}` : undefined;
+
+  const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
+    const [firstOption] = options;
+    if (event.key === 'Enter' && firstOption) {
+      event.preventDefault();
+      onSelect(firstOption.value);
+    }
+  };
+
+  const handleCreate = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (customDuration && isDurationString(customDuration)) {
+      addCustomDuration(customDuration);
+      setIsCreating(false);
+      setAmount('');
+    }
+  };
+
+  return (
+    <Stack sx={{ height: '100%' }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.5 }}>
+        <TextField
+          size="small"
+          fullWidth
+          placeholder="Search or type e.g. 2m, 5 sec"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          onKeyDown={handleSearchKeyDown}
+          slotProps={{
+            htmlInput: { 'aria-label': 'Search or type a relative time range' },
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <MagnifyIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+        />
+        <IconButton size="small" aria-label="Close" onClick={onClose}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </Stack>
+      <List
+        dense
+        aria-labelledby={subheaderId}
+        sx={{ flexGrow: 1, overflowY: 'auto', maxHeight: 320 }}
+      >
+        {options.map((option) => (
+          <ListItem
+            key={option.value.pastDuration}
+            disablePadding
+            secondaryAction={
+              option.isCustom && (
+                <IconButton
+                  size="small"
+                  edge="end"
+                  aria-label={`Remove ${option.display}`}
+                  onClick={() => removeCustomDuration(option.value.pastDuration)}
+                >
+                  <DeleteOutlineIcon fontSize="small" />
+                </IconButton>
+              )
+            }
+          >
+            <ListItemButton
+              selected={option.value.pastDuration === selectedDuration}
+              aria-current={option.value.pastDuration === selectedDuration ? 'true' : undefined}
+              onClick={() => onSelect(option.value)}
+            >
+              <ListItemText primary={option.display} />
+            </ListItemButton>
+          </ListItem>
+        ))}
+        {options.length === 0 && (
+          <ListItem>
+            <ListItemText secondary="No matching time range" />
+          </ListItem>
+        )}
+      </List>
+      <Divider />
+      <Box sx={{ p: 1 }}>
+        {isCreating ? (
+          <Stack component="form" direction="row" alignItems="center" gap={1} onSubmit={handleCreate} noValidate>
+            <Typography>Last</Typography>
+            <TextField
+              size="small"
+              type="number"
+              value={amount}
+              onChange={(event) => setAmount(event.target.value)}
+              slotProps={{ htmlInput: { min: 1, 'aria-label': 'Amount' } }}
+              sx={{ width: 80 }}
+            />
+            <TextField
+              select
+              size="small"
+              value={unit}
+              onChange={(event) => setUnit(event.target.value)}
+              slotProps={{ select: { native: true }, htmlInput: { 'aria-label': 'Unit' } }}
+            >
+              {DURATION_UNITS.map((item) => (
+                <option key={item.value} value={item.value}>
+                  {item.label}
+                </option>
+              ))}
+            </TextField>
+            <Button type="submit" variant="contained" disabled={!customDuration}>
+              Save
+            </Button>
+            <IconButton size="small" aria-label="Cancel custom time range" onClick={() => setIsCreating(false)}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+        ) : (
+          <Button size="small" startIcon={<PlusIcon />} sx={{ height: 37 }} onClick={() => setIsCreating(true)}>
+            Create a custom &quot;Last…&quot; range
+          </Button>
+        )}
+      </Box>
+    </Stack>
+  );
+}
