@@ -11,14 +11,16 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { LayoutDefinition } from '@perses-dev/spec';
+import type { GridDefinition, LayoutDefinition } from '@perses-dev/spec';
 import { createStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 
 import type { PanelGroupSlice } from './panel-group-slice';
-import { createPanelGroupSlice } from './panel-group-slice';
+import { createPanelGroupSlice, selectActivePanelGroupOrder } from './panel-group-slice';
+import type { ViewPanelSlice } from './view-panel-slice';
+import { createViewPanelSlice } from './view-panel-slice';
 
 const layouts: LayoutDefinition[] = [
   {
@@ -51,8 +53,16 @@ function setup(definitions: LayoutDefinition[] = layouts): {
   return { store, sourceId, destinationId };
 }
 
-function createPanelGroupStore(definitions: LayoutDefinition[]): StoreApi<PanelGroupSlice> {
-  return createStore<PanelGroupSlice>()(immer(devtools(createPanelGroupSlice(definitions))));
+// setActiveTab depends on the view panel slice.
+function createPanelGroupStore(definitions: LayoutDefinition[]): StoreApi<PanelGroupSlice & ViewPanelSlice> {
+  return createStore<PanelGroupSlice & ViewPanelSlice>()(
+    immer(
+      devtools((...args) => ({
+        ...createPanelGroupSlice(definitions)(...args),
+        ...createViewPanelSlice()(...args),
+      })),
+    ),
+  );
 }
 
 it.each(['source first', 'destination first'])('moves panel references and repeat settings (%s)', (order) => {
@@ -172,4 +182,119 @@ it('keeps the layout visibility on the panel group', () => {
   ]);
   const { panelGroups, panelGroupOrder } = store.getState();
   expect(panelGroups[panelGroupOrder[0] ?? -1]?.visibility).toEqual(visibility);
+});
+
+describe('tabs layout', () => {
+  const tabsLayouts: LayoutDefinition[] = [
+    {
+      kind: 'Tabs',
+      spec: {
+        defaultTab: 1,
+        tabs: [
+          {
+            name: 'overview',
+            display: { name: 'Overview' },
+            layouts: [
+              {
+                kind: 'Grid',
+                spec: {
+                  display: { title: 'CPU', collapse: { open: false } },
+                  items: [{ x: 0, y: 0, width: 12, height: 4, content: { $ref: '#/spec/panels/cpu' } }],
+                },
+              },
+              { kind: 'Grid', spec: { display: { title: 'Memory' }, items: [] } },
+            ],
+          },
+          { name: 'details', layouts: [] },
+        ],
+      },
+    },
+  ];
+
+  it('loads each tab with its own panel group order and keeps grid mode unset', () => {
+    const { panelGroups, panelGroupOrder, tabs, defaultTab } = createPanelGroupStore(tabsLayouts).getState();
+    expect(panelGroupOrder).toEqual([]);
+    expect(defaultTab).toBe(1);
+    expect(tabs).toHaveLength(2);
+    const [overview, details] = tabs ?? [];
+    expect(overview).toMatchObject({ name: 'overview', display: { name: 'Overview' } });
+    expect(details).toMatchObject({ name: 'details', panelGroupOrder: [] });
+    expect(details?.display).toBeUndefined();
+    // No group is created for the Tabs layout itself.
+    expect(Object.keys(panelGroups)).toHaveLength(2);
+    const [cpuId, memoryId] = overview?.panelGroupOrder ?? [];
+    expect(panelGroups[cpuId ?? -1]).toMatchObject({ title: 'CPU', isCollapsed: true });
+    expect(Object.values(panelGroups[cpuId ?? -1]?.itemPanelKeys ?? {})).toEqual(['cpu']);
+    expect(panelGroups[memoryId ?? -1]).toMatchObject({ title: 'Memory', isCollapsed: false });
+    expect(new Set(tabs?.map((tab) => tab.id)).size).toBe(2);
+  });
+
+  it('activates the default tab and exposes its panel group order as the active order', () => {
+    const state = createPanelGroupStore(tabsLayouts).getState();
+    const details = state.tabs?.[1];
+    expect(state.activeTabId).toBe(details?.id);
+    expect(selectActivePanelGroupOrder(state)).toBe(details?.panelGroupOrder);
+  });
+
+  it('falls back to the first tab when defaultTab is not set', () => {
+    const [tabsLayout] = tabsLayouts;
+    if (tabsLayout?.kind !== 'Tabs') throw new Error('Missing tabs layout');
+    const state = createPanelGroupStore([{ kind: 'Tabs', spec: { tabs: tabsLayout.spec.tabs } }]).getState();
+    expect(state.defaultTab).toBeUndefined();
+    expect(state.activeTabId).toBe(state.tabs?.[0]?.id);
+  });
+
+  it('uses the top-level order as the active order for grid dashboards', () => {
+    const state = createPanelGroupStore(layouts).getState();
+    expect(state.tabs).toBeUndefined();
+    expect(state.activeTabId).toBeUndefined();
+    expect(selectActivePanelGroupOrder(state)).toBe(state.panelGroupOrder);
+    expect(state.panelGroupOrder).toHaveLength(2);
+  });
+});
+
+// Rejected by the server, but possible from the JSON editor.
+const grid = (title: string): GridDefinition => ({ kind: 'Grid', spec: { display: { title }, items: [] } });
+const tabs = (...names: string[]): LayoutDefinition => ({
+  kind: 'Tabs',
+  spec: { tabs: names.map((name) => ({ name, layouts: [grid(`${name} group`)] })) },
+});
+
+function tabGroupTitles(state: PanelGroupSlice): Array<[string, Array<string | undefined>]> {
+  return (state.tabs ?? []).map((tab) => [tab.name, tab.panelGroupOrder.map((id) => state.panelGroups[id]?.title)]);
+}
+
+describe('invalid layouts', () => {
+  it('loads a tabs layout without tabs with a single empty tab, as a dashboard using the tabs layout has at least one', () => {
+    const state = createPanelGroupStore([{ kind: 'Tabs', spec: { tabs: [] } }]).getState();
+    expect(state.tabs).toEqual([
+      { id: expect.any(Number), name: 'tab_1', display: { name: 'Tab 1' }, panelGroupOrder: [] },
+    ]);
+    expect(state.activeTabId).toBe(state.tabs?.[0]?.id);
+    expect(selectActivePanelGroupOrder(state)).toEqual([]);
+  });
+
+  it('keeps the grid layouts placed before or after the tabs layout in the first tab', () => {
+    const state = createPanelGroupStore([grid('before'), tabs('first', 'second'), grid('after')]).getState();
+    expect(tabGroupTitles(state)).toEqual([
+      ['first', ['before', 'first group', 'after']],
+      ['second', ['second group']],
+    ]);
+    expect(state.panelGroupOrder).toEqual([]);
+    expect(Object.keys(state.panelGroups)).toHaveLength(4);
+  });
+
+  it('keeps the tabs of every tabs layout', () => {
+    const state = createPanelGroupStore([tabs('first'), tabs('second')]).getState();
+    expect(tabGroupTitles(state)).toEqual([
+      ['first', ['first group']],
+      ['second', ['second group']],
+    ]);
+  });
+
+  it('keeps the grid layouts in a single tab when the tabs layout has no tabs', () => {
+    const state = createPanelGroupStore([grid('before'), { kind: 'Tabs', spec: { tabs: [] } }]).getState();
+    expect(state.tabs).toHaveLength(1);
+    expect(selectActivePanelGroupOrder(state).map((id) => state.panelGroups[id]?.title)).toEqual(['before']);
+  });
 });

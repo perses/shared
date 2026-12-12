@@ -12,6 +12,7 @@
 // limitations under the License.
 
 import type { PanelGroupId } from '@perses-dev/plugin-system';
+import type { WritableDraft } from 'immer';
 import type { StateCreator } from 'zustand';
 
 import type { PanelGroupDefinition, PanelGroupItemId } from '../../model';
@@ -68,6 +69,7 @@ export function createViewPanelSlice(
           panelRef: undefined,
           panelGroupItemId: panelGroupItemId,
         };
+        activateTabOfViewedPanel(state);
         const panelRef = findPanelRefOfPanelGroupItemId(get().panelGroups, panelGroupItemId);
         if (setViewPanelRef) {
           setViewPanelRef(panelRef);
@@ -80,16 +82,34 @@ export function createViewPanelSlice(
         const currentPanelRef =
           state.viewPanel.panelRef ??
           findPanelRefOfPanelGroupItemId(state.panelGroups, state.viewPanel.panelGroupItemId);
-        if (areViewPanelRefsEqual(currentPanelRef, panelRef)) {
-          return;
+        if (!areViewPanelRefsEqual(currentPanelRef, panelRef)) {
+          state.viewPanel = {
+            panelGroupItemId: undefined,
+            panelRef,
+          };
         }
-        state.viewPanel = {
-          panelGroupItemId: undefined,
-          panelRef,
-        };
+        // Also applied when the viewed panel didn't change, so it overrides the URL tab.
+        activateTabOfViewedPanel(state);
       });
     },
   });
+}
+
+/**
+ * In tabs mode, displays the tab holding the panel viewed in full screen, as only the active tab is rendered.
+ */
+function activateTabOfViewedPanel(state: WritableDraft<ViewPanelSlice & PanelGroupSlice>): void {
+  if (state.tabs === undefined) {
+    return;
+  }
+  const viewed = getViewPanelGroupId(state.panelGroups, state.viewPanel.panelGroupItemId, state.viewPanel.panelRef);
+  if (viewed === undefined) {
+    return;
+  }
+  const tab = state.tabs.find((candidate) => candidate.panelGroupOrder.includes(viewed.panelGroupId));
+  if (tab !== undefined) {
+    state.activeTabId = tab.id;
+  }
 }
 
 function areViewPanelRefsEqual(left?: VirtualPanelRef, right?: VirtualPanelRef): boolean {

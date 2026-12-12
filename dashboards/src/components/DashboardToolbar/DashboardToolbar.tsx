@@ -25,6 +25,7 @@ import { AddPanelButton } from '../AddPanelButton';
 import { EditAnnotationsButton } from '../Annotations/EditAnnotationsButton';
 import { EditDashboardLinksButton } from '../DashboardLinks';
 import { DashboardStickyToolbar } from '../DashboardStickyToolbar';
+import { LayoutModeSwitch } from '../DashboardTabs';
 import { EditDatasourcesButton } from '../Datasources';
 import { DownloadButton } from '../DownloadButton';
 import { EditButton } from '../EditButton';
@@ -126,6 +127,7 @@ export const DashboardToolbar = (props: DashboardToolbarProps): ReactElement => 
                 {isLinksEnabled && <EditDashboardLinksButton />}
                 <AddPanelButton />
                 <AddGroupButton />
+                <LayoutModeSwitch />
                 {isUpdateButtonAvailable && <UpdatePluginsButton />}
                 {isLockModeAvailable && <LockDashboardButton />}
               </Stack>

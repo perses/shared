@@ -13,10 +13,10 @@
 
 import type { DashboardResource } from '@perses-dev/client';
 import type { PanelGroupId } from '@perses-dev/plugin-system';
-import type { DashboardSpec, DurationString, GridDefinition } from '@perses-dev/spec';
+import type { DashboardSpec, DurationString, GridDefinition, LayoutDefinition } from '@perses-dev/spec';
 import { createPanelRef } from '@perses-dev/spec';
 
-import type { PanelGroupDefinition } from '../model';
+import type { DashboardTabDefinition, PanelGroupDefinition } from '../model';
 import { useAnnotationActions, useAnnotationSpecs } from './AnnotationProvider';
 import { useDashboardStore } from './DashboardProvider';
 import { useVariableDefinitionActions, useVariableDefinitions } from './VariableProvider';
@@ -30,6 +30,8 @@ export function useDashboard(): {
     panels,
     panelGroups,
     panelGroupOrder,
+    tabs,
+    defaultTab,
     setDashboard: setDashboardResource,
     kind,
     metadata,
@@ -45,6 +47,8 @@ export function useDashboard(): {
       panels,
       panelGroups,
       panelGroupOrder,
+      tabs,
+      defaultTab,
       setDashboard,
       kind,
       metadata,
@@ -59,6 +63,8 @@ export function useDashboard(): {
       panels,
       panelGroups,
       panelGroupOrder,
+      tabs,
+      defaultTab,
       setDashboard,
       kind,
       metadata,
@@ -75,7 +81,7 @@ export function useDashboard(): {
   const { setAnnotationSpecs } = useAnnotationActions();
   const variables = useVariableDefinitions();
   const annotations = useAnnotationSpecs();
-  const layouts = convertPanelGroupsToLayouts(panelGroups, panelGroupOrder);
+  const layouts = convertPanelGroupsToLayouts(panelGroups, panelGroupOrder, tabs, defaultTab);
 
   const dashboard: DashboardType =
     kind === 'Dashboard'
@@ -129,47 +135,67 @@ export function useDashboard(): {
 function convertPanelGroupsToLayouts(
   panelGroups: Record<number, PanelGroupDefinition>,
   panelGroupOrder: PanelGroupId[],
-): GridDefinition[] {
-  const layouts: GridDefinition[] = [];
-  panelGroupOrder.map((groupOrderId) => {
-    const group = panelGroups[groupOrderId];
-    if (group === undefined) {
-      throw new Error('panel group not found');
-    }
-    const { title, isCollapsed, repeatVariable, visibility, itemLayouts, itemPanelKeys } = group;
-    let display = undefined;
-    if (title || isCollapsed !== undefined) {
-      display = {
-        title: title ?? '',
-        collapse: {
-          open: !isCollapsed,
-        },
-        visibility,
-      };
-    }
-    const layout: GridDefinition = {
-      kind: 'Grid',
-      spec: {
-        display,
-        items: itemLayouts.map((layout) => {
-          const panelKey = itemPanelKeys[layout.i];
-          if (panelKey === undefined) {
-            throw new Error(`Missing panel key of layout ${layout.i}`);
-          }
-          return {
-            x: layout.x,
-            y: layout.y,
-            width: layout.w,
-            height: layout.h,
-            content: createPanelRef(panelKey),
-            repeatVariable: layout.repeatVariable,
-          };
-        }),
-        repeatVariable: repeatVariable,
-      },
-    };
-    layouts.push(layout);
-  });
+  tabs: DashboardTabDefinition[] | undefined,
+  defaultTab: number | undefined,
+): LayoutDefinition[] {
+  const toGrids = (order: PanelGroupId[]): GridDefinition[] =>
+    order.map((groupOrderId) => {
+      const group = panelGroups[groupOrderId];
+      if (group === undefined) {
+        throw new Error('panel group not found');
+      }
+      return convertPanelGroupToGrid(group);
+    });
 
-  return layouts;
+  if (tabs === undefined) {
+    return toGrids(panelGroupOrder);
+  }
+  return [
+    {
+      kind: 'Tabs',
+      spec: {
+        tabs: tabs.map(({ name, display, panelGroupOrder: tabPanelGroupOrder }) => ({
+          name,
+          ...(display !== undefined && { display }),
+          layouts: toGrids(tabPanelGroupOrder),
+        })),
+        ...(defaultTab !== undefined && { defaultTab }),
+      },
+    },
+  ];
+}
+
+function convertPanelGroupToGrid(group: PanelGroupDefinition): GridDefinition {
+  const { title, isCollapsed, repeatVariable, visibility, itemLayouts, itemPanelKeys } = group;
+  let display = undefined;
+  if (title || isCollapsed !== undefined) {
+    display = {
+      title: title ?? '',
+      collapse: {
+        open: !isCollapsed,
+      },
+      visibility,
+    };
+  }
+  return {
+    kind: 'Grid',
+    spec: {
+      display,
+      items: itemLayouts.map((layout) => {
+        const panelKey = itemPanelKeys[layout.i];
+        if (panelKey === undefined) {
+          throw new Error(`Missing panel key of layout ${layout.i}`);
+        }
+        return {
+          x: layout.x,
+          y: layout.y,
+          width: layout.w,
+          height: layout.h,
+          content: createPanelRef(panelKey),
+          repeatVariable: layout.repeatVariable,
+        };
+      }),
+      repeatVariable: repeatVariable,
+    },
+  };
 }

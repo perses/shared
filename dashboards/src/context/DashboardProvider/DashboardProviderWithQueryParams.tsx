@@ -12,13 +12,16 @@
 // limitations under the License.
 
 import type { ReactElement } from 'react';
-import { JsonParam, useQueryParam } from 'use-query-params';
+import { useCallback } from 'react';
+import { JsonParam, StringParam, useQueryParam } from 'use-query-params';
 
 import type { DashboardProviderProps } from './DashboardProvider';
 import { DashboardProvider } from './DashboardProvider';
 
 export function DashboardProviderWithQueryParams({ children, initialState }: DashboardProviderProps): ReactElement {
   const [viewPanelRef, setViewPanelRef] = useQueryParam('viewPanelRef', JsonParam);
+  const [tab, setTabParam] = useQueryParam('tab', StringParam);
+  const setTab = useCallback((name: string | undefined) => setTabParam(name, 'replaceIn'), [setTabParam]);
 
   return (
     <DashboardProvider
@@ -26,6 +29,8 @@ export function DashboardProviderWithQueryParams({ children, initialState }: Das
         ...initialState,
         viewPanelRef: viewPanelRef ?? undefined, // viewPanelRef can be null, forcing to undefined
         setViewPanelRef: setViewPanelRef,
+        initialTab: tab ?? undefined, // tab can be null, forcing to undefined
+        setTab,
       }}
     >
       {children}
