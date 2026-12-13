@@ -220,6 +220,36 @@ const TIME_TESTS: UnitTestCase[] = [
     format: { unit: 'years' },
     expected: '100 years',
   },
+  {
+    value: -5,
+    format: { unit: 'seconds' },
+    expected: '-5s',
+  },
+  {
+    value: -90,
+    format: { unit: 'seconds' },
+    expected: '-1.5m',
+  },
+  {
+    value: -0.25,
+    format: { unit: 'seconds' },
+    expected: '-250ms',
+  },
+  {
+    value: -0.5,
+    format: { unit: 'milliseconds' },
+    expected: '-500μs',
+  },
+  {
+    value: -3,
+    format: { unit: 'hours' },
+    expected: '-3h',
+  },
+  {
+    value: -100,
+    format: { unit: 'weeks' },
+    expected: '-1.92 years',
+  },
 ];
 describe('formatValue', () => {
   it.each(TIME_TESTS)('returns $expected when $value formatted as $format', (args: UnitTestCase) => {
