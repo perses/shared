@@ -11,14 +11,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { ComponentsProvider, useComponents, useNextComponents } from './index';
+import { ComponentsProvider, useComponents, useHasComponentsProvider } from './index';
 import type { PersesComponents, PersesIcons, ComponentsProviderProps, ComponentsContextValue } from './index';
 
 describe('next barrel exports', () => {
   it('exports the configuration API', () => {
     expect(ComponentsProvider).toBeDefined();
     expect(useComponents).toBeDefined();
-    expect(useNextComponents).toBeDefined();
+    expect(useHasComponentsProvider).toBeDefined();
   });
 
   it('exports the provider configuration types', () => {

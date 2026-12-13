@@ -17,7 +17,7 @@ import type { FC, ReactElement, SVGProps } from 'react';
 
 import type { ButtonProps, ChipProps } from '../primitives';
 import { defaultComponents, defaultIcons } from '../primitives/defaults';
-import { ComponentsProvider, useComponents, useNextComponents } from './ComponentsProvider';
+import { ComponentsProvider, useComponents, useHasComponentsProvider } from './ComponentsProvider';
 import type { ComponentsContextValue, PersesComponents } from './ComponentsProvider';
 
 const components = defaultComponents;
@@ -179,22 +179,22 @@ describe('ComponentsProvider', () => {
     consoleSpy.mockRestore();
   });
 
-  it('returns undefined from useNextComponents outside provider', () => {
-    const values: Array<ComponentsContextValue | undefined> = [];
+  it('returns false from useHasComponentsProvider outside provider', () => {
+    const values: boolean[] = [];
     function Collector(): null {
-      values.push(useNextComponents());
+      values.push(useHasComponentsProvider());
       return null;
     }
 
     render(<Collector />);
 
-    expect(values).toEqual([undefined]);
+    expect(values).toEqual([false]);
   });
 
-  it('returns the provided components and icons from useNextComponents inside provider', () => {
-    const values: Array<ComponentsContextValue | undefined> = [];
+  it('returns true from useHasComponentsProvider inside provider', () => {
+    const values: boolean[] = [];
     function Collector(): null {
-      values.push(useNextComponents());
+      values.push(useHasComponentsProvider());
       return null;
     }
 
@@ -204,8 +204,7 @@ describe('ComponentsProvider', () => {
       </ComponentsProvider>,
     );
 
-    expect(values[0]?.components).toBe(chipOverrides);
-    expect(values[0]?.icons).toBe(icons);
+    expect(values).toEqual([true]);
   });
 
   it('supports icon overrides independently of component overrides', () => {

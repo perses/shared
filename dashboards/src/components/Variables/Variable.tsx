@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { useNextComponents } from '@perses-dev/components/next';
+import { useHasComponentsProvider } from '@perses-dev/components/next';
 import type { ReactElement } from 'react';
 
 import { useVariableDefinitionAndState } from '../../context';
@@ -32,7 +32,7 @@ export { useListVariableState } from './useListVariableState';
  * values and picking another value replaces it.
  */
 export function Variable({ name, source }: VariableProps): ReactElement {
-  const hasNextComponents = useNextComponents() !== undefined;
+  const hasNextComponents = useHasComponentsProvider();
   const kind = useVariableDefinitionAndState(name, source).definition?.kind;
   switch (kind) {
     case 'TextVariable':
