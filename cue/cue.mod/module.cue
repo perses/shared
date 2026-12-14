@@ -1,7 +1,3 @@
 module: "github.com/perses/shared/cue@v0"
-language: {
-	version: "v0.16.1"
-}
-source: {
-	kind: "git"
-}
+language: version: "v0.18.0"
+source: kind:      "git"

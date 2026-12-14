@@ -20,6 +20,6 @@ package common
 }
 
 #legendWithValues: {
-	#legend
+	#legend...
 	values?: [...#calculation]
 }

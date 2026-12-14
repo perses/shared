@@ -18,6 +18,7 @@ import type { MutableRefObject } from 'react';
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 
+import { usePinnedTooltipZIndex } from '../context/ChartsProvider';
 import type { FormatOptions, TimeChartSeriesMapping } from '../model';
 import type { NearbySeriesArray } from './nearby-series';
 import { getNearbySeriesData } from './nearby-series';
@@ -65,6 +66,7 @@ export const TimeChartTooltip = memo(function TimeChartTooltip({
 
   const mousePos = useMousePosition();
   const { height, width, ref: tooltipRef } = useResizeObserver();
+  const pinnedTooltipZIndex = usePinnedTooltipZIndex();
 
   const isTooltipPinned = pinnedPos !== null && enablePinning;
 
@@ -128,7 +130,7 @@ export const TimeChartTooltip = memo(function TimeChartTooltip({
     <Portal container={containerElement}>
       <Box
         ref={setTooltipRef}
-        sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight)}
+        sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight, pinnedTooltipZIndex)}
         style={{
           transform,
         }}

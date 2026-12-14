@@ -37,3 +37,18 @@ export function useComponents(): ComponentsContextValue {
   }
   return ctx;
 }
+
+/**
+ * Tells whether a `ComponentsProvider` is mounted, without throwing when it is not.
+ *
+ * Temporary migration helper: library components migrating to the next components use it to render with the
+ * components the host registered once a provider is mounted, and keep their previous MUI implementation until then.
+ * Remove it once the MUI components are gone.
+ *
+ * @example
+ * const hasNextComponents = useHasComponentsProvider();
+ * return hasNextComponents ? <NextVariable {...props} /> : <MuiVariable {...props} />;
+ */
+export function useHasComponentsProvider(): boolean {
+  return useContext(ComponentsContext) !== undefined;
+}
