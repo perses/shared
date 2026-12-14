@@ -13,17 +13,22 @@
 
 import type { Theme } from '@mui/material';
 import { IconButton, Link as LinkComponent, Menu, MenuItem, Chip, capitalize, Stack } from '@mui/material';
-import { InfoTooltip, isURLLink, sanitizeUrl } from '@perses-dev/components';
+import { InfoTooltip, sanitizeUrl } from '@perses-dev/components';
 import { useReplaceVariablesInString, useReplaceVariablesInUrl } from '@perses-dev/plugin-system';
-import type { Link, URLLink } from '@perses-dev/spec';
 import LaunchIcon from 'mdi-material-ui/Launch';
 import type { MouseEvent, ReactElement } from 'react';
 import { useId, useState } from 'react';
 
+import type { DashboardLink } from './dashboard-link';
+import { isTagLink } from './dashboard-link';
+import { WithTimeRange, WithVariables } from './link-state';
+import { appendLinkState, linkKeys } from './tag-links';
+import { TagLinkMenu } from './TagLinkMenu';
+
 type LinksVariant = 'dashboard' | 'panel';
 
 interface LinksProps {
-  links: Link[];
+  links: DashboardLink[];
   variant: LinksVariant;
 }
 
@@ -43,25 +48,26 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
     setAnchorEl(null);
   };
 
-  // Tag links open a menu of dashboards, which needs the application to list them. Only URL links are displayed here,
-  // and only those with a URL, as an empty href would reload the current page.
-  const urlLinks = links.filter((link): link is URLLink => isURLLink(link) && (link.url ?? '').trim().length > 0);
-
-  if (urlLinks.length === 0) {
+  // An empty URL reloads the current page. Tag links have no URL and stay visible.
+  const visibleLinks = links.filter((link) => isTagLink(link) || (link.url ?? '').trim().length > 0);
+  if (visibleLinks.length === 0) {
     return null;
   }
 
   // Panel variant: single link shows as icon button
-  if (variant === 'panel' && urlLinks.length === 1 && urlLinks[0]) {
-    return <LinkButton link={urlLinks[0]} />;
+  if (variant === 'panel' && visibleLinks.length === 1 && visibleLinks[0]) {
+    if (isTagLink(visibleLinks[0])) {
+      return <TagLinkMenu link={visibleLinks[0]} appearance="button" />;
+    }
+    return <LinkButton link={visibleLinks[0]} />;
   }
 
   // Dashboard variant: 1-3 links show as chips
   // Max character limit for the name and url to prevent overflow
   // in the dashboard title area, but if either the name or url is too long,
   // we will fall back to showing the links in a dropdown menu
-  if (variant === 'dashboard' && urlLinks.length <= 3) {
-    const canRenderAsChips = urlLinks.every((link) => {
+  if (variant === 'dashboard' && visibleLinks.length <= 3) {
+    const canRenderAsChips = visibleLinks.every((link) => {
       if (link.name) {
         return link.name.length < 30;
       }
@@ -76,9 +82,13 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
     if (canRenderAsChips) {
       return (
         <Stack direction="row" spacing={1}>
-          {urlLinks.map((link) => (
-            <LinkChip key={link.url} link={link} />
-          ))}
+          {linkKeys(visibleLinks).map(({ link, key }) =>
+            isTagLink(link) ? (
+              <TagLinkMenu key={key} link={link} appearance="chip" />
+            ) : (
+              <LinkChip key={key} link={link} />
+            ),
+          )}
         </Stack>
       );
     }
@@ -87,16 +97,13 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
   // Default: show dropdown menu for multiple links
   return (
     <>
-      <InfoTooltip description={`${urlLinks.length} links`} enterDelay={100}>
+      <InfoTooltip description={`${visibleLinks.length} links`} enterDelay={100}>
         <IconButton
           aria-label={`${capitalize(variant)}-links`}
           id={buttonId}
           size="small"
           onClick={handleOpenMenu}
-          sx={(theme) => ({
-            borderRadius: theme.shape.borderRadius,
-            padding: '4px',
-          })}
+          sx={(theme) => ({ borderRadius: theme.shape.borderRadius, padding: '4px' })}
         >
           <LaunchIcon
             aria-describedby="links-icon"
@@ -114,75 +121,114 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
           'aria-labelledby': buttonId,
         }}
       >
-        {urlLinks.map((link) => (
-          <LinkMenuItem key={link.url} link={link} />
-        ))}
+        {linkKeys(visibleLinks).map(({ link, key }) =>
+          isTagLink(link) ? (
+            <TagLinkMenu key={key} link={link} appearance="item" />
+          ) : (
+            <LinkMenuItem key={key} link={link} />
+          ),
+        )}
       </Menu>
     </>
   );
 }
 
-function LinkChip({ link }: { link: URLLink }): ReactElement {
-  const { url, name, targetBlank, href, description } = useLink(link);
-
+function LinkChip({ link }: { link: DashboardLink }): ReactElement {
   return (
-    <InfoTooltip description={description} enterDelay={100}>
-      <Chip
-        label={name ?? url}
-        component="a"
-        href={href}
-        target={targetBlank ? '_blank' : '_self'}
-        rel={targetBlank ? 'noopener noreferrer' : undefined}
-        clickable={href !== undefined}
-        size="medium"
-        icon={<LaunchIcon color="inherit" fontSize="small" />}
-        sx={(theme) => ({ height: theme.spacing(3) })}
-      />
-    </InfoTooltip>
+    <ResolveLink link={link}>
+      {(resolved) => (
+        <InfoTooltip description={resolved.description} enterDelay={100}>
+          <Chip
+            label={resolved.name ?? resolved.url}
+            component="a"
+            href={resolved.href}
+            target={resolved.targetBlank ? '_blank' : '_self'}
+            rel={resolved.targetBlank ? 'noopener noreferrer' : undefined}
+            clickable={resolved.href !== undefined}
+            size="medium"
+            icon={<LaunchIcon color="inherit" fontSize="small" />}
+            sx={(theme) => ({ height: theme.spacing(3) })}
+          />
+        </InfoTooltip>
+      )}
+    </ResolveLink>
   );
 }
 
-function LinkButton({ link }: { link: URLLink }): ReactElement {
-  const { url, name, targetBlank, href, description } = useLink(link);
-
+function LinkButton({ link }: { link: DashboardLink }): ReactElement {
   return (
-    <InfoTooltip description={description} enterDelay={100}>
-      <IconButton
-        component="a"
-        aria-label={name ?? url}
-        size="small"
-        href={href}
-        target={targetBlank ? '_blank' : '_self'}
-        rel={targetBlank ? 'noopener noreferrer' : undefined}
-        sx={(theme) => ({
-          borderRadius: theme.shape.borderRadius,
-          padding: '4px',
-        })}
-      >
-        <LaunchIcon fontSize="inherit" sx={{ color: (theme: Theme) => theme.palette.text.secondary }} />
-      </IconButton>
-    </InfoTooltip>
+    <ResolveLink link={link}>
+      {(resolved) => (
+        <InfoTooltip description={resolved.description} enterDelay={100}>
+          <IconButton
+            component="a"
+            aria-label={resolved.name ?? resolved.url}
+            size="small"
+            href={resolved.href}
+            target={resolved.targetBlank ? '_blank' : '_self'}
+            rel={resolved.targetBlank ? 'noopener noreferrer' : undefined}
+            sx={(theme) => ({ borderRadius: theme.shape.borderRadius, padding: '4px' })}
+          >
+            <LaunchIcon fontSize="inherit" sx={{ color: (theme: Theme) => theme.palette.text.secondary }} />
+          </IconButton>
+        </InfoTooltip>
+      )}
+    </ResolveLink>
   );
 }
 
-function LinkMenuItem({ link }: { link: URLLink }): ReactElement {
-  const { url, name, targetBlank, href, description } = useLink(link);
-
+function LinkMenuItem({ link }: { link: DashboardLink }): ReactElement {
   return (
-    <InfoTooltip description={description} enterDelay={100}>
-      <MenuItem
-        component={LinkComponent}
-        href={href}
-        target={targetBlank ? '_blank' : '_self'}
-        rel={targetBlank ? 'noopener noreferrer' : undefined}
-      >
-        {name ?? url}
-      </MenuItem>
-    </InfoTooltip>
+    <ResolveLink link={link}>
+      {(resolved) => (
+        <InfoTooltip description={resolved.description} enterDelay={100}>
+          <MenuItem
+            component={LinkComponent}
+            href={resolved.href}
+            target={resolved.targetBlank ? '_blank' : '_self'}
+            rel={resolved.targetBlank ? 'noopener noreferrer' : undefined}
+          >
+            {resolved.name ?? resolved.url}
+          </MenuItem>
+        </InfoTooltip>
+      )}
+    </ResolveLink>
   );
 }
 
-interface ResolvedLink extends URLLink {
+function ResolveLink({
+  link,
+  children,
+}: {
+  link: DashboardLink;
+  children: (resolved: ResolvedLink) => ReactElement;
+}): ReactElement {
+  const interpolated = useInterpolatedLink(link);
+  return (
+    <WithTimeRange enabled={link.keepTime === true}>
+      {(timeRange) => (
+        <WithVariables enabled={link.includeVariables === true}>
+          {(variables) =>
+            children(
+              finishResolvedLink(
+                link,
+                interpolated,
+                appendLinkState(interpolated.baseUrl, {
+                  keepTime: timeRange !== undefined,
+                  includeVariables: variables !== undefined,
+                  timeRange,
+                  variables,
+                }),
+              ),
+            )
+          }
+        </WithVariables>
+      )}
+    </WithTimeRange>
+  );
+}
+
+interface ResolvedLink extends DashboardLink {
   /**
    * URL to use as the href of the link. It is undefined when the URL uses a scheme that is not allowed
    * (e.g. `javascript:`), so the link is rendered but cannot be followed.
@@ -199,17 +245,28 @@ function getDisabledLinkDescription(url: string): string {
   return `This link is disabled because its URL uses a scheme that is not allowed: ${url}`;
 }
 
-function useLink(link: URLLink): ResolvedLink {
+interface InterpolatedLink {
+  name: string | undefined;
+  tooltip: string | undefined;
+  baseUrl: string;
+}
+
+function useInterpolatedLink(link: DashboardLink): InterpolatedLink {
   // Name/tooltip: plain string interpolation (unencoded $var).
   const name = useReplaceVariablesInString(link.name);
   const tooltip = useReplaceVariablesInString(link.tooltip);
   // URL: URL-aware interpolation (also expands %24var inside query params).
   const interpolatedUrl = useReplaceVariablesInUrl(link.renderVariables === false ? undefined : link.url);
+  const baseUrl = link.renderVariables === false ? (link.url ?? '') : (interpolatedUrl ?? link.url ?? '');
+  return { name, tooltip, baseUrl };
+}
 
-  // The URL must be sanitized after the interpolation, since variable values can be provided by the user (e.g. through
-  // the URL query parameters).
+function finishResolvedLink(link: DashboardLink, interpolated: InterpolatedLink, url: string): ResolvedLink {
+  // Sanitize after interpolation. Variable values can come from the URL query parameters.
   const resolvedLink =
-    link.renderVariables === false ? link : { ...link, url: interpolatedUrl ?? link.url, name, tooltip };
+    link.renderVariables === false
+      ? { ...link, url }
+      : { ...link, url, name: interpolated.name, tooltip: interpolated.tooltip };
   const href = sanitizeUrl(resolvedLink.url);
   const description =
     href === undefined ? getDisabledLinkDescription(resolvedLink.url) : (resolvedLink.tooltip ?? resolvedLink.url);
