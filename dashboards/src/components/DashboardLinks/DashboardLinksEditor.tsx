@@ -51,7 +51,7 @@ import {
   isDashboardLinkReady,
   isTagLink,
   normalizeDashboardLink,
-  tagConstraintMessage,
+  getTagConstraintMessage,
 } from '../LinksDisplay/dashboard-link';
 
 export interface DashboardLinksEditorProps {
@@ -416,7 +416,7 @@ function TagLinkFields({
   const nameMissing = (link.name?.trim() ?? '') === '';
   const tags = link.tags ?? [];
   const tagsMissing = tags.length === 0;
-  const tagConstraint = tagsMissing ? undefined : tagConstraintMessage(tags);
+  const tagConstraint = tagsMissing ? undefined : getTagConstraintMessage(tags);
 
   return (
     <Stack gap={2}>

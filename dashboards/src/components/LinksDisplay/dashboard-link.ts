@@ -25,7 +25,8 @@ export { isTagLink };
 
 // The name is filled in so a missing display name is not the issue reported here.
 // An empty tag list parses as a URL link, so this stays silent and the editor asks for a tag itself.
-export function tagConstraintMessage(tags: string[]): string | undefined {
+// TODO(perses/spec#143): validate with an exported tagSchema. The first issue is a tag constraint only because this input has a name and no URL.
+export function getTagConstraintMessage(tags: string[]): string | undefined {
   const parsed = linkSchema.safeParse({ name: 'link', tags });
   if (parsed.success) {
     return undefined;
