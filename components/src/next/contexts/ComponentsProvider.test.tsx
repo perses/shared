@@ -17,7 +17,7 @@ import type { FC, ReactElement, SVGProps } from 'react';
 
 import type { ButtonProps, ChipProps } from '../primitives';
 import { defaultComponents, defaultIcons } from '../primitives/defaults';
-import { ComponentsProvider, useComponents } from './ComponentsProvider';
+import { ComponentsProvider, useComponents, useHasComponentsProvider } from './ComponentsProvider';
 import type { ComponentsContextValue, PersesComponents } from './ComponentsProvider';
 
 const components = defaultComponents;
@@ -177,6 +177,34 @@ describe('ComponentsProvider', () => {
     expect(() => render(<BadConsumer />)).toThrow('No ComponentsContext found. Did you forget a ComponentsProvider?');
 
     consoleSpy.mockRestore();
+  });
+
+  it('returns false from useHasComponentsProvider outside provider', () => {
+    const values: boolean[] = [];
+    function Collector(): null {
+      values.push(useHasComponentsProvider());
+      return null;
+    }
+
+    render(<Collector />);
+
+    expect(values).toEqual([false]);
+  });
+
+  it('returns true from useHasComponentsProvider inside provider', () => {
+    const values: boolean[] = [];
+    function Collector(): null {
+      values.push(useHasComponentsProvider());
+      return null;
+    }
+
+    render(
+      <ComponentsProvider components={chipOverrides} icons={icons}>
+        <Collector />
+      </ComponentsProvider>,
+    );
+
+    expect(values).toEqual([true]);
   });
 
   it('supports icon overrides independently of component overrides', () => {

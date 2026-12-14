@@ -189,12 +189,29 @@
 
   :where(.ps-Select[data-size='xs'] .ps-Select__wrapper),
   :where(.ps-Select[data-size='sm'] .ps-Select__wrapper) {
-    --ps-select-chip-row: var(--perses-chip-size-xs, var(--perses-selection-control-size-xs));
+    --ps-select-chip-row: max(
+      var(--perses-chip-size-xs, var(--perses-selection-control-size-xs)),
+      calc(
+        var(--perses-font-size-xs) * var(--perses-line-height-normal) + 2 *
+          var(--perses-chip-border-width, var(--perses-border-width-sm))
+      )
+    );
   }
 
   :where(.ps-Select[data-size='md'] .ps-Select__wrapper),
   :where(.ps-Select[data-size='lg'] .ps-Select__wrapper) {
-    --ps-select-chip-row: var(--perses-chip-size-sm, var(--perses-selection-control-size-sm));
+    --ps-select-chip-row: max(
+      var(--perses-chip-size-sm, var(--perses-selection-control-size-sm)),
+      calc(
+        var(--perses-font-size-sm) * var(--perses-line-height-normal) + 2 *
+          var(--perses-chip-border-width, var(--perses-border-width-sm))
+      )
+    );
+  }
+
+  /* The row height above counts the chip border inside the chip-size token, so pin it without the optional reset. */
+  :where(.ps-Select__chip) {
+    box-sizing: border-box;
   }
 
   /* "+N" stands in for the overflow chips, so it only shows while they are hidden: the list is closed and focus is
