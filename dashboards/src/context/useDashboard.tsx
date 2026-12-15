@@ -13,7 +13,7 @@
 
 import type { DashboardResource } from '@perses-dev/client';
 import type { PanelGroupId } from '@perses-dev/plugin-system';
-import type { DashboardSpec, DurationString, GridDefinition, LayoutDefinition } from '@perses-dev/spec';
+import type { DashboardSpec, DurationString, GridDefinition, TabItemDefinition } from '@perses-dev/spec';
 import { createPanelRef } from '@perses-dev/spec';
 
 import type { DashboardTabDefinition, PanelGroupDefinition } from '../model';
@@ -136,8 +136,8 @@ function convertPanelGroupsToLayouts(
   panelGroups: Record<number, PanelGroupDefinition>,
   panelGroupOrder: PanelGroupId[],
   tabs: DashboardTabDefinition[] | undefined,
-  defaultTab: number | undefined,
-): LayoutDefinition[] {
+  defaultTab: string | undefined,
+): DashboardSpec['layouts'] {
   const toGrids = (order: PanelGroupId[]): GridDefinition[] =>
     order.map((groupOrderId) => {
       const group = panelGroups[groupOrderId];
@@ -150,15 +150,24 @@ function convertPanelGroupsToLayouts(
   if (tabs === undefined) {
     return toGrids(panelGroupOrder);
   }
+  const toTabItem = ({
+    name,
+    display,
+    panelGroupOrder: tabPanelGroupOrder,
+  }: DashboardTabDefinition): TabItemDefinition => ({
+    name,
+    ...(display !== undefined && { display }),
+    layouts: toGrids(tabPanelGroupOrder),
+  });
+  const [firstTab, ...otherTabs] = tabs;
+  if (firstTab === undefined) {
+    throw new Error('A dashboard using the tabs layout must have at least one tab');
+  }
   return [
     {
       kind: 'Tabs',
       spec: {
-        tabs: tabs.map(({ name, display, panelGroupOrder: tabPanelGroupOrder }) => ({
-          name,
-          ...(display !== undefined && { display }),
-          layouts: toGrids(tabPanelGroupOrder),
-        })),
+        tabs: [toTabItem(firstTab), ...otherTabs.map(toTabItem)],
         ...(defaultTab !== undefined && { defaultTab }),
       },
     },

@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { GridDefinition, LayoutDefinition } from '@perses-dev/spec';
+import type { GridDefinition, LayoutDefinition, TabDefinition, TabItemDefinition } from '@perses-dev/spec';
 import { createStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { devtools } from 'zustand/middleware';
@@ -189,7 +189,7 @@ describe('tabs layout', () => {
     {
       kind: 'Tabs',
       spec: {
-        defaultTab: 1,
+        defaultTab: 'details',
         tabs: [
           {
             name: 'overview',
@@ -214,7 +214,7 @@ describe('tabs layout', () => {
   it('loads each tab with its own panel group order and keeps grid mode unset', () => {
     const { panelGroups, panelGroupOrder, tabs, defaultTab } = createPanelGroupStore(tabsLayouts).getState();
     expect(panelGroupOrder).toEqual([]);
-    expect(defaultTab).toBe(1);
+    expect(defaultTab).toBe('details');
     expect(tabs).toHaveLength(2);
     const [overview, details] = tabs ?? [];
     expect(overview).toMatchObject({ name: 'overview', display: { name: 'Overview' } });
@@ -255,10 +255,13 @@ describe('tabs layout', () => {
 
 // Rejected by the server, but possible from the JSON editor.
 const grid = (title: string): GridDefinition => ({ kind: 'Grid', spec: { display: { title }, items: [] } });
-const tabs = (...names: string[]): LayoutDefinition => ({
+const tabItem = (name: string): TabItemDefinition => ({ name, layouts: [grid(`${name} group`)] });
+const tabs = (first: string, ...others: string[]): LayoutDefinition => ({
   kind: 'Tabs',
-  spec: { tabs: names.map((name) => ({ name, layouts: [grid(`${name} group`)] })) },
+  spec: { tabs: [tabItem(first), ...others.map(tabItem)] },
 });
+// The spec requires at least one tab.
+const tabsWithoutTabs = { kind: 'Tabs', spec: { tabs: [] } } as unknown as TabDefinition;
 
 function tabGroupTitles(state: PanelGroupSlice): Array<[string, Array<string | undefined>]> {
   return (state.tabs ?? []).map((tab) => [tab.name, tab.panelGroupOrder.map((id) => state.panelGroups[id]?.title)]);
@@ -266,7 +269,7 @@ function tabGroupTitles(state: PanelGroupSlice): Array<[string, Array<string | u
 
 describe('invalid layouts', () => {
   it('loads a tabs layout without tabs with a single empty tab, as a dashboard using the tabs layout has at least one', () => {
-    const state = createPanelGroupStore([{ kind: 'Tabs', spec: { tabs: [] } }]).getState();
+    const state = createPanelGroupStore([tabsWithoutTabs]).getState();
     expect(state.tabs).toEqual([
       { id: expect.any(Number), name: 'tab_1', display: { name: 'Tab 1' }, panelGroupOrder: [] },
     ]);
@@ -293,7 +296,7 @@ describe('invalid layouts', () => {
   });
 
   it('keeps the grid layouts in a single tab when the tabs layout has no tabs', () => {
-    const state = createPanelGroupStore([grid('before'), { kind: 'Tabs', spec: { tabs: [] } }]).getState();
+    const state = createPanelGroupStore([grid('before'), tabsWithoutTabs]).getState();
     expect(state.tabs).toHaveLength(1);
     expect(selectActivePanelGroupOrder(state).map((id) => state.panelGroups[id]?.title)).toEqual(['before']);
   });

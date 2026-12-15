@@ -14,6 +14,7 @@
 import type { DashboardResource } from '@perses-dev/client';
 import type { MockPlugin } from '@perses-dev/plugin-system';
 import { mockPluginRegistry, PluginRegistry, TimeRangeProviderBasic } from '@perses-dev/plugin-system';
+import type { TabDefinition } from '@perses-dev/spec';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
@@ -161,9 +162,10 @@ describe('Dashboard using the tabs layout', () => {
 
   // Rejected by the server, but possible from the JSON editor.
   it('renders a tabs layout without tabs as empty instead of crashing', () => {
+    const tabsWithoutTabs = { kind: 'Tabs', spec: { tabs: [] } } as unknown as TabDefinition;
     renderDashboard({
       ...testDashboard,
-      spec: { ...testDashboard.spec, layouts: [{ kind: 'Tabs', spec: { tabs: [] } }] },
+      spec: { ...testDashboard.spec, layouts: [tabsWithoutTabs] },
     });
     expect(screen.getByRole('tab', { name: 'Tab 1' })).toBeInTheDocument();
     expect(screen.getByText('This tab is empty')).toBeInTheDocument();

@@ -33,7 +33,7 @@ const tabsDashboard: DashboardResource = {
       {
         kind: 'Tabs',
         spec: {
-          defaultTab: 1,
+          defaultTab: 'second',
           tabs: [
             { name: 'first', layouts: [grid('A'), grid('B')] },
             { name: 'second', layouts: [grid('C')] },

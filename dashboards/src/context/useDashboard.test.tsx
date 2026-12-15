@@ -13,7 +13,7 @@
 
 import type { DashboardResource } from '@perses-dev/client';
 import { TimeRangeProviderBasic } from '@perses-dev/plugin-system';
-import type { GridItemDefinition, TabDefinition } from '@perses-dev/spec';
+import type { GridDefinition, GridItemDefinition, TabDefinition } from '@perses-dev/spec';
 import { act, waitFor } from '@testing-library/react';
 
 import { createDashboardProviderSpy, getTestDashboard, renderWithContext } from '../test';
@@ -26,15 +26,17 @@ const initialTimeRange = { pastDuration: '30m' as const };
 const captured: { dashboard?: DashboardResource } = {};
 
 const testDashboard = getTestDashboard();
-const [firstLayout] = testDashboard.spec.layouts;
-if (firstLayout?.kind !== 'Grid') throw new Error('Test dashboard must start with a Grid layout');
+const [firstLayout, ...otherLayouts] = testDashboard.spec.layouts.filter(
+  (layout): layout is GridDefinition => layout.kind === 'Grid',
+);
+if (firstLayout === undefined) throw new Error('Test dashboard must start with a Grid layout');
 const dashboardResource: DashboardResource = {
   ...testDashboard,
   spec: {
     ...testDashboard.spec,
     layouts: [
       { ...firstLayout, spec: { ...firstLayout.spec, display: { title: 'Workers', visibility } } },
-      ...testDashboard.spec.layouts.slice(1),
+      ...otherLayouts,
     ],
   },
 };
@@ -80,7 +82,7 @@ describe('useDashboard tabs layout', () => {
   const tabsLayout: TabDefinition = {
     kind: 'Tabs',
     spec: {
-      defaultTab: 1,
+      defaultTab: 'details',
       tabs: [
         {
           name: 'overview',

@@ -45,8 +45,8 @@ export interface PanelGroupSlice {
 
   activeTabId?: DashboardTabId;
 
-  /** Index of the default tab, as saved (undefined when not set). */
-  defaultTab?: number;
+  /** Name of the default tab, as saved (undefined when not set). */
+  defaultTab?: string;
 
   /** Also leaves the full-screen view, if any. */
   setActiveTab: (tabId: DashboardTabId) => void;
@@ -174,7 +174,7 @@ export function createPanelGroupSlice(
         if (tab !== undefined) {
           tabs.splice(to, 0, tab);
         }
-        state.defaultTab = getDefaultTabIndex(state, defaultTabId);
+        state.defaultTab = getDefaultTabName(state, defaultTabId);
       });
     },
 
@@ -210,7 +210,10 @@ export function createPanelGroupSlice(
       if (tabs === undefined) {
         return;
       }
-      const tab = tabs.find((candidate) => candidate.name === name) ?? tabs[defaultTab ?? 0] ?? tabs[0];
+      const tab =
+        tabs.find((candidate) => candidate.name === name) ??
+        tabs.find((candidate) => candidate.name === defaultTab) ??
+        tabs[0];
       set((state) => {
         state.activeTabId = tab?.id;
       });
@@ -277,21 +280,21 @@ export function createPanelGroupSlice(
   });
 }
 
-/** The tab at `defaultTab`, or the first tab. */
+/** The tab named `defaultTab`, or the first tab. */
 export function getDefaultTabId(state: Pick<PanelGroupSlice, 'tabs' | 'defaultTab'>): DashboardTabId | undefined {
-  return (state.tabs?.[state.defaultTab ?? 0] ?? state.tabs?.[0])?.id;
+  return (state.tabs?.find((tab) => tab.name === state.defaultTab) ?? state.tabs?.[0])?.id;
 }
 
 /** `defaultTab` designating the given tab after the tabs changed, left unset when it is still unset and first. */
-export function getDefaultTabIndex(
+export function getDefaultTabName(
   state: Pick<PanelGroupSlice, 'tabs' | 'defaultTab'>,
   defaultTabId: DashboardTabId | undefined,
-): number | undefined {
+): string | undefined {
   const index = state.tabs?.findIndex((tab) => tab.id === defaultTabId) ?? -1;
   if (index === -1 || (index === 0 && state.defaultTab === undefined)) {
     return undefined;
   }
-  return index;
+  return state.tabs?.[index]?.name;
 }
 
 /** The `tab` URL parameter for the displayed tab. `urlTab` is kept while it still designates it. */
@@ -363,7 +366,7 @@ export function convertLayoutsToPanelGroups(layouts: LayoutDefinition[]): PanelG
       panelGroups,
       panelGroupOrder: [],
       tabs,
-      activeTabId: (tabs[defaultTab ?? 0] ?? firstTab).id,
+      activeTabId: (tabs.find((tab) => tab.name === defaultTab) ?? firstTab).id,
       defaultTab,
     };
   }

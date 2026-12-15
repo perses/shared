@@ -17,7 +17,7 @@ import type { StateCreator } from 'zustand';
 import type { DashboardTabId } from '../../model';
 import type { Middleware } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
-import { getDefaultTabId, getDefaultTabIndex } from './panel-group-slice';
+import { getDefaultTabId, getDefaultTabName } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
 
 /**
@@ -106,7 +106,7 @@ export const createDeletePanelGroupSlice: StateCreator<
           delete draft.panels[panelKey];
         }
       }
-      draft.defaultTab = getDefaultTabIndex(draft, defaultTabId);
+      draft.defaultTab = getDefaultTabName(draft, defaultTabId);
       if (draft.activeTabId === tabId) {
         draft.activeTabId = (draft.tabs?.[index] ?? draft.tabs?.[index - 1])?.id;
       }

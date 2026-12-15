@@ -41,7 +41,7 @@ const tabsDashboard: DashboardResource = {
       {
         kind: 'Tabs',
         spec: {
-          defaultTab: 1,
+          defaultTab: 'details',
           tabs: [
             {
               name: 'overview',
@@ -127,7 +127,7 @@ describe('TabEditor', () => {
     userEvent.click(screen.getByRole('button', { name: 'Move tab right' }));
     await waitFor(() => expect(tabLabels()).toEqual(['Details', 'Overview', 'Logs']));
     // "details" (default) moved from index 1 to 0.
-    expect(store.value?.getState().defaultTab).toBe(0);
+    expect(store.value?.getState().defaultTab).toBe('details');
     selectTab('Logs');
     expect(screen.getByRole('button', { name: 'Move tab right' })).toBeDisabled();
     userEvent.click(screen.getByRole('button', { name: 'Move tab left' }));
@@ -150,7 +150,7 @@ describe('TabEditor', () => {
     expect(state?.panels.cpu).toBeUndefined();
     expect(state?.panels.memory).toBeDefined();
     // "details" (default) moved from index 1 to 0.
-    expect(state?.defaultTab).toBe(0);
+    expect(state?.defaultTab).toBe('details');
     expect(state?.tabs?.some((tab) => tab.id === state.activeTabId)).toBe(true);
   });
 
