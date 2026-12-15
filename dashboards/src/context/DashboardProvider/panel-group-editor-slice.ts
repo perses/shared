@@ -17,6 +17,7 @@ import type { StateCreator } from 'zustand';
 import type { Middleware } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
 import { addPanelGroup, createEmptyPanelGroup } from './panel-group-slice';
+import type { TabsSlice } from './tabs-slice';
 
 export interface PanelGroupEditor {
   mode: 'Add' | 'Edit';
@@ -53,7 +54,7 @@ export interface PanelGroupEditorSlice {
 
 export const createPanelGroupEditorSlice: StateCreator<
   // Actions in here need to modify Panel Group state
-  PanelGroupEditorSlice & PanelGroupSlice,
+  PanelGroupEditorSlice & PanelGroupSlice & TabsSlice,
   Middleware,
   [],
   PanelGroupEditorSlice
