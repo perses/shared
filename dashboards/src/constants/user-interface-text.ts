@@ -15,6 +15,8 @@ export const TOOLTIP_TEXT = {
   // Toolbar buttons
   addPanel: 'Add panel',
   addGroup: 'Add panel group',
+  enableTabs: 'Organize the panel groups in tabs',
+  removeTabs: 'Remove the tabs and keep all the panel groups',
   editDatasources: 'Edit datasources',
   editJson: 'Edit JSON',
   editLinks: 'Edit links',
@@ -27,6 +29,14 @@ export const TOOLTIP_TEXT = {
   editGroup: 'Edit group',
   moveGroupDown: 'Move group down',
   moveGroupUp: 'Move group up',
+  moveGroupToTab: 'Move group to another tab',
+  // Tab buttons
+  addTab: 'Add tab',
+  renameTab: 'Rename tab',
+  moveTabLeft: 'Move tab left',
+  moveTabRight: 'Move tab right',
+  deleteTab: 'Delete tab',
+  deleteLastTab: 'The last tab cannot be deleted',
   // Panel buttons
   viewPanel: 'Toggle View Mode',
   editPanel: 'Edit',
@@ -40,12 +50,24 @@ export const TOOLTIP_TEXT = {
 };
 
 export const ARIA_LABEL_TEXT = {
+  // Toolbar buttons
+  enableTabs: 'Use tabs',
+  removeTabs: 'Remove tabs',
+  confirmRemoveTabs: 'Remove tabs and keep panel groups',
+  // Tab bar and tab buttons
+  dashboardTabs: 'Dashboard tabs',
+  addTab: 'Add tab',
+  renameTab: 'Rename tab',
+  moveTabLeft: 'Move tab left',
+  moveTabRight: 'Move tab right',
+  deleteTab: 'Delete tab',
   // Group buttons
   addPanelToGroup: (groupName: string): string => `add panel to group ${groupName}`,
   deleteGroup: (groupName: string): string => `delete group ${groupName}`,
   editGroup: (groupName: string): string => `edit group ${groupName}`,
   moveGroupDown: (groupName: string): string => `move group ${groupName} down`,
   moveGroupUp: (groupName: string): string => `move group ${groupName} up`,
+  moveGroupToTab: (groupName: string): string => `move group ${groupName} to another tab`,
   // Panel buttons
   viewPanel: (panelName?: string): string =>
     panelName ? `toggle panel ${panelName} view mode` : 'toggle panel view mode',

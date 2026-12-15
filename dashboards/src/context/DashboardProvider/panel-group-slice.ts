@@ -12,16 +12,18 @@
 // limitations under the License.
 
 import type { PanelGroupId } from '@perses-dev/plugin-system';
-import type { LayoutDefinition } from '@perses-dev/spec';
+import type { GridDefinition, LayoutDefinition, TabDefinition } from '@perses-dev/spec';
 import { getPanelKeyFromRef } from '@perses-dev/spec';
 import type { WritableDraft } from 'immer';
 import type { StateCreator } from 'zustand';
 
 import { GRID_LAYOUT_COLS } from '../../constants';
-import type { PanelGroupDefinition, PanelGroupItemLayout } from '../../model';
+import type { DashboardTabDefinition, PanelGroupDefinition, PanelGroupItemLayout } from '../../model';
 import { compactLayout } from '../../utils';
 import type { Middleware } from './common';
 import { generateId } from './common';
+import type { TabsSlice, TabsState } from './tabs-slice';
+import { createFirstTab } from './tabs-slice';
 
 /**
  * Slice with the state of Panel Groups, as well as any actions that modify only Panel Group state.
@@ -33,12 +35,12 @@ export interface PanelGroupSlice {
   panelGroups: Record<PanelGroupId, PanelGroupDefinition>;
 
   /**
-   * An array of panel group IDs, representing their order in the dashboard.
+   * Panel group order of a grid layout dashboard. Empty in tabs mode, where each tab keeps its own order.
    */
   panelGroupOrder: PanelGroupId[];
 
   /**
-   * Rearrange the order of panel groups by swapping the positions
+   * Rearrange the order of the displayed panel groups by swapping the positions
    */
   swapPanelGroups: (xIndex: number, yIndex: number) => void;
 
@@ -49,13 +51,15 @@ export interface PanelGroupSlice {
   updatePanelGroupLayouts: (panelGroupId: PanelGroupId, itemLayouts: PanelGroupItemLayout[]) => void;
 }
 
+export type PanelGroupState = Pick<PanelGroupSlice, 'panelGroups' | 'panelGroupOrder'>;
+
 /**
- * Curried function for creating a PanelGroupSlice.
+ * Curried function for creating a PanelGroupSlice. `initialState` comes from `convertLayoutsToPanelGroups`.
  */
 export function createPanelGroupSlice(
-  layouts: LayoutDefinition[],
-): StateCreator<PanelGroupSlice, Middleware, [], PanelGroupSlice> {
-  const { panelGroups, panelGroupOrder } = convertLayoutsToPanelGroups(layouts);
+  initialState: PanelGroupState,
+): StateCreator<PanelGroupSlice & TabsSlice, Middleware, [], PanelGroupSlice> {
+  const { panelGroups, panelGroupOrder } = initialState;
 
   // Return the state creator function for Zustand
   return (set) => ({
@@ -64,17 +68,18 @@ export function createPanelGroupSlice(
 
     swapPanelGroups(x, y): void {
       set((state) => {
-        if (x < 0 || x >= state.panelGroupOrder.length || y < 0 || y >= state.panelGroupOrder.length) {
+        const order = selectActivePanelGroupOrder(state);
+        if (x < 0 || x >= order.length || y < 0 || y >= order.length) {
           throw new Error('index out of bound');
         }
-        const xPanelGroup = state.panelGroupOrder[x];
-        const yPanelGroup = state.panelGroupOrder[y];
+        const xPanelGroup = order[x];
+        const yPanelGroup = order[y];
 
         if (xPanelGroup === undefined || yPanelGroup === undefined) {
           throw new Error('panel group is undefined');
         }
         // assign yPanelGroup to layouts[x] and assign xGroup to layouts[y], swapping two panel groups
-        [state.panelGroupOrder[x], state.panelGroupOrder[y]] = [yPanelGroup, xPanelGroup];
+        [order[x], order[y]] = [yPanelGroup, xPanelGroup];
       });
     },
 
@@ -122,50 +127,109 @@ export function createPanelGroupSlice(
   });
 }
 
-export function convertLayoutsToPanelGroups(
-  layouts: LayoutDefinition[],
-): Pick<PanelGroupSlice, 'panelGroups' | 'panelGroupOrder'> {
+/** Order of the displayed panel groups. Works on drafts, so actions can modify it in place. */
+export function selectActivePanelGroupOrder(
+  state: Pick<PanelGroupSlice, 'panelGroupOrder'> & Pick<TabsSlice, 'tabs' | 'activeTabId'>,
+): PanelGroupId[] {
+  if (state.tabs === undefined) {
+    return state.panelGroupOrder;
+  }
+  const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId) ?? state.tabs[0];
+  if (activeTab === undefined) {
+    throw new Error('A dashboard using the tabs layout must have at least one tab');
+  }
+  return activeTab.panelGroupOrder;
+}
+
+/**
+ * Converts the layouts of a dashboard to the initial state of both the PanelGroupSlice and the TabsSlice, as tabs
+ * reference the IDs of the panel groups.
+ */
+export function convertLayoutsToPanelGroups(layouts: LayoutDefinition[]): PanelGroupState & TabsState {
   // Convert the initial layouts from the JSON
   const panelGroups: PanelGroupSlice['panelGroups'] = {};
-  const panelGroupIdOrder: PanelGroupSlice['panelGroupOrder'] = [];
-  for (const layout of layouts) {
-    const itemLayouts: PanelGroupDefinition['itemLayouts'] = [];
-    const itemPanelKeys: PanelGroupDefinition['itemPanelKeys'] = {};
-
-    // Split layout information from panel keys to make it easier to update just layouts on move/resize of panels
-    if ('items' in layout.spec) {
-      for (const item of layout.spec.items) {
-        const panelGroupLayoutId = generateId().toString();
-        itemLayouts.push({
-          i: panelGroupLayoutId,
-          w: item.width,
-          h: item.height,
-          x: item.x,
-          y: item.y,
-          repeatVariable: item.repeatVariable,
-        });
-        itemPanelKeys[panelGroupLayoutId] = getPanelKeyFromRef(item.content);
+  const firstTabsLayout = layouts.find((layout): layout is TabDefinition => layout.kind === 'Tabs');
+  if (firstTabsLayout !== undefined) {
+    // Invalid layouts can be applied from the JSON editor: keep every tab, and put stray Grid layouts in the first tab.
+    const leadingGroups: PanelGroupId[] = [];
+    const trailingGroups: PanelGroupId[] = [];
+    const tabs: DashboardTabDefinition[] = [];
+    let isAfterTabs = false;
+    for (const layout of layouts) {
+      if (layout.kind === 'Grid') {
+        (isAfterTabs ? trailingGroups : leadingGroups).push(addGridPanelGroup(panelGroups, layout));
+      } else {
+        isAfterTabs = true;
+        tabs.push(
+          ...layout.spec.tabs.map((tab) => ({
+            id: generateId(),
+            name: tab.name,
+            display: tab.display,
+            panelGroupOrder: tab.layouts.map((grid) => addGridPanelGroup(panelGroups, grid)),
+          })),
+        );
       }
     }
-
-    // Create the panel group and keep track of the ID order
-    const repeatVariable = 'repeatVariable' in layout.spec ? layout.spec.repeatVariable : undefined;
-    const panelGroupId = generateId();
-    panelGroups[panelGroupId] = {
-      id: panelGroupId,
-      isCollapsed: layout.spec.display?.collapse?.open === false,
-      repeatVariable,
-      title: layout.spec.display?.title,
-      visibility: layout.kind === 'Grid' ? layout.spec.display?.visibility : undefined,
-      itemLayouts,
-      itemPanelKeys,
+    const firstTab = tabs[0] ?? createFirstTab([]);
+    firstTab.panelGroupOrder = [...leadingGroups, ...firstTab.panelGroupOrder, ...trailingGroups];
+    if (tabs.length === 0) {
+      tabs.push(firstTab);
+    }
+    const { defaultTab } = firstTabsLayout.spec;
+    return {
+      panelGroups,
+      panelGroupOrder: [],
+      tabs,
+      activeTabId: (tabs.find((tab) => tab.name === defaultTab) ?? firstTab).id,
+      defaultTab,
     };
-    panelGroupIdOrder.push(panelGroupId);
+  }
+  const panelGroupOrder: PanelGroupId[] = [];
+  for (const layout of layouts) {
+    if (layout.kind === 'Grid') {
+      panelGroupOrder.push(addGridPanelGroup(panelGroups, layout));
+    }
   }
   return {
     panelGroups,
-    panelGroupOrder: panelGroupIdOrder,
+    panelGroupOrder,
+    tabs: undefined,
+    activeTabId: undefined,
+    defaultTab: undefined,
   };
+}
+
+/** Adds the panel group of a Grid layout to `panelGroups` and returns its ID. */
+function addGridPanelGroup(panelGroups: PanelGroupSlice['panelGroups'], layout: GridDefinition): PanelGroupId {
+  const itemLayouts: PanelGroupDefinition['itemLayouts'] = [];
+  const itemPanelKeys: PanelGroupDefinition['itemPanelKeys'] = {};
+
+  // Split layout information from panel keys to make it easier to update just layouts on move/resize of panels
+  for (const item of layout.spec.items) {
+    const panelGroupLayoutId = generateId().toString();
+    itemLayouts.push({
+      i: panelGroupLayoutId,
+      w: item.width,
+      h: item.height,
+      x: item.x,
+      y: item.y,
+      repeatVariable: item.repeatVariable,
+    });
+    itemPanelKeys[panelGroupLayoutId] = getPanelKeyFromRef(item.content);
+  }
+
+  const { display, repeatVariable } = layout.spec;
+  const panelGroupId = generateId();
+  panelGroups[panelGroupId] = {
+    id: panelGroupId,
+    isCollapsed: display?.collapse?.open === false,
+    repeatVariable,
+    title: display?.title,
+    visibility: display?.visibility,
+    itemLayouts,
+    itemPanelKeys,
+  };
+  return panelGroupId;
 }
 
 /**
@@ -184,7 +248,7 @@ export function createEmptyPanelGroup(): PanelGroupDefinition {
 /**
  * Private helper function that modifies panel group state to add a new panel
  */
-export function addPanelGroup(draft: WritableDraft<PanelGroupSlice>, newGroup: PanelGroupDefinition): void {
+export function addPanelGroup(draft: WritableDraft<PanelGroupSlice & TabsSlice>, newGroup: PanelGroupDefinition): void {
   draft.panelGroups[newGroup.id] = newGroup;
-  draft.panelGroupOrder.unshift(newGroup.id);
+  selectActivePanelGroupOrder(draft).unshift(newGroup.id);
 }
