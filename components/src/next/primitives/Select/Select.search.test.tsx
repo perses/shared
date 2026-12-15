@@ -17,7 +17,7 @@ import { createRef } from 'react';
 import type { ReactElement } from 'react';
 
 import { Select } from './Select';
-import { getTrigger, nextFrame, open, renderSelect, units } from './Select.test.utils';
+import { getTrigger, nextFrame, open, pressOption, renderSelect, units } from './Select.test.utils';
 import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
 import type { SelectItemProps } from './SelectItem';
@@ -250,6 +250,16 @@ describe('Select searchable', () => {
     expect(getTrigger()).toHaveValue('');
   });
 
+  it('passes only the matching values to a listHeader render prop', async () => {
+    const listHeader = vi.fn(() => <span>header</span>);
+    renderSelect({ searchable: true, listHeader });
+
+    await userEvent.type(getTrigger(), 'se');
+    await screen.findByRole('listbox');
+
+    expect(listHeader).toHaveBeenLastCalledWith({ filteredValues: ['seconds'] });
+  });
+
   it('supports a controlled inputValue', async () => {
     const onInputValueChange = vi.fn();
     renderSelect({ searchable: true, inputValue: 'by', onInputValueChange, defaultOpen: true });
@@ -428,6 +438,110 @@ describe('Select searchable', () => {
     await pressClear();
 
     expect(getTrigger()).toHaveValue('');
+  });
+
+  describe('select all', () => {
+    it('acts on the matching options only while a search narrows the list', async () => {
+      const onValueChange = vi.fn();
+      renderSelect({ searchable: true, multiple: true, selectAll: true, defaultValue: ['bytes'], onValueChange });
+
+      await open();
+      await userEvent.type(getTrigger(), 'sec');
+
+      const row = screen.getByRole('option', { name: 'Select all matching' });
+      expect(row).toHaveAttribute('aria-checked', 'false');
+      pressOption(row);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(['bytes', 'seconds']);
+    });
+
+    it('hides the row and shows the empty message when nothing matches', async () => {
+      renderSelect({ searchable: true, multiple: true, selectAll: true });
+
+      const listbox = await open();
+      await userEvent.type(getTrigger(), 'zzz');
+
+      expect(screen.queryByRole('option', { name: /^Select all/ })).toBeNull();
+      expect(listbox.closest('.ps-Select__popup')?.querySelector('.ps-Select__empty')).toHaveTextContent('No results');
+    });
+
+    it('leaves nothing to highlight from the keyboard when nothing matches', async () => {
+      renderSelect({ searchable: true, multiple: true, selectAll: true });
+
+      await open();
+      await userEvent.type(getTrigger(), 'zzz');
+      await userEvent.keyboard('{ArrowDown}');
+
+      expect(getTrigger().getAttribute('aria-activedescendant') ?? '').toBe('');
+      await userEvent.keyboard('{Enter}');
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    });
+
+    it('hides the row when only disabled options match', async () => {
+      renderSelect({ searchable: true, multiple: true, selectAll: true });
+
+      await open();
+      await userEvent.type(getTrigger(), 'perc');
+
+      expect(screen.queryByRole('option', { name: /^Select all/ })).toBeNull();
+      expect(screen.getByRole('option', { name: 'Percent' })).toBeInTheDocument();
+    });
+
+    it('keeps selections the search hides when clearing the matching options', async () => {
+      const onValueChange = vi.fn();
+      renderSelect({
+        searchable: true,
+        multiple: true,
+        selectAll: true,
+        defaultValue: ['bytes', 'seconds'],
+        onValueChange,
+      });
+
+      await open();
+      await userEvent.type(getTrigger(), 'sec');
+
+      const row = screen.getByRole('option', { name: 'Select all matching' });
+      expect(row).toHaveAttribute('aria-checked', 'true');
+      pressOption(row);
+
+      expect(onValueChange).toHaveBeenLastCalledWith(['bytes']);
+    });
+
+    it('passes matching to a label function while a search narrows the list', async () => {
+      renderSelect({
+        searchable: true,
+        multiple: true,
+        selectAll: { label: ({ matching }) => (matching ? 'All matches' : 'All units') },
+      });
+
+      await open();
+      expect(screen.getByRole('option', { name: 'All units' })).toBeInTheDocument();
+      await userEvent.type(getTrigger(), 'sec');
+      expect(screen.getByRole('option', { name: 'All matches' })).toBeInTheDocument();
+    });
+
+    it('says "matching" for typed text when filtering happens outside (filter={null})', async () => {
+      renderSelect({ searchable: true, multiple: true, selectAll: true, filter: null });
+
+      await open();
+      expect(screen.getByRole('option', { name: 'Select all' })).toBeInTheDocument();
+      await userEvent.type(getTrigger(), 'b');
+
+      expect(screen.getByRole('option', { name: 'Select all matching' })).toBeInTheDocument();
+      expect(screen.getAllByRole('option')).toHaveLength(4);
+    });
+
+    it('runs a custom filter once per option for each typed query', async () => {
+      const filter = vi.fn((item: { label: string }, query: string) => item.label.toLowerCase().includes(query));
+      renderSelect({ searchable: true, multiple: true, selectAll: true, filter });
+
+      await open();
+      await userEvent.type(getTrigger(), 'by');
+
+      expect(screen.getByRole('option', { name: 'Select all matching' })).toBeInTheDocument();
+      const callsForQuery = filter.mock.calls.filter(([, query]) => query === 'by');
+      expect(callsForQuery).toHaveLength(units.length);
+    });
   });
 
   it('leaves the always-mounted empty message with no child nodes while there are results', async () => {

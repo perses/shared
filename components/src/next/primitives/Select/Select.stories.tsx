@@ -17,11 +17,12 @@ import type { CSSProperties, ReactElement } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
 import { Button } from '../Button';
+import { Card, CardContent } from '../Card';
 import { Chip } from '../Chip';
 import { EarthIcon, UnfoldMoreIcon } from '../Icon';
 import type { Size, Status } from '../types';
 import { Select } from './Select';
-import type { SelectItemData, SelectSlotProps } from './Select';
+import type { SelectItemData, SelectListHeaderState, SelectSlotProps } from './Select';
 import { SelectGroup } from './SelectGroup';
 import { SelectItem } from './SelectItem';
 import type { SelectValue } from './SelectItem';
@@ -112,6 +113,30 @@ const sizeCode = `// size: 'xs' | 'sm' | 'md' | 'lg'. The popup text and row hei
 ${code('label="Unit" size="lg" defaultValue="bytes"')}`;
 const statusCode = `// status: 'error' | 'warning' | 'success' | 'info'. status="error" also sets aria-invalid.
 ${code('label="Unit" status="error" defaultValue="bytes"')}`;
+const labelNotchedCode = `// labelPlacement="notched" sets the label in a gap in the top border, so the field is a single row tall.
+// The gap is cut from the border rather than painted over it, so it works on any background.
+// Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
+// A label wider than the field is clipped with an ellipsis.
+<Select label="Unit" labelPlacement="notched" defaultValue="bytes">
+  {units}
+</Select>
+<Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
+  {units}
+</Select>
+<Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
+  {units}
+</Select>`;
+const labelInlineCode = `// labelPlacement="inline" puts the label beside the control on the start side; helper text stays under the control.
+// Width props size the whole row. Without a visible label the field falls back to "top".
+<Select label="Unit" labelPlacement="inline" defaultValue="bytes">
+  {units}
+</Select>
+<Select label="Metrics" labelPlacement="inline" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="inline" status="error" helperText="Pick a unit">
+  {units}
+</Select>`;
+
 const fullWidthCode = `// fullWidth stretches the root and trigger to the container.
 ${code('label="Dashboard" fullWidth defaultValue="overview"')}`;
 const iconCode = `// icon replaces the chevron. Only the default chevron flips while the list is open; a custom icon stays still.
@@ -138,6 +163,40 @@ export const Variants: Story = () => (
             {units}
           </Select>
         ))}
+      </div>
+    </Sample>
+
+    <Sample title='labelPlacement="notched"' code={labelNotchedCode}>
+      <div style={rowStyle}>
+        <Select label="Unit" labelPlacement="notched" defaultValue="bytes">
+          {units}
+        </Select>
+        <Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+        <Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
+          {units}
+        </Select>
+        <Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
+          {units}
+        </Select>
+        <Card>
+          <CardContent>
+            <Select label="On a card" labelPlacement="notched" defaultValue="bytes">
+              {units}
+            </Select>
+          </CardContent>
+        </Card>
+      </div>
+    </Sample>
+
+    <Sample title='labelPlacement="inline"' code={labelInlineCode}>
+      <div style={rowStyle}>
+        <Select label="Unit" labelPlacement="inline" defaultValue="bytes">
+          {units}
+        </Select>
+        <Select label="Metrics" labelPlacement="inline" searchable multiple chips items={metricItems} />
+        <Select label="Unit" labelPlacement="inline" status="error" helperText="Pick a unit">
+          {units}
+        </Select>
       </div>
     </Sample>
 
@@ -393,6 +452,10 @@ const multipleCode = `// multiple: value is an array; the trigger joins the sele
   <SelectItem value="severity">severity</SelectItem>
   <SelectItem value="instance">instance</SelectItem>
 </Select>`;
+const selectAllCode = `// selectAll adds a "Select all" row as the first option of a multiple list. It toggles the enabled options the list
+// currently shows, is never part of the value, and is reachable with the arrow keys.
+<Select label="Metrics" multiple searchable selectAll items={metricItems} />
+<Select label="Metrics (chips)" multiple chips selectAll={{ label: 'All metrics' }} items={metricItems} />`;
 const renderValueCode = `// renderValue replaces the trigger content; numeric values stay numbers.
 <Select label="Refresh" defaultValue={30} renderValue={(value) => \`Every \${value}s\`}>
   <SelectItem value={5}>5 seconds</SelectItem>
@@ -432,6 +495,13 @@ export const Selection: Story = () => (
           <SelectItem value="severity">severity</SelectItem>
           <SelectItem value="instance">instance</SelectItem>
         </Select>
+      </div>
+    </Sample>
+
+    <Sample title="selectAll" code={selectAllCode}>
+      <div style={rowStyle}>
+        <Select label="Metrics" multiple searchable selectAll items={metricItems} />
+        <Select label="Metrics (chips)" multiple chips selectAll={{ label: 'All metrics' }} items={metricItems} />
       </div>
     </Sample>
 
@@ -533,11 +603,33 @@ function AsyncSearchSelect(): ReactElement {
 
 const headerStyle: CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'space-between' };
 
+const disabledMetricValues = new Set(metricItems.filter((item) => item.disabled).map((item) => item.value));
+
+function SelectAllHeader({
+  filteredValues,
+  selected,
+  onSelect,
+}: SelectListHeaderState & { selected: SelectValue[]; onSelect: (next: SelectValue[]) => void }): ReactElement {
+  const matching = filteredValues.filter((value) => !disabledMetricValues.has(value));
+  return (
+    <div style={headerStyle}>
+      <Button
+        size="xs"
+        variant="ghost"
+        disabled={matching.length === 0}
+        onClick={() => onSelect([...new Set([...selected, ...matching])])}
+      >
+        Select all ({matching.length})
+      </Button>
+      <span>{selected.length} selected</span>
+    </div>
+  );
+}
+
 function ListHeaderSelect(): ReactElement {
-  const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<SelectValue[]>(['up']);
-  const matching = metricItems.filter(
-    (item) => !item.disabled && item.label.toLowerCase().includes(query.toLowerCase()),
+  const renderHeader = (state: SelectListHeaderState): ReactElement => (
+    <SelectAllHeader {...state} selected={selected} onSelect={setSelected} />
   );
 
   return (
@@ -548,21 +640,7 @@ function ListHeaderSelect(): ReactElement {
       items={metricItems}
       value={selected}
       onValueChange={setSelected}
-      inputValue={query}
-      onInputValueChange={setQuery}
-      listHeader={
-        <div style={headerStyle}>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={matching.length === 0}
-            onClick={() => setSelected([...new Set([...selected, ...matching.map((item) => item.value)])])}
-          >
-            Select all ({matching.length})
-          </Button>
-          <span>{selected.length} selected</span>
-        </div>
-      }
+      listHeader={renderHeader}
     />
   );
 }
@@ -599,7 +677,8 @@ const virtualizedCode = `// virtualized mounts only the options in view, for lis
 // (no SelectItem children or SelectGroup). Rows should share one height: rows not yet rendered are sized like the first.
 const seriesItems = Array.from({ length: 10_000 }, (_, index) => ({ value: index, label: \`series_\${index}\` }));
 
-<Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />`;
+<Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />
+<Select label="Series (select all)" searchable virtualized multiple chips limitChips={3} selectAll items={seriesItems} />`;
 const asyncSearchCode = `// filter={null} turns off local filtering: listen to onInputValueChange and replace \`items\` for each query.
 // A selected value that drops out of \`items\` keeps its label.
 function AsyncSearchSelect() {
@@ -635,17 +714,28 @@ function AsyncSearchSelect() {
     />
   );
 }`;
-const listHeaderCode = `// listHeader renders non-option content above the options, outside the listbox, in either mode. Select only places
-// it, so the story owns the controls. Here the search text is controlled so "Select all" can act on the filtered
-// items. The header is pointer-only (Tab from the field closes the list), so offer a keyboard equivalent as well,
-// such as a keyboard-reachable "select all" item or a control elsewhere on the page.
-function ListHeaderSelect() {
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<SelectValue[]>(['up']);
-  const matching = metricItems.filter(
-    (item) => !item.disabled && item.label.toLowerCase().includes(query.toLowerCase()),
+const listHeaderCode = `// listHeader renders non-option content above the options, outside the listbox. Pass a function to receive
+// filteredValues, the values the list currently shows. The header is pointer-only (Tab closes the list), so also
+// offer a keyboard equivalent, such as a keyboard-reachable "select all" item.
+function SelectAllHeader({ filteredValues, selected, onSelect }) {
+  const matching = filteredValues.filter((value) => !disabledMetricValues.has(value));
+  return (
+    <div style={headerStyle}>
+      <Button
+        size="xs"
+        variant="ghost"
+        disabled={matching.length === 0}
+        onClick={() => onSelect([...new Set([...selected, ...matching])])}
+      >
+        Select all ({matching.length})
+      </Button>
+      <span>{selected.length} selected</span>
+    </div>
   );
+}
 
+function ListHeaderSelect() {
+  const [selected, setSelected] = useState<SelectValue[]>(['up']);
   return (
     <Select
       label="Metrics"
@@ -654,21 +744,7 @@ function ListHeaderSelect() {
       items={metricItems}
       value={selected}
       onValueChange={setSelected}
-      inputValue={query}
-      onInputValueChange={setQuery}
-      listHeader={
-        <div style={headerStyle}>
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={matching.length === 0}
-            onClick={() => setSelected([...new Set([...selected, ...matching.map((item) => item.value)])])}
-          >
-            Select all ({matching.length})
-          </Button>
-          <span>{selected.length} selected</span>
-        </div>
-      }
+      listHeader={(state) => <SelectAllHeader {...state} selected={selected} onSelect={setSelected} />}
     />
   );
 }`;
@@ -766,6 +842,16 @@ export const Searchable: Story = () => (
     <Sample title="virtualized" code={virtualizedCode}>
       <div style={rowStyle}>
         <Select label="Series" searchable virtualized items={seriesItems} placeholder="Search 10,000 series" />
+        <Select
+          label="Series (select all)"
+          searchable
+          virtualized
+          multiple
+          chips
+          limitChips={3}
+          selectAll
+          items={seriesItems}
+        />
       </div>
     </Sample>
   </Stack>

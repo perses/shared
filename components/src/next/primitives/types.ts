@@ -16,3 +16,5 @@ export type ColorVariant = 'default' | 'primary' | 'secondary';
 export type Status = 'error' | 'warning' | 'success' | 'info';
 
 export type Size = 'xs' | 'sm' | 'md' | 'lg';
+
+export type FieldLabelPlacement = 'top' | 'notched' | 'inline';

@@ -13,12 +13,18 @@
 
 import type { Link, TagLink, URLLink } from '@perses-dev/spec';
 
+/** A saved link, or an editor draft that may not satisfy the spec union yet. */
+type TaggableLink = { tags?: readonly string[] | null; [extra: string]: unknown };
+
 /**
  * Returns true when the link is a tag link, i.e. a menu of the dashboards that carry its tags.
  * Like the spec schema, a link with at least one tag is a tag link, whatever its `url`.
  */
-export function isTagLink(link: Link): link is TagLink {
-  return (link.tags?.length ?? 0) > 0;
+export function isTagLink(link: Link): link is TagLink;
+export function isTagLink(link: TaggableLink): boolean;
+export function isTagLink(link: Link | TaggableLink): boolean {
+  const tags = (link as TaggableLink).tags;
+  return (tags?.length ?? 0) > 0;
 }
 
 /**

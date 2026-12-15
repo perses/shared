@@ -20,7 +20,7 @@ import type {
 import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactElement, ReactNode } from 'react';
-import { createContext, useContext, useMemo } from 'react';
+import { createContext, useCallback, useContext, useMemo } from 'react';
 
 /**
  * Read access to dashboard resources, backed by the `DashboardApi` of the host application.
@@ -90,4 +90,12 @@ export function useListDashboards(
     // Retrying cannot help when the store is missing.
     ...(store === undefined ? { retry: false } : {}),
   });
+}
+
+/**
+ * Builds the URL that opens a dashboard. Undefined when no store is mounted or the host cannot build one.
+ */
+export function useBuildDashboardUrl(): (params: BuildDashboardUrlParams) => string | undefined {
+  const store = useContext(DashboardResourceStoreContext);
+  return useCallback((params: BuildDashboardUrlParams) => store?.buildDashboardUrl(params), [store]);
 }

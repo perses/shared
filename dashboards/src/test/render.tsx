@@ -12,6 +12,8 @@
 // limitations under the License.
 
 import { ChartsProvider, SnackbarProvider, testChartsTheme } from '@perses-dev/components';
+import { ComponentsProvider } from '@perses-dev/components/next';
+import { defaultComponents, defaultIcons } from '@perses-dev/components/next/primitives/defaults';
 import { mockPluginRegistry, PluginRegistry } from '@perses-dev/plugin-system';
 import { HotkeysProvider } from '@tanstack/react-hotkeys';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -54,12 +56,17 @@ const CustomRouter: React.FC<CustomRouterProps> = ({ history, children }) => {
   );
 };
 
+export interface RenderWithContextOptions extends Omit<RenderOptions, 'queries'> {
+  /** Mount `ComponentsProvider` so components render their `next` implementation. Defaults to `false`. */
+  nextComponents?: boolean;
+}
+
 /**
  * Test helper to render a React component with some common app-level providers wrapped around it.
  */
 export function renderWithContext(
   ui: React.ReactElement,
-  options?: Omit<RenderOptions, 'queries'>,
+  { nextComponents = false, ...options }: RenderWithContextOptions = {},
   history?: MemoryHistory,
 ): RenderResult {
   // Create a new QueryClient for each test to avoid caching issues
@@ -68,6 +75,8 @@ export function renderWithContext(
   const customHistory = history ?? createMemoryHistory();
 
   const mockRegistry = mockPluginRegistry(...MOCK_PLUGINS);
+
+  const content = <DatasourceStoreProvider {...defaultDatasourceProps}>{ui}</DatasourceStoreProvider>;
 
   const BaseRender = (): ReactElement => (
     <CustomRouter history={customHistory}>
@@ -86,7 +95,13 @@ export function renderWithContext(
                   }}
                 >
                   <PanelFocusProvider>
-                    <DatasourceStoreProvider {...defaultDatasourceProps}>{ui}</DatasourceStoreProvider>
+                    {nextComponents ? (
+                      <ComponentsProvider components={defaultComponents} icons={defaultIcons}>
+                        {content}
+                      </ComponentsProvider>
+                    ) : (
+                      content
+                    )}
                   </PanelFocusProvider>
                 </HotkeysProvider>
               </PluginRegistry>

@@ -73,6 +73,7 @@ export interface TableCellProps extends Omit<MuiTableCellProps, 'tabIndex' | 'al
   backgroundColor?: string;
   dataLink?: DataLink;
   adjacentCellsValuesMap?: Record<string, string>;
+  expandOnHover?: boolean;
 }
 
 export function TableCell({
@@ -91,6 +92,8 @@ export function TableCell({
   backgroundColor,
   dataLink,
   adjacentCellsValuesMap,
+  expandOnHover = true,
+  onFocus,
   ...otherProps
 }: TableCellProps): ReactElement {
   const theme = useTheme();
@@ -105,6 +108,7 @@ export function TableCell({
   }, [focusState]);
 
   const handleFocus: React.FocusEventHandler<HTMLTableCellElement> = (e) => {
+    onFocus?.(e);
     // From https://zellwk.com/blog/keyboard-focusable-elements/
     const nestedFocusTarget = e.currentTarget?.querySelector<HTMLElement>(
       'a[href], button, input, textarea, select, details,[role="button"]',
@@ -153,14 +157,18 @@ export function TableCell({
         position: 'relative',
         borderBottom: isHeader ? `solid 1px ${theme.palette.grey[100]}` : `solid 1px ${theme.palette.grey[50]}`,
         '&:hover #original-cell': {
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          zIndex: 10,
-          width: 'fit-content',
-          minWidth: '100%',
-          whiteSpace: 'nowrap',
-          overflow: 'visible',
+          ...(expandOnHover
+            ? {
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                zIndex: 10,
+                width: 'fit-content',
+                minWidth: '100%',
+                whiteSpace: 'nowrap',
+                overflow: 'visible',
+              }
+            : {}),
           backgroundColor: `${backgroundColor ?? theme.palette.background.default} !important`,
           outline: `solid 1px ${theme.palette.info.main}`,
           outlineOffset: '-1px',

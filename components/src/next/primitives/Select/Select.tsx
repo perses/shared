@@ -22,13 +22,15 @@ import type { PersesCSSProperties, SlotStyleProps } from '../../types';
 import { useFormControlState } from '../formControlContext';
 import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
+import { hasFieldLabel } from '../shared/FieldNotch';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
-import type { Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
 import type { SelectOption } from './collectItems';
 import { SearchEngine } from './SearchEngine';
+import { normalizeSelectAll } from './selectAll';
 import { SelectItem } from './SelectItem';
 import type { SelectValue } from './SelectItem';
 import type { SelectEngineProps } from './SelectShell';
@@ -98,6 +100,12 @@ export interface SelectStyle extends CSSProperties {
   '--perses-select-size-lg'?: string;
 }
 
+/** What a `listHeader` function receives. */
+export interface SelectListHeaderState {
+  /** The values currently shown in the list, narrowed by the search. */
+  filteredValues: readonly SelectValue[];
+}
+
 /** A data-driven option for the `items` prop. */
 export interface SelectItemData {
   value: SelectValue;
@@ -143,8 +151,9 @@ export interface SelectSlotProps {
 
 /**
  * Props shared by single and multiple selection. Spacing and sizing style props apply to the root; radius props
- * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet
- * (`inline-flex`, or `flex` with `fullWidth`) and is ignored if passed.
+ * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet.
+ * The root uses flex layout for `top` and `notched` labels and grid layout for `inline` labels, and is inline-level
+ * unless `fullWidth` is set.
  */
 interface SelectBaseProps
   extends
@@ -169,6 +178,15 @@ interface SelectBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the trigger. */
   status?: Status;
   fullWidth?: boolean;
+  /**
+   * Where the visible label sits: above the control (`top`), in its top border (`notched`), or beside it on the start
+   * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
+   *
+   * A `notched` label is clipped with an ellipsis when it is too long for the field, so use plain text. A status
+   * colours a `notched` label and its focus border. Clicking a `notched` label opens the list, like the rest of the
+   * control; a `top` label only names it.
+   */
+  labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;
   required?: boolean;
@@ -214,12 +232,10 @@ interface SelectBaseProps
    */
   loading?: boolean;
   /**
-   * Non-option content rendered above the options in the popup, outside the listbox. It is not in the list's keyboard
-   * path: Tab from the field closes the list, so interactive content here (buttons, links) can only be used by
-   * pointer while the list is open. Provide a keyboard equivalent, for example a keyboard-reachable "select all" item
-   * or a control elsewhere on the page.
+   * Non-option content above the options, outside the listbox. A function receives the values shown. It is
+   * pointer-only (Tab closes the list), so provide a keyboard equivalent such as `selectAll`.
    */
-  listHeader?: ReactNode;
+  listHeader?: ReactNode | ((state: SelectListHeaderState) => ReactNode);
   /** Shown when there are no options or none matches the search. Defaults to "No results". */
   emptyText?: ReactNode;
   /** Shown in the list while `loading` and there are no items. Defaults to "Loading…". */
@@ -332,6 +348,13 @@ type SelectSearchProps =
       onInputValueChange?: (inputValue: string) => void;
     };
 
+/**
+ * A keyboard-reachable "Select all" row, first in a `multiple` list. It toggles the enabled options shown and is never
+ * part of `value`. `label` overrides the text; a function receives `matching`, true while a search narrows the list
+ * (with `filter={null}`, while text is typed).
+ */
+export type SelectAllProp = boolean | { label?: ReactNode | ((state: { matching: boolean }) => ReactNode) };
+
 type SelectSelectionProps =
   | {
       multiple?: false;
@@ -348,6 +371,7 @@ type SelectSelectionProps =
       limitChips?: never;
       chipRemoveAriaLabel?: never;
       moreChipsLabel?: never;
+      selectAll?: never;
     }
   | {
       /** Allows several items to be selected; `value` becomes an array and the field joins the item labels. */
@@ -365,6 +389,8 @@ type SelectSelectionProps =
       limitChips?: never;
       chipRemoveAriaLabel?: never;
       moreChipsLabel?: never;
+      /** Adds a "Select all" row. See `SelectAllProp`. */
+      selectAll?: SelectAllProp;
     }
   | {
       multiple: true;
@@ -383,6 +409,8 @@ type SelectSelectionProps =
       chipRemoveAriaLabel?: (label: string) => string;
       /** Screen-reader text for "+N". Defaults to `(count) => \`${count} more selected\``. */
       moreChipsLabel?: (count: number) => string;
+      /** Adds a "Select all" row. See `SelectAllProp`. */
+      selectAll?: SelectAllProp;
     };
 
 export type SelectProps = SelectBaseProps &
@@ -598,6 +626,7 @@ interface SelectFieldRootProps {
   size: Size;
   status: Status | undefined;
   fullWidth: boolean | undefined;
+  labelPlacement: FieldLabelPlacement;
   children: ReactNode;
 }
 
@@ -614,9 +643,15 @@ function SelectFieldRoot({
   size,
   status,
   fullWidth,
+  labelPlacement,
   children,
 }: SelectFieldRootProps): ReactElement {
-  const dataProps = { 'data-size': size, 'data-status': status, 'data-full-width': fullWidth || undefined };
+  const dataProps = {
+    'data-size': size,
+    'data-status': status,
+    'data-full-width': fullWidth || undefined,
+    'data-label-placement': labelPlacement,
+  };
   if (nested) {
     return (
       <div className={className} style={style} data-disabled={disabled || undefined} {...dataProps}>
@@ -633,6 +668,7 @@ function SelectFieldRoot({
 
 function SelectRoot({
   label,
+  labelPlacement = 'top',
   helperText,
   status: statusProp,
   fullWidth,
@@ -672,6 +708,7 @@ function SelectRoot({
   clearable = false,
   loading = false,
   listHeader,
+  selectAll,
   emptyText = 'No results',
   loadingText = 'Loading…',
   clearAriaLabel = 'Clear selection',
@@ -692,8 +729,10 @@ function SelectRoot({
     disabled: disabledProp,
     required: requiredProp,
   });
+  const hasLabel = hasFieldLabel(label);
   // Without its own label the select defers its label and helper text to the enclosing FormControl.
-  const nested = inFormControl && !hasContent(label);
+  const nested = inFormControl && !hasLabel;
+  const effectiveLabelPlacement = hasLabel ? labelPlacement : 'top';
   const isMultiple = multiple === true;
   // Only the search engine virtualizes; a basic-mode caller that bypasses the types still gets its full list.
   const isVirtualized = virtualized && searchable === true;
@@ -718,8 +757,9 @@ function SelectRoot({
       ...styleParts.domProps,
       id: id ?? generatedId,
     },
-    label,
+    label: hasLabel ? label : undefined,
     labelId,
+    labelPlacement: effectiveLabelPlacement,
     helperText: nested ? undefined : helperText,
     placeholder,
     icon,
@@ -740,6 +780,7 @@ function SelectRoot({
     loadingText,
     emptyText,
     listHeader,
+    selectAll: isMultiple ? normalizeSelectAll(selectAll) : undefined,
     chips,
     limitChips,
     chipRemoveAriaLabel,
@@ -772,6 +813,7 @@ function SelectRoot({
       size={size}
       status={status}
       fullWidth={fullWidth}
+      labelPlacement={effectiveLabelPlacement}
     >
       <Engine {...engineProps} />
     </SelectFieldRoot>
