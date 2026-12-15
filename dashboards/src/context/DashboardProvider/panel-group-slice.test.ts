@@ -18,7 +18,11 @@ import { devtools } from 'zustand/middleware';
 import { immer } from 'zustand/middleware/immer';
 
 import type { PanelGroupSlice } from './panel-group-slice';
-import { createPanelGroupSlice, selectActivePanelGroupOrder } from './panel-group-slice';
+import { convertLayoutsToPanelGroups, createPanelGroupSlice, selectActivePanelGroupOrder } from './panel-group-slice';
+import type { PanelSlice } from './panel-slice';
+import { createPanelSlice } from './panel-slice';
+import type { TabsSlice } from './tabs-slice';
+import { createTabsSlice } from './tabs-slice';
 import type { ViewPanelSlice } from './view-panel-slice';
 import { createViewPanelSlice } from './view-panel-slice';
 
@@ -53,12 +57,17 @@ function setup(definitions: LayoutDefinition[] = layouts): {
   return { store, sourceId, destinationId };
 }
 
-// setActiveTab depends on the view panel slice.
-function createPanelGroupStore(definitions: LayoutDefinition[]): StoreApi<PanelGroupSlice & ViewPanelSlice> {
-  return createStore<PanelGroupSlice & ViewPanelSlice>()(
+type TestStoreState = PanelGroupSlice & TabsSlice & PanelSlice & ViewPanelSlice;
+
+// The tabs slice depends on the panel and view panel slices.
+function createPanelGroupStore(definitions: LayoutDefinition[]): StoreApi<TestStoreState> {
+  const initialLayoutState = convertLayoutsToPanelGroups(definitions);
+  return createStore<TestStoreState>()(
     immer(
       devtools((...args) => ({
-        ...createPanelGroupSlice(definitions)(...args),
+        ...createPanelGroupSlice(initialLayoutState)(...args),
+        ...createTabsSlice(initialLayoutState)(...args),
+        ...createPanelSlice({})(...args),
         ...createViewPanelSlice()(...args),
       })),
     ),
@@ -263,7 +272,7 @@ const tabs = (first: string, ...others: string[]): LayoutDefinition => ({
 // The spec requires at least one tab.
 const tabsWithoutTabs = { kind: 'Tabs', spec: { tabs: [] } } as unknown as TabDefinition;
 
-function tabGroupTitles(state: PanelGroupSlice): Array<[string, Array<string | undefined>]> {
+function tabGroupTitles(state: TestStoreState): Array<[string, Array<string | undefined>]> {
   return (state.tabs ?? []).map((tab) => [tab.name, tab.panelGroupOrder.map((id) => state.panelGroups[id]?.title)]);
 }
 

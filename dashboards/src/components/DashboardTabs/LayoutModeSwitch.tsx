@@ -19,7 +19,7 @@ import type { ReactElement } from 'react';
 import { useState } from 'react';
 
 import { ARIA_LABEL_TEXT, TOOLTIP_TEXT, editButtonStyle } from '../../constants';
-import { useAllPanelGroupIds, useDashboardTabs, useLayoutModeActions } from '../../context';
+import { useDashboardTabs, useLayoutModeActions, usePanelGroupIds } from '../../context';
 import { pluralize } from '../../utils';
 
 /**
@@ -27,7 +27,7 @@ import { pluralize } from '../../utils';
  */
 export function LayoutModeSwitch(): ReactElement {
   const { tabs } = useDashboardTabs();
-  const panelGroupIds = useAllPanelGroupIds();
+  const panelGroupIds = usePanelGroupIds();
   const { convertToTabs, convertToGrid } = useLayoutModeActions();
   const [isConfirmOpen, setConfirmOpen] = useState(false);
 

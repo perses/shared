@@ -14,11 +14,10 @@
 import type { PanelGroupId } from '@perses-dev/plugin-system';
 import type { StateCreator } from 'zustand';
 
-import type { DashboardTabId } from '../../model';
 import type { Middleware } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
-import { getDefaultTabId, getDefaultTabName } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
+import type { TabsSlice } from './tabs-slice';
 
 /**
  * Slice that handles the visual editor state and related actions for deleting a Panel Group.
@@ -31,8 +30,6 @@ export interface DeletePanelGroupSlice {
    */
   deletePanelGroup: (panelGroupId: PanelGroupId) => void;
 
-  deleteTab: (tabId: DashboardTabId) => void;
-
   openDeletePanelGroupDialog: (panelGroupId: PanelGroupId) => void;
   closeDeletePanelGroupDialog: () => void;
 }
@@ -44,7 +41,7 @@ export interface DeletePanelGroupDialogState {
 
 export const createDeletePanelGroupSlice: StateCreator<
   // Actions in here need to modify both Panels and Panel Groups state
-  DeletePanelGroupSlice & PanelGroupSlice & PanelSlice,
+  DeletePanelGroupSlice & PanelGroupSlice & TabsSlice & PanelSlice,
   Middleware,
   [],
   DeletePanelGroupSlice
@@ -81,38 +78,6 @@ export const createDeletePanelGroupSlice: StateCreator<
     });
   },
 
-  deleteTab(tabId): void {
-    const { tabs } = get();
-    const index = tabs?.findIndex((tab) => tab.id === tabId) ?? -1;
-    const tab = tabs?.[index];
-    if (tabs === undefined || tab === undefined) {
-      throw new Error(`Cannot find tab ${tabId}`);
-    }
-    if (tabs.length === 1) {
-      throw new Error('The last tab of a dashboard using the tabs layout cannot be deleted');
-    }
-    set((draft) => {
-      const defaultTabId = getDefaultTabId(draft);
-      const panelKeys = tab.panelGroupOrder.flatMap((groupId) =>
-        Object.values(draft.panelGroups[groupId]?.itemPanelKeys ?? {}),
-      );
-      for (const groupId of tab.panelGroupOrder) {
-        delete draft.panelGroups[groupId];
-      }
-      draft.tabs?.splice(index, 1);
-      const usedPanelKeys = getUsedPanelKeys(draft.panelGroups);
-      for (const panelKey of panelKeys) {
-        if (!usedPanelKeys.has(panelKey)) {
-          delete draft.panels[panelKey];
-        }
-      }
-      draft.defaultTab = getDefaultTabName(draft, defaultTabId);
-      if (draft.activeTabId === tabId) {
-        draft.activeTabId = (draft.tabs?.[index] ?? draft.tabs?.[index - 1])?.id;
-      }
-    });
-  },
-
   openDeletePanelGroupDialog: (panelGroupId): void => {
     const panelGroup = get().panelGroups[panelGroupId];
     if (panelGroup === undefined) {
@@ -130,7 +95,7 @@ export const createDeletePanelGroupSlice: StateCreator<
 });
 
 // Helper to get the panel keys of all groups, returning a set to eliminate duplicates
-function getUsedPanelKeys(panelGroups: PanelGroupSlice['panelGroups']): Set<string> {
+export function getUsedPanelKeys(panelGroups: PanelGroupSlice['panelGroups']): Set<string> {
   const usedPanelKeys = new Set<string>();
   for (const group of Object.values(panelGroups)) {
     for (const panelKey of Object.values(group.itemPanelKeys)) {

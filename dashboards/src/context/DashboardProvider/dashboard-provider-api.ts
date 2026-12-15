@@ -94,10 +94,20 @@ export function useDashboardLinksActions(): DashboardLinksActions {
   return useDashboardStore(selectDashboardLinksActions);
 }
 
+const selectPanelGroupIds = (state: DashboardStoreState): number[] =>
+  state.tabs === undefined ? state.panelGroupOrder : state.tabs.flatMap((tab) => tab.panelGroupOrder);
+/**
+ * Returns an array of PanelGroupIds in the order they appear in the dashboard: those of every tab, in tab order, in
+ * tabs mode. See `useActivePanelGroupIds` for the displayed ones only.
+ */
+export function usePanelGroupIds(): number[] {
+  return useDashboardStore(selectPanelGroupIds);
+}
+
 /**
  * Returns the displayed panel group IDs, in order: only the active tab's groups in tabs mode.
  */
-export function usePanelGroupIds(): number[] {
+export function useActivePanelGroupIds(): number[] {
   return useDashboardStore(selectActivePanelGroupOrder);
 }
 
@@ -161,6 +171,10 @@ const selectTabsAndGroups = ({
   panelGroupOrder,
 });
 
+const selectTabs = (state: DashboardStoreState): DashboardTabDefinition[] | undefined => state.tabs;
+const selectMovePanelGroupToTab = (state: DashboardStoreState): DashboardStoreState['movePanelGroupToTab'] =>
+  state.movePanelGroupToTab;
+
 /**
  * Returns the tabs a panel group can be moved to (empty in grid mode) and the action moving it.
  */
@@ -168,10 +182,8 @@ export function usePanelGroupTabActions(panelGroupId: PanelGroupId): {
   targetTabs: Array<{ id: DashboardTabId; label: string }>;
   moveToTab: (tabId: DashboardTabId) => void;
 } {
-  const tabs = useDashboardStore(useCallback((state: DashboardStoreState) => state.tabs, []));
-  const movePanelGroupToTab = useDashboardStore(
-    useCallback((state: DashboardStoreState) => state.movePanelGroupToTab, []),
-  );
+  const tabs = useDashboardStore(selectTabs);
+  const movePanelGroupToTab = useDashboardStore(selectMovePanelGroupToTab);
   const targetTabs = useMemo(
     () =>
       (tabs ?? [])
@@ -200,20 +212,11 @@ export function usePanelGroupOptions(): Array<{ id: PanelGroupId; title?: string
   }, [tabs, panelGroups, panelGroupOrder]);
 }
 
-const selectAllPanelGroupIds = (state: DashboardStoreState): number[] =>
-  state.tabs === undefined ? state.panelGroupOrder : state.tabs.flatMap((tab) => tab.panelGroupOrder);
-/**
- * Returns the IDs of every panel group, including those of inactive tabs, in tab order.
- */
-export function useAllPanelGroupIds(): number[] {
-  return useDashboardStore(selectAllPanelGroupIds);
-}
-
 const selectPanelGroups: (state: DashboardStoreState) => Record<number, PanelGroupDefinition> = (
   state: DashboardStoreState,
 ) => state.panelGroups;
 /**
- * Returns the displayed panel groups, in order: only the active tab's groups in tabs mode (see `useAllPanelGroupIds`).
+ * Returns an array of PanelGroupDefinitions in the order they appear in the dashboard (see `usePanelGroupIds`).
  */
 export function useListPanelGroups(): PanelGroupDefinition[] {
   const panelGroupIds = usePanelGroupIds();

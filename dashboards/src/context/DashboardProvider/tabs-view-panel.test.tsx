@@ -182,3 +182,44 @@ describe('full-screen panel of a dashboard using the tabs layout', () => {
 function searchParams(history: MemoryHistory): URLSearchParams {
   return new URLSearchParams(history.location.search);
 }
+
+describe('full-screen panel referenced in several tabs', () => {
+  const sharedPanelDashboard: DashboardResource = {
+    ...testDashboard,
+    spec: {
+      ...testDashboard.spec,
+      layouts: [
+        {
+          kind: 'Tabs',
+          spec: {
+            tabs: [
+              { name: 'first', layouts: [{ kind: 'Grid', spec: { items: [item('cpu')] } }] },
+              { name: 'second', layouts: [{ kind: 'Grid', spec: { items: [item('cpu')] } }] },
+            ],
+          },
+        },
+      ],
+    },
+  };
+
+  it('stays on the tab of the URL after reloading and leaving full screen', async () => {
+    const history = createMemoryHistory({ initialEntries: [`/?tab=second&${viewPanelParam('cpu')}`] });
+    const { DashboardProviderSpy, store } = createDashboardProviderSpy();
+    renderWithContext(
+      <DashboardProviderWithQueryParams initialState={{ dashboardResource: sharedPanelDashboard }}>
+        <DashboardTabs />
+        <DashboardProviderSpy />
+      </DashboardProviderWithQueryParams>,
+      undefined,
+      history,
+    );
+    await waitFor(() => expect(store.value).toBeDefined());
+    const secondTab = store.value?.getState().tabs?.[1];
+    expect(secondTab?.panelGroupOrder).toContain(store.value?.getState().getViewPanel()?.panelGroupId);
+    expectActiveTab('second');
+    act(() => store.value?.getState().setViewPanel(undefined));
+    await waitFor(() => expect(searchParams(history).has('viewPanelRef')).toBe(false));
+    expect(searchParams(history).get('tab')).toBe('second');
+    expectActiveTab('second');
+  });
+});

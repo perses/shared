@@ -17,7 +17,8 @@ import { act, waitFor } from '@testing-library/react';
 
 import { createDashboardProviderSpy, getTestDashboard, renderWithContext } from '../../test';
 import {
-  useAllPanelGroupIds,
+  useActivePanelGroupIds,
+  useListPanelGroups,
   usePanelGroupActions,
   usePanelGroupIds,
   usePanelGroupOptions,
@@ -65,6 +66,7 @@ const tabsDashboard: DashboardResource = {
 const hooks: {
   activeIds?: number[];
   allIds?: number[];
+  allGroups?: ReturnType<typeof useListPanelGroups>;
   groupOptions?: ReturnType<typeof usePanelGroupOptions>;
   firstGroupActions?: ReturnType<typeof usePanelGroupActions>;
 } = {};
@@ -74,11 +76,12 @@ function capture(values: typeof hooks): void {
 }
 
 function HookCapture(): null {
-  const activeIds = usePanelGroupIds();
-  const allIds = useAllPanelGroupIds();
+  const activeIds = useActivePanelGroupIds();
+  const allIds = usePanelGroupIds();
+  const allGroups = useListPanelGroups();
   const firstGroupActions = usePanelGroupActions(activeIds[0] ?? -1);
   const groupOptions = usePanelGroupOptions();
-  capture({ activeIds, allIds, firstGroupActions, groupOptions });
+  capture({ activeIds, allIds, allGroups, firstGroupActions, groupOptions });
   return null;
 }
 
@@ -103,15 +106,17 @@ function activateTab(store: ReturnType<typeof renderStore>, index: number): void
 }
 
 describe('panel groups of a dashboard using the tabs layout', () => {
-  it('lists the panel groups of the active tab only, and all of them with useAllPanelGroupIds', async () => {
+  it('lists the panel groups of the active tab with useActivePanelGroupIds, and all of them with usePanelGroupIds', async () => {
     const store = renderStore(tabsDashboard);
     await waitFor(() => expect(store.value).toBeDefined());
     expect(titlesOf(store, hooks.activeIds)).toEqual(['A', 'B']);
     expect(titlesOf(store, hooks.allIds)).toEqual(['A', 'B', 'C', undefined]);
+    expect(hooks.allGroups?.map((group) => group.title)).toEqual(['A', 'B', 'C', undefined]);
 
     activateTab(store, 1);
     expect(titlesOf(store, hooks.activeIds)).toEqual(['C', undefined]);
     expect(titlesOf(store, hooks.allIds)).toEqual(['A', 'B', 'C', undefined]);
+    expect(hooks.allGroups?.map((group) => group.title)).toEqual(['A', 'B', 'C', undefined]);
   });
 
   it('moves panel groups within the active tab only', async () => {

@@ -18,13 +18,12 @@ import type { WritableDraft } from 'immer';
 import type { StateCreator } from 'zustand';
 
 import { GRID_LAYOUT_COLS } from '../../constants';
-import type { DashboardTabDefinition, DashboardTabId, PanelGroupDefinition, PanelGroupItemLayout } from '../../model';
-import { compactLayout, getTabNameFromLabel } from '../../utils';
+import type { DashboardTabDefinition, PanelGroupDefinition, PanelGroupItemLayout } from '../../model';
+import { compactLayout } from '../../utils';
 import type { Middleware } from './common';
 import { generateId } from './common';
-import type { ViewPanelSlice } from './view-panel-slice';
-
-const FIRST_TAB_LABEL = 'Tab 1';
+import type { TabsSlice, TabsState } from './tabs-slice';
+import { createFirstTab } from './tabs-slice';
 
 /**
  * Slice with the state of Panel Groups, as well as any actions that modify only Panel Group state.
@@ -40,40 +39,8 @@ export interface PanelGroupSlice {
    */
   panelGroupOrder: PanelGroupId[];
 
-  /** Undefined for a grid layout dashboard. */
-  tabs?: DashboardTabDefinition[];
-
-  activeTabId?: DashboardTabId;
-
-  /** Name of the default tab, as saved (undefined when not set). */
-  defaultTab?: string;
-
-  /** Also leaves the full-screen view, if any. */
-  setActiveTab: (tabId: DashboardTabId) => void;
-
-  /** Falls back to the default tab when no tab has this name. */
-  setActiveTabFromName: (name: string | undefined) => void;
-
-  /** Puts all panel groups, in order, into a single tab. */
-  convertToTabs: () => void;
-
-  /** Keeps the panel groups of all tabs, in tab order. */
-  convertToGrid: () => void;
-
-  /** Adds an empty tab at the end, with a name derived from the label, and displays it. */
-  addTab: (label: string) => void;
-
-  /** Changes the label only: the name (used in URLs) is kept. */
-  renameTab: (tabId: DashboardTabId, label: string) => void;
-
-  /** Moves a tab by `offset` positions. The default tab follows the tab. */
-  moveTab: (tabId: DashboardTabId, offset: number) => void;
-
-  /** Appends the panel group to the target tab. */
-  movePanelGroupToTab: (panelGroupId: PanelGroupId, tabId: DashboardTabId) => void;
-
   /**
-   * Rearrange the order of panel groups by swapping the positions
+   * Rearrange the order of the displayed panel groups by swapping the positions
    */
   swapPanelGroups: (xIndex: number, yIndex: number) => void;
 
@@ -84,140 +51,20 @@ export interface PanelGroupSlice {
   updatePanelGroupLayouts: (panelGroupId: PanelGroupId, itemLayouts: PanelGroupItemLayout[]) => void;
 }
 
-export interface PanelGroupSliceOptions {
-  /** Falls back to the default tab when no tab has this name. */
-  initialTab?: string;
-}
+export type PanelGroupState = Pick<PanelGroupSlice, 'panelGroups' | 'panelGroupOrder'>;
 
 /**
- * Curried function for creating a PanelGroupSlice.
+ * Curried function for creating a PanelGroupSlice. `initialState` comes from `convertLayoutsToPanelGroups`.
  */
 export function createPanelGroupSlice(
-  layouts: LayoutDefinition[],
-  { initialTab }: PanelGroupSliceOptions = {},
-): StateCreator<PanelGroupSlice & ViewPanelSlice, Middleware, [], PanelGroupSlice> {
-  const converted = convertLayoutsToPanelGroups(layouts);
-  const initialState = {
-    ...converted,
-    activeTabId: converted.tabs?.find((tab) => tab.name === initialTab)?.id ?? converted.activeTabId,
-  };
+  initialState: PanelGroupState,
+): StateCreator<PanelGroupSlice & TabsSlice, Middleware, [], PanelGroupSlice> {
+  const { panelGroups, panelGroupOrder } = initialState;
 
   // Return the state creator function for Zustand
-  return (set, get) => ({
-    ...initialState,
-
-    setActiveTab(tabId): void {
-      const { tabs, getViewPanel, setViewPanel } = get();
-      if (!tabs?.some((candidate) => candidate.id === tabId)) {
-        throw new Error(`Cannot find tab ${tabId}`);
-      }
-      if (getViewPanel() !== undefined) {
-        setViewPanel(undefined);
-      }
-      set((state) => {
-        state.activeTabId = tabId;
-      });
-    },
-
-    convertToTabs(): void {
-      set((state) => {
-        if (state.tabs !== undefined) {
-          return;
-        }
-        const tab = createFirstTab(state.panelGroupOrder);
-        state.tabs = [tab];
-        state.activeTabId = tab.id;
-        state.defaultTab = undefined;
-        state.panelGroupOrder = [];
-      });
-    },
-
-    addTab(label): void {
-      set((state) => {
-        if (state.tabs === undefined) {
-          throw new Error('Tabs can only be added to a dashboard using the tabs layout');
-        }
-        const tab: DashboardTabDefinition = {
-          id: generateId(),
-          name: getTabNameFromLabel(
-            label,
-            state.tabs.map((existing) => existing.name),
-          ),
-          display: { name: label },
-          panelGroupOrder: [],
-        };
-        state.tabs.push(tab);
-        state.activeTabId = tab.id;
-      });
-    },
-
-    renameTab(tabId, label): void {
-      set((state) => {
-        const tab = state.tabs?.find((candidate) => candidate.id === tabId);
-        if (tab === undefined) {
-          throw new Error(`Cannot find tab ${tabId}`);
-        }
-        tab.display = { ...tab.display, name: label };
-      });
-    },
-
-    moveTab(tabId, offset): void {
-      set((state) => {
-        const tabs = state.tabs;
-        const from = tabs?.findIndex((tab) => tab.id === tabId) ?? -1;
-        const to = from + offset;
-        if (tabs === undefined || from === -1 || to < 0 || to >= tabs.length) {
-          throw new Error('index out of bound');
-        }
-        const defaultTabId = getDefaultTabId(state);
-        const [tab] = tabs.splice(from, 1);
-        if (tab !== undefined) {
-          tabs.splice(to, 0, tab);
-        }
-        state.defaultTab = getDefaultTabName(state, defaultTabId);
-      });
-    },
-
-    movePanelGroupToTab(panelGroupId, tabId): void {
-      set((state) => {
-        const source = state.tabs?.find((tab) => tab.panelGroupOrder.includes(panelGroupId));
-        const target = state.tabs?.find((tab) => tab.id === tabId);
-        if (source === undefined || target === undefined) {
-          throw new Error(`Cannot move panel group ${panelGroupId} to tab ${tabId}`);
-        }
-        if (source.id === target.id) {
-          return;
-        }
-        source.panelGroupOrder = source.panelGroupOrder.filter((id) => id !== panelGroupId);
-        target.panelGroupOrder.push(panelGroupId);
-      });
-    },
-
-    convertToGrid(): void {
-      set((state) => {
-        if (state.tabs === undefined) {
-          return;
-        }
-        state.panelGroupOrder = state.tabs.flatMap((tab) => tab.panelGroupOrder);
-        state.tabs = undefined;
-        state.activeTabId = undefined;
-        state.defaultTab = undefined;
-      });
-    },
-
-    setActiveTabFromName(name): void {
-      const { tabs, defaultTab } = get();
-      if (tabs === undefined) {
-        return;
-      }
-      const tab =
-        tabs.find((candidate) => candidate.name === name) ??
-        tabs.find((candidate) => candidate.name === defaultTab) ??
-        tabs[0];
-      set((state) => {
-        state.activeTabId = tab?.id;
-      });
-    },
+  return (set) => ({
+    panelGroups,
+    panelGroupOrder,
 
     swapPanelGroups(x, y): void {
       set((state) => {
@@ -280,41 +127,9 @@ export function createPanelGroupSlice(
   });
 }
 
-/** The tab named `defaultTab`, or the first tab. */
-export function getDefaultTabId(state: Pick<PanelGroupSlice, 'tabs' | 'defaultTab'>): DashboardTabId | undefined {
-  return (state.tabs?.find((tab) => tab.name === state.defaultTab) ?? state.tabs?.[0])?.id;
-}
-
-/** `defaultTab` designating the given tab after the tabs changed, left unset when it is still unset and first. */
-export function getDefaultTabName(
-  state: Pick<PanelGroupSlice, 'tabs' | 'defaultTab'>,
-  defaultTabId: DashboardTabId | undefined,
-): string | undefined {
-  const index = state.tabs?.findIndex((tab) => tab.id === defaultTabId) ?? -1;
-  if (index === -1 || (index === 0 && state.defaultTab === undefined)) {
-    return undefined;
-  }
-  return state.tabs?.[index]?.name;
-}
-
-/** The `tab` URL parameter for the displayed tab. `urlTab` is kept while it still designates it. */
-export function getUrlTab(
-  state: Pick<PanelGroupSlice, 'tabs' | 'activeTabId' | 'defaultTab'>,
-  urlTab: string | undefined,
-): string | undefined {
-  if (state.tabs === undefined) {
-    return undefined;
-  }
-  const activeTab = state.tabs.find((tab) => tab.id === state.activeTabId);
-  if (activeTab === undefined || (urlTab === undefined && activeTab.id === getDefaultTabId(state))) {
-    return urlTab;
-  }
-  return activeTab.name;
-}
-
 /** Order of the displayed panel groups. Works on drafts, so actions can modify it in place. */
 export function selectActivePanelGroupOrder(
-  state: Pick<PanelGroupSlice, 'panelGroupOrder' | 'tabs' | 'activeTabId'>,
+  state: Pick<PanelGroupSlice, 'panelGroupOrder'> & Pick<TabsSlice, 'tabs' | 'activeTabId'>,
 ): PanelGroupId[] {
   if (state.tabs === undefined) {
     return state.panelGroupOrder;
@@ -326,12 +141,11 @@ export function selectActivePanelGroupOrder(
   return activeTab.panelGroupOrder;
 }
 
-type PanelGroupLayoutState = Pick<
-  PanelGroupSlice,
-  'panelGroups' | 'panelGroupOrder' | 'tabs' | 'activeTabId' | 'defaultTab'
->;
-
-export function convertLayoutsToPanelGroups(layouts: LayoutDefinition[]): PanelGroupLayoutState {
+/**
+ * Converts the layouts of a dashboard to the initial state of both the PanelGroupSlice and the TabsSlice, as tabs
+ * reference the IDs of the panel groups.
+ */
+export function convertLayoutsToPanelGroups(layouts: LayoutDefinition[]): PanelGroupState & TabsState {
   // Convert the initial layouts from the JSON
   const panelGroups: PanelGroupSlice['panelGroups'] = {};
   const firstTabsLayout = layouts.find((layout): layout is TabDefinition => layout.kind === 'Tabs');
@@ -385,15 +199,6 @@ export function convertLayoutsToPanelGroups(layouts: LayoutDefinition[]): PanelG
   };
 }
 
-function createFirstTab(panelGroupOrder: PanelGroupId[]): DashboardTabDefinition {
-  return {
-    id: generateId(),
-    name: getTabNameFromLabel(FIRST_TAB_LABEL),
-    display: { name: FIRST_TAB_LABEL },
-    panelGroupOrder,
-  };
-}
-
 /** Adds the panel group of a Grid layout to `panelGroups` and returns its ID. */
 function addGridPanelGroup(panelGroups: PanelGroupSlice['panelGroups'], layout: GridDefinition): PanelGroupId {
   const itemLayouts: PanelGroupDefinition['itemLayouts'] = [];
@@ -443,7 +248,7 @@ export function createEmptyPanelGroup(): PanelGroupDefinition {
 /**
  * Private helper function that modifies panel group state to add a new panel
  */
-export function addPanelGroup(draft: WritableDraft<PanelGroupSlice>, newGroup: PanelGroupDefinition): void {
+export function addPanelGroup(draft: WritableDraft<PanelGroupSlice & TabsSlice>, newGroup: PanelGroupDefinition): void {
   draft.panelGroups[newGroup.id] = newGroup;
   selectActivePanelGroupOrder(draft).unshift(newGroup.id);
 }

@@ -42,17 +42,20 @@ import { createPanelEditorSlice } from './panel-editor-slice';
 import type { PanelGroupEditorSlice } from './panel-group-editor-slice';
 import { createPanelGroupEditorSlice } from './panel-group-editor-slice';
 import type { PanelGroupSlice } from './panel-group-slice';
-import { convertLayoutsToPanelGroups, createPanelGroupSlice, getUrlTab } from './panel-group-slice';
+import { convertLayoutsToPanelGroups, createPanelGroupSlice } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
 import { createPanelSlice } from './panel-slice';
 import type { SaveChangesConfirmationDialogSlice } from './save-changes-dialog-slice';
 import { createSaveChangesDialogSlice } from './save-changes-dialog-slice';
+import type { TabsSlice } from './tabs-slice';
+import { createTabsSlice, getUrlTab } from './tabs-slice';
 import type { ViewPanelSlice, VirtualPanelRef } from './view-panel-slice';
 import { createViewPanelSlice } from './view-panel-slice';
 
 export interface DashboardStoreState
   extends
     PanelGroupSlice,
+    TabsSlice,
     PanelSlice,
     PanelGroupEditorSlice,
     DeletePanelGroupSlice,
@@ -223,13 +226,17 @@ function initStore(props: DashboardProviderProps): StoreApi<DashboardStoreState>
 
   const ttl = 'ttl' in dashboardResource.spec ? (dashboardResource.spec.ttl as DurationString) : undefined;
 
+  // Converted once for both slices, as tabs reference the IDs of the panel groups.
+  const initialLayoutState = convertLayoutsToPanelGroups(layouts);
+
   const store = createStore<DashboardStoreState>()(
     immer(
       devtools((...args) => {
         const [set] = args;
         return {
           /* Groups */
-          ...createPanelGroupSlice(layouts, { initialTab })(...args),
+          ...createPanelGroupSlice(initialLayoutState)(...args),
+          ...createTabsSlice(initialLayoutState, { initialTab })(...args),
           ...createPanelGroupEditorSlice(...args),
           ...createDeletePanelGroupSlice(...args),
           /* Panels */

@@ -18,6 +18,8 @@ import type { StateCreator } from 'zustand';
 import type { PanelGroupDefinition, PanelGroupItemId } from '../../model';
 import type { Middleware } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
+import { selectActivePanelGroupOrder } from './panel-group-slice';
+import type { TabsSlice } from './tabs-slice';
 
 /*
  * A reference to a Panel that can be repeated in a PanelGroup.
@@ -52,7 +54,7 @@ export interface ViewPanelState {
 export function createViewPanelSlice(
   viewPanelRef?: VirtualPanelRef,
   setViewPanelRef?: (ref: VirtualPanelRef | undefined) => void,
-): StateCreator<ViewPanelSlice & PanelGroupSlice, Middleware, [], ViewPanelSlice> {
+): StateCreator<ViewPanelSlice & PanelGroupSlice & TabsSlice, Middleware, [], ViewPanelSlice> {
   return (set, get) => ({
     viewPanel: {
       panelGroupItemId: undefined,
@@ -60,7 +62,8 @@ export function createViewPanelSlice(
     },
 
     getViewPanel(): PanelGroupItemId | undefined {
-      return getViewPanelGroupId(get().panelGroups, get().viewPanel.panelGroupItemId, get().viewPanel.panelRef);
+      const state = get();
+      return getViewPanelGroupId(state, state.viewPanel.panelGroupItemId, state.viewPanel.panelRef);
     },
 
     setViewPanel(panelGroupItemId?: PanelGroupItemId): void {
@@ -98,11 +101,11 @@ export function createViewPanelSlice(
 /**
  * In tabs mode, displays the tab holding the panel viewed in full screen, as only the active tab is rendered.
  */
-function activateTabOfViewedPanel(state: WritableDraft<ViewPanelSlice & PanelGroupSlice>): void {
+function activateTabOfViewedPanel(state: WritableDraft<ViewPanelSlice & PanelGroupSlice & TabsSlice>): void {
   if (state.tabs === undefined) {
     return;
   }
-  const viewed = getViewPanelGroupId(state.panelGroups, state.viewPanel.panelGroupItemId, state.viewPanel.panelRef);
+  const viewed = getViewPanelGroupId(state, state.viewPanel.panelGroupItemId, state.viewPanel.panelRef);
   if (viewed === undefined) {
     return;
   }
@@ -122,8 +125,11 @@ function areViewPanelRefsEqual(left?: VirtualPanelRef, right?: VirtualPanelRef):
   );
 }
 
+type PanelGroupLookupState = Pick<PanelGroupSlice, 'panelGroups' | 'panelGroupOrder'> &
+  Pick<TabsSlice, 'tabs' | 'activeTabId'>;
+
 function getViewPanelGroupId(
-  panelGroups: Record<PanelGroupId, PanelGroupDefinition>,
+  state: PanelGroupLookupState,
   panelGroupItemId?: PanelGroupItemId,
   panelRef?: VirtualPanelRef,
 ): PanelGroupItemId | undefined {
@@ -132,18 +138,21 @@ function getViewPanelGroupId(
   }
 
   if (panelRef) {
-    return findPanelGroupItemIdOfPanelRef(panelGroups, panelRef);
+    return findPanelGroupItemIdOfPanelRef(state, panelRef);
   }
 
   return undefined;
 }
 
-// Find the PanelGroupItemId of a Panel from a PanelRef
+// Find the PanelGroupItemId of a Panel from a PanelRef. priority is given to the active tab's panel groups.
 function findPanelGroupItemIdOfPanelRef(
-  panelGroups: Record<PanelGroupId, PanelGroupDefinition>,
+  state: PanelGroupLookupState,
   panelRef: VirtualPanelRef,
 ): PanelGroupItemId | undefined {
-  for (const panelGroup of Object.values(panelGroups)) {
+  const { panelGroups } = state;
+  const activeTabGroups =
+    state.tabs === undefined ? [] : selectActivePanelGroupOrder(state).flatMap((id) => panelGroups[id] ?? []);
+  for (const panelGroup of [...activeTabGroups, ...Object.values(panelGroups)]) {
     const itemPanel = Object.entries(panelGroup.itemPanelKeys ?? []).find(([_, value]) => value === panelRef.ref);
     if (itemPanel) {
       const [key] = itemPanel;

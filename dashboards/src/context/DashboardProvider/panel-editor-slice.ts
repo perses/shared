@@ -22,6 +22,7 @@ import { generateId, createPanelDefinition } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
 import { addPanelGroup, createEmptyPanelGroup, selectActivePanelGroupOrder } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
+import type { TabsSlice } from './tabs-slice';
 
 /**
  * Slice that handles the visual editor state and actions for adding or editing Panels.
@@ -80,7 +81,7 @@ export interface PanelEditorState {
  */
 export function createPanelEditorSlice(): StateCreator<
   // Actions in here need to modify both Panels and Panel Groups state
-  PanelEditorSlice & PanelSlice & PanelGroupSlice,
+  PanelEditorSlice & PanelSlice & PanelGroupSlice & TabsSlice,
   Middleware,
   [],
   PanelEditorSlice

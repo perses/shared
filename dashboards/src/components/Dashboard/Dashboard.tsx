@@ -18,7 +18,7 @@ import { SnapGridGroup } from '@snapgridjs/react';
 import type { ReactElement } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 
-import { useDashboardTabs, useEditMode, usePanelGroupIds, useViewPanelGroup } from '../../context';
+import { useActivePanelGroupIds, useDashboardTabs, useEditMode, useViewPanelGroup } from '../../context';
 import { DashboardTabs } from '../DashboardTabs';
 import type { EmptyDashboardProps } from '../EmptyDashboard';
 import { EmptyDashboard } from '../EmptyDashboard';
@@ -46,7 +46,7 @@ const EMPTY_TAB_DESCRIPTION = {
  * Renders a Dashboard for the provided Dashboard spec.
  */
 export function Dashboard({ emptyDashboardProps, panelOptions, ...boxProps }: DashboardProps): ReactElement {
-  const panelGroupIds = usePanelGroupIds();
+  const panelGroupIds = useActivePanelGroupIds();
   const viewPanelItemId = useViewPanelGroup();
   const { tabs } = useDashboardTabs();
   const { isEditMode } = useEditMode();
