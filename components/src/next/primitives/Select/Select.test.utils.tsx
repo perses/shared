@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { act, render, screen } from '@testing-library/react';
+import { fireEvent, act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 
@@ -73,4 +73,10 @@ export async function open(name = 'Unit'): Promise<HTMLElement> {
   // press in a test would be followed by that stale frame reopening the list.
   await nextFrame();
   return listbox;
+}
+
+/** jsdom pointer events lack `isPrimary`, so `userEvent.click` commits a Combobox item twice. */
+export function pressOption(option: HTMLElement): void {
+  fireEvent.pointerDown(option);
+  fireEvent.click(option);
 }

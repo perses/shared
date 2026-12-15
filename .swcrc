@@ -23,5 +23,5 @@
     "outFileExtension": "js"
   },
   "sourceMaps": true,
-  "exclude": ["\\.(stories|test)\\."]
+  "exclude": ["\\.(stories|test)\\.", "\\.d\\.ts$"]
 }

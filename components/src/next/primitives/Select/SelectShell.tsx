@@ -29,11 +29,20 @@ import type {
 import { hasContent } from '../hasContent';
 import { CloseIcon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { FieldNotch } from '../shared/FieldNotch';
 import { Spinner } from '../Spinner';
 import { TextHelper } from '../TextHelper';
-import type { Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
-import type { SelectAlign, SelectItemData, SelectPlacement, SelectSlotProps } from './Select';
+import type {
+  SelectAlign,
+  SelectItemData,
+  SelectListHeaderState,
+  SelectPlacement,
+  SelectProps,
+  SelectSlotProps,
+} from './Select';
+import type { SelectAllConfig } from './selectAll';
 import type { SelectValue } from './SelectItem';
 import { emptySelection, isEmptySelection } from './selectValue';
 import type { SelectCurrentValue } from './selectValue';
@@ -49,6 +58,7 @@ export interface SelectEngineProps {
   label: ReactNode;
   /** Id for the visible label, so a control outside the label's association can reference it. */
   labelId: string;
+  labelPlacement: FieldLabelPlacement;
   helperText: ReactNode;
   placeholder: ReactNode;
   icon: ReactNode;
@@ -84,7 +94,9 @@ export interface SelectEngineProps {
   /** Shown in the popup when there are no items and nothing is loading. */
   emptyText: ReactNode;
   /** Non-option content above the list, outside the listbox. */
-  listHeader: ReactNode;
+  listHeader: SelectProps['listHeader'];
+  /** `undefined` when off or in single mode. */
+  selectAll: SelectAllConfig | undefined;
   value: SelectCurrentValue;
   setValue: (next: SelectCurrentValue) => void;
   open: boolean;
@@ -126,6 +138,8 @@ export interface SelectShellProps {
   engine: SelectEngineProps;
   wrapperRef: RefObject<HTMLDivElement | null>;
   label: ReactNode;
+  /** The label element, measured for the border gap when the label sits inside. */
+  labelRef: RefObject<HTMLElement | null>;
   /** The focusable part of the wrapper: the trigger button or the search input. */
   field: ReactNode;
   /** The open indicator (chevron). It always renders last, after the end element, spinner and clear button. */
@@ -190,6 +204,16 @@ function useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressI
   };
 
   return { onPointerDownCapture, onMouseDown };
+}
+
+/** Its own `Field.Root` stops controls inside from being named by the Select label. */
+export function SelectListHeader({
+  listHeader,
+  filteredValues,
+}: Pick<SelectEngineProps, 'listHeader'> & SelectListHeaderState): ReactElement | null {
+  const content = typeof listHeader === 'function' ? listHeader({ filteredValues }) : listHeader;
+  if (!hasContent(content)) return null;
+  return <Field.Root render={<div className="ps-Select__list-header" />}>{content}</Field.Root>;
 }
 
 function SelectAdornment({ side, children }: { side: 'start' | 'end'; children: ReactNode }): ReactElement | null {
@@ -276,6 +300,7 @@ export function SelectShell({
   engine,
   wrapperRef,
   label,
+  labelRef,
   field,
   trailing,
   liveRegion,
@@ -286,10 +311,11 @@ export function SelectShell({
 }: SelectShellProps): ReactElement {
   const { open, setOpen, disabled, readOnly } = engine;
   const pressHandlers = useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressIsInside });
+  const [outerLabel, innerLabel] = engine.labelPlacement === 'notched' ? [null, label] : [label, null];
 
   return (
     <>
-      {label}
+      {outerLabel}
       <Wrapper
         ref={wrapperRef}
         className={clsx('ps-Select__wrapper', engine.wrapperClassName)}
@@ -299,6 +325,7 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
+        {innerLabel && <FieldNotch labelRef={labelRef}>{innerLabel}</FieldNotch>}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}
         <SelectActions engine={engine} wrapperRef={wrapperRef} trailing={trailing} onClear={onClear} />

@@ -13,6 +13,8 @@
 import type { Exemplar, Labels } from '@perses-dev/spec';
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { ChartsProvider } from '../context/ChartsProvider';
+import { testChartsTheme } from '../test-utils';
 import type { CursorCoordinates } from '../TimeSeriesTooltip/tooltip-model';
 import { ExemplarMetadataTooltip } from './ExemplarMetadataTooltip';
 
@@ -33,6 +35,10 @@ const pinnedPos: CursorCoordinates = {
   plotCanvas: { x: 10, y: 10 },
   target: null,
 };
+
+function getTooltipElement(): Element | null {
+  return screen.getByText('Exemplar labels').closest('[style*="transform"]');
+}
 
 describe('ExemplarMetadataTooltip', () => {
   const onUnpinClick = vi.fn();
@@ -77,6 +83,19 @@ describe('ExemplarMetadataTooltip', () => {
     expect(screen.getByText('Click chart to unpin')).toBeVisible();
     fireEvent.click(screen.getByTestId('PinIcon'));
     expect(onUnpinClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the unpin button of a pinned tooltip without enablePinning', () => {
+    renderComponent({ enablePinning: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Click chart to unpin' }));
+    expect(onUnpinClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no pin affordance on an unpinned tooltip without enablePinning', () => {
+    renderComponent({ enablePinning: false, pinnedPos: null });
+    fireEvent.mouseMove(window, { pageX: 10, pageY: 10, clientX: 10, clientY: 10 });
+    expect(screen.getByText('Exemplar labels')).toBeVisible();
+    expect(screen.queryByTestId('PinOutlineIcon')).not.toBeInTheDocument();
   });
 
   it('does not render a series labels section when seriesLabels is undefined', () => {
@@ -179,5 +198,21 @@ describe('ExemplarMetadataTooltip', () => {
     expect(screen.getByText('Value')).toBeVisible();
     // Only the header divider remains: no separator is left for the hidden label sections.
     expect(document.body.querySelectorAll('hr')).toHaveLength(1);
+  });
+
+  describe('stacking of a pinned tooltip', () => {
+    it('stays below the dashboard chrome by default', () => {
+      renderComponent();
+      expect(getTooltipElement()).toHaveStyle({ zIndex: '3' });
+    });
+
+    it('uses the pinnedTooltipZIndex of the ChartsProvider, e.g. inside the panel editor drawer', () => {
+      render(
+        <ChartsProvider chartsTheme={testChartsTheme} pinnedTooltipZIndex={1201}>
+          <ExemplarMetadataTooltip exemplar={exemplar} seriesLabels={seriesLabels} pinnedPos={pinnedPos} />
+        </ChartsProvider>,
+      );
+      expect(getTooltipElement()).toHaveStyle({ zIndex: '1201' });
+    });
   });
 });

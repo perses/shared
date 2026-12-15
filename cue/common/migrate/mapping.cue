@@ -17,13 +17,13 @@ package migrate
 	// mapping table for the unit attribute (key = grafana unit, value = perses equivalent)
 	unit: {
 		// time units
-		ms:           "milliseconds"
-		s:            "seconds"
-		m:            "minutes"
-		h:            "hours"
-		d:            "days"
-		dtdurations:  "seconds"
-		dtdurationms: "milliseconds"
+		ms:            "milliseconds"
+		s:             "seconds"
+		m:             "minutes"
+		h:             "hours"
+		d:             "days"
+		dtdurations:   "seconds"
+		dtdurationms:  "milliseconds"
 		dateTimeAsIso: "datetime-iso"
 		// percent units
 		percent:     "percent"
@@ -39,19 +39,19 @@ package migrate
 		bytes:    "bytes"
 		decbytes: "decbytes"
 		// throughput units
-		bps: "bits/sec"
+		bps:    "bits/sec"
 		binbps: "decbits/sec"
-		Bps: "bytes/sec"
+		Bps:    "bytes/sec"
 		binBps: "decbytes/sec"
-		cps: "counts/sec"
-		mps: "messages/sec"
-		recps: "records/sec"
-		reqps: "requests/sec"
+		cps:    "counts/sec"
+		mps:    "messages/sec"
+		recps:  "records/sec"
+		reqps:  "requests/sec"
 		rowsps: "rows/sec"
-		rps: "reads/sec"
-		ops: "ops/sec"
-		pps: "packets/sec"
-		wps: "writes/sec"
+		rps:    "reads/sec"
+		ops:    "ops/sec"
+		pps:    "packets/sec"
+		wps:    "writes/sec"
 	}
 	// mapping table for the calculation attribute (key = grafana unit, value = perses equivalent)
 	calc: {

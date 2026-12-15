@@ -20,7 +20,7 @@ import "strings"
 	unit?: string
 	// Optional display override (axis / legend / tooltip). unit stays the stable key.
 	customLabel?: strings.MinRunes(1)
-	#simpleFormat | #floatFormat | #shortenableFormat
+	(#simpleFormat | #floatFormat | #shortenableFormat)...
 }
 
 #simpleFormat: {
@@ -39,46 +39,46 @@ import "strings"
 }
 
 #timeFormat: {
-	unit:          "nanoseconds" | "microseconds" | "milliseconds" | "seconds" | "minutes" | "hours" | "days" | "weeks" | "months" | "years"
+	unit:           "nanoseconds" | "microseconds" | "milliseconds" | "seconds" | "minutes" | "hours" | "days" | "weeks" | "months" | "years"
 	decimalPlaces?: number
 }
 
 #percentFormat: {
-	unit:          "percent" | "percent-decimal"
+	unit:           "percent" | "percent-decimal"
 	decimalPlaces?: number
 }
 
 #decimalFormat: {
-	unit:          "decimal"
+	unit:           "decimal"
 	decimalPlaces?: number
 	shortValues?:   bool
 }
 
 #bitsFormat: {
-	unit:          "bits" | "decbits"
+	unit:           "bits" | "decbits"
 	decimalPlaces?: number
 	shortValues?:   bool
 }
 
 #bytesFormat: {
-	unit:          "bytes" | "decbytes"
+	unit:           "bytes" | "decbytes"
 	decimalPlaces?: number
 	shortValues?:   bool
 }
 
 #throughputFormat: {
-	unit:          "bits/sec" | "decbits/sec" | "bytes/sec" | "decbytes/sec" | "counts/sec" | "events/sec" | "messages/sec" | "ops/sec" | "packets/sec" | "reads/sec" | "records/sec" | "requests/sec" | "rows/sec" | "writes/sec"
+	unit:           "bits/sec" | "decbits/sec" | "bytes/sec" | "decbytes/sec" | "counts/sec" | "events/sec" | "messages/sec" | "ops/sec" | "packets/sec" | "reads/sec" | "records/sec" | "requests/sec" | "rows/sec" | "writes/sec"
 	decimalPlaces?: number
 	shortValues?:   bool
 }
 
 #currencyFormat: {
-	unit:          "aud" | "cad" | "chf" | "cny" | "eur" | "gbp" | "hkd" | "inr" | "jpy" | "krw" | "nok" | "nzd" | "sek" | "sgd" | "usd"
+	unit:           "aud" | "cad" | "chf" | "cny" | "eur" | "gbp" | "hkd" | "inr" | "jpy" | "krw" | "nok" | "nzd" | "sek" | "sgd" | "usd"
 	decimalPlaces?: number
 }
 
 #temperatureFormat: {
-	unit: "celsius" | "fahrenheit"
+	unit:           "celsius" | "fahrenheit"
 	decimalPlaces?: number
 }
 

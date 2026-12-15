@@ -11,7 +11,7 @@ This directory contains the next-generation reusable components. This guide docu
 
 ### Adding and registering a component
 
-Consumers swap primitives through `ComponentsProvider`, so a component is only usable once it is registered. For a new `ComponentName`:
+Consumers swap primitives through `ComponentsProvider`, so a component is only usable once it is registered. Hosts mount the provider once with their registries, for example `defaultComponents` and `defaultIcons` from `@perses-dev/components/next/primitives/defaults`, and library packages such as `dashboards` read them through `useComponents()`. Library components migrating to the next components check `useHasComponentsProvider()` first: once a provider is mounted they render with the components the host registered, and until then they keep their previous implementation. Which components to register is the host's decision. For a new `ComponentName`:
 
 - Create `primitives/ComponentName/` with the implementation, stylesheet, tests, stories, and an `index.ts` barrel.
 - Export the barrel from [`primitives/index.ts`](./primitives/index.ts) and add the component and its prop types to [`exports.test.tsx`](./primitives/exports.test.tsx).
@@ -249,6 +249,25 @@ not structure or behavior. See each component's Slots story for available target
 - If a slot is the element that
 uses the component's own custom properties, type it as `SlotStyleProps<ComponentNameStyle>` (for example
 `control?: SlotStyleProps<CheckboxStyle>`) so those values are type-checked the same way as the top-level `style`. 
+
+## Label placement
+
+`TextField` and `Select` take `labelPlacement`: `top` (default), `notched` or `inline`. A field with no visible `label`
+(only an `aria-label`, or a label owned by an enclosing `FormControl`) always uses `top`.
+The shared styles are in [`shared/fieldLabel.css`](./primitives/shared/fieldLabel.css), and the placement is exposed
+as `data-label-placement` on the root.
+
+- **`notched`** puts the label in the field's top border. The wrapper's own border turns transparent and
+  [`FieldNotch`](./primitives/shared/FieldNotch.tsx) draws it instead, using an `aria-hidden` fieldset whose legend is
+  as wide as the label (measured with a `ResizeObserver`). The label stays the real `<label>`, so the accessible name
+  is unchanged, and no background is painted behind it. Use plain text: a label wider than the field is clipped with an
+  ellipsis, which would also cut an icon or tooltip trigger. Because the notch border is the focus indicator, it
+  replaces the focus outline, and the label and focus border take the status colour. `Select` also shows this border
+  while the list is open, and pressing the label opens the list.
+- **`inline`** puts the label beside the control, on the start side.
+- Placement-specific styling belongs under `[data-label-placement='...']`, so `top` fields do not change.
+- A new field component that adopts this should reuse `FieldNotch` and `hasFieldLabel`, and set
+  `--ps-field-border-color`, `--ps-field-border-width` and `--ps-field-focus-color` on its wrapper as `TextField` does.
 
 ## Checks when changing styles
 
