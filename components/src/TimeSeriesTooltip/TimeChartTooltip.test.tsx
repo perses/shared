@@ -11,10 +11,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import type { TimeSeries } from '@perses-dev/spec';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import type { ECharts as EChartsInstance } from 'echarts/core';
+import type { MutableRefObject, ReactElement } from 'react';
 
 import { ChartsProvider } from '../context/ChartsProvider';
+import type { TimeChartSeriesMapping } from '../model';
 import { testChartsTheme } from '../test-utils';
 import { getNearbySeriesData } from './nearby-series';
 import { TimeChartTooltip } from './TimeChartTooltip';
@@ -30,9 +33,13 @@ const pinnedPos: CursorCoordinates = {
   target: null,
 };
 
+const chartRef: MutableRefObject<EChartsInstance | undefined> = { current: undefined };
+const data: TimeSeries[] = [];
+const seriesMapping: TimeChartSeriesMapping = [];
+
 function renderTooltip(wrapper?: (children: ReactElement) => ReactElement): void {
   const tooltip = (
-    <TimeChartTooltip chartRef={{ current: undefined }} data={[]} seriesMapping={[]} pinnedPos={pinnedPos} />
+    <TimeChartTooltip chartRef={chartRef} data={data} seriesMapping={seriesMapping} pinnedPos={pinnedPos} />
   );
   render(wrapper ? wrapper(tooltip) : tooltip);
   // The tooltip renders once the mouse position is known.

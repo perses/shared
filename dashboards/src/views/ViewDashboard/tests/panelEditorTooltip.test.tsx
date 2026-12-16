@@ -14,6 +14,7 @@
 import { createTheme } from '@mui/material';
 import { usePinnedTooltipZIndex } from '@perses-dev/components';
 import { TimeRangeProviderBasic, ValidationProvider } from '@perses-dev/plugin-system';
+import type { AnnotationSpec, TimeRangeValue } from '@perses-dev/spec';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
@@ -32,13 +33,17 @@ function PinnedTooltipZIndexProbe(): ReactElement {
   return <div data-testid="pinned-tooltip-z-index">{usePinnedTooltipZIndex() ?? 'default'}</div>;
 }
 
+const initialTimeRange: TimeRangeValue = { pastDuration: '30m' };
+const initialAnnotationSpecs: AnnotationSpec[] = [];
+const dashboardInitialState = { dashboardResource: getTestDashboard(), isEditMode: true };
+
 function renderDashboard(): void {
   renderWithContext(
     <DatasourceStoreProvider {...defaultDatasourceProps}>
-      <TimeRangeProviderBasic initialRefreshInterval="0s" initialTimeRange={{ pastDuration: '30m' }}>
+      <TimeRangeProviderBasic initialRefreshInterval="0s" initialTimeRange={initialTimeRange}>
         <VariableProvider>
-          <AnnotationProvider initialAnnotationSpecs={[]}>
-            <DashboardProvider initialState={{ dashboardResource: getTestDashboard(), isEditMode: true }}>
+          <AnnotationProvider initialAnnotationSpecs={initialAnnotationSpecs}>
+            <DashboardProvider initialState={dashboardInitialState}>
               <ValidationProvider>
                 <DashboardApp
                   dashboardResource={getTestDashboard()}

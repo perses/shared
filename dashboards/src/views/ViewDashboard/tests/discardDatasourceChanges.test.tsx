@@ -13,10 +13,11 @@
 
 import type { DashboardResource } from '@perses-dev/client';
 import { TimeRangeProviderBasic, useDatasourceStore } from '@perses-dev/plugin-system';
-import type { DatasourceSpec } from '@perses-dev/spec';
+import type { AnnotationSpec, DatasourceSpec, TimeRangeValue } from '@perses-dev/spec';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
+import { useCallback } from 'react';
 
 import {
   AnnotationProvider,
@@ -48,12 +49,12 @@ function ApplyNewDatasourceButton(): ReactElement {
   const { getLocalDatasources, setLocalDatasources, setSavedDatasources } = useDatasourceStore();
   const { dashboard, setDashboard } = useDashboard();
 
-  const applyNewDatasource = (): void => {
+  const applyNewDatasource = useCallback((): void => {
     const datasources = { ...getLocalDatasources(), NewDatasource: newDatasource };
     setDashboard({ ...dashboard, spec: { ...dashboard.spec, datasources } });
     setSavedDatasources(datasources);
     setLocalDatasources(datasources);
-  };
+  }, [dashboard, getLocalDatasources, setDashboard, setLocalDatasources, setSavedDatasources]);
 
   return (
     <button type="button" onClick={applyNewDatasource}>
@@ -62,14 +63,18 @@ function ApplyNewDatasourceButton(): ReactElement {
   );
 }
 
+const dashboardResource = getDashboardWithoutPanels();
+const initialTimeRange: TimeRangeValue = { pastDuration: '30m' };
+const initialAnnotationSpecs: AnnotationSpec[] = [];
+const dashboardInitialState = { dashboardResource, isEditMode: false };
+
 function DashboardViewUnderTest(): ReactElement {
-  const dashboardResource = getDashboardWithoutPanels();
   return (
     <DatasourceStoreProvider {...defaultDatasourceProps} dashboardResource={dashboardResource}>
-      <TimeRangeProviderBasic initialRefreshInterval="0s" initialTimeRange={{ pastDuration: '30m' }}>
+      <TimeRangeProviderBasic initialRefreshInterval="0s" initialTimeRange={initialTimeRange}>
         <VariableProvider>
-          <AnnotationProvider initialAnnotationSpecs={[]}>
-            <DashboardProvider initialState={{ dashboardResource, isEditMode: false }}>
+          <AnnotationProvider initialAnnotationSpecs={initialAnnotationSpecs}>
+            <DashboardProvider initialState={dashboardInitialState}>
               <DashboardApp
                 dashboardResource={dashboardResource}
                 isReadonly={false}
