@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Box } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import type { DashboardResource } from '@perses-dev/client';
 import { ChartsProvider, ErrorAlert, ErrorBoundary, useChartsTheme } from '@perses-dev/components';
 import { useDatasourceStore } from '@perses-dev/plugin-system';
@@ -89,13 +89,14 @@ const DashboardAppContent = (props: DashboardAppProps): ReactElement => {
   } = props;
 
   const chartsTheme = useChartsTheme();
+  const theme = useTheme();
 
   const { isEditMode, setEditMode } = useEditMode();
 
   const { dashboard, setDashboard } = useDashboard();
   const [originalDashboard, setOriginalDashboard] = useState<DashboardResource | undefined>(undefined);
 
-  const { setSavedDatasources } = useDatasourceStore();
+  const { setLocalDatasources, setSavedDatasources } = useDatasourceStore();
 
   const { openDiscardChangesConfirmationDialog, closeDiscardChangesConfirmationDialog } =
     useDiscardChangesConfirmationDialog();
@@ -103,7 +104,11 @@ const DashboardAppContent = (props: DashboardAppProps): ReactElement => {
   const handleDiscardChanges = (): void => {
     // Reset to the original spec and exit edit mode
     if (originalDashboard) {
+      const originalDatasources = originalDashboard.spec.datasources ?? {};
       setDashboard(originalDashboard);
+      // The datasource store keeps its own copy of the dashboard datasources, so it must be rolled back as well
+      setLocalDatasources(originalDatasources);
+      setSavedDatasources(originalDatasources);
     }
     setEditMode(false);
     closeDiscardChangesConfirmationDialog();
@@ -180,7 +185,15 @@ const DashboardAppContent = (props: DashboardAppProps): ReactElement => {
             }}
           />
         </ErrorBoundary>
-        <ChartsProvider chartsTheme={chartsTheme} enablePinning={false} enableSyncGrouping={false}>
+        {/* The panel editor is a modal drawer: a pinned tooltip of its preview (e.g. an exemplar
+            tooltip, pinned to click its links) must be displayed above it. It stays below the dialogs,
+            menus, popovers and snackbars opened from the drawer, which a pinned tooltip must not cover. */}
+        <ChartsProvider
+          chartsTheme={chartsTheme}
+          enablePinning={false}
+          enableSyncGrouping={false}
+          pinnedTooltipZIndex={theme.zIndex.drawer + 1}
+        >
           <PanelDrawer />
         </ChartsProvider>
         <PanelGroupDialog />
