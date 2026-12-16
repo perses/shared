@@ -330,8 +330,9 @@ export function applyPivotByLabelTransform(
 /** Sample columns declared by enabled transforms that still have to run. */
 function sampleKeysAfter(transforms: Transform[], index: number): string[] {
   const keys: string[] = [];
-  for (let later = index + 1; later < transforms.length; later++) {
-    for (const key of transformSampleKey(transforms[later])) {
+  for (const [later, transform] of transforms.entries()) {
+    if (later <= index) continue;
+    for (const key of transformSampleKey(transform)) {
       if (!keys.includes(key)) {
         keys.push(key);
       }
@@ -355,8 +356,7 @@ export function transformData(
   let lastEnabledKind: Transform['kind'] | undefined;
 
   // Apply transforms by their orders
-  for (let index = 0; index < steps.length; index++) {
-    const transform = steps[index];
+  for (const [index, transform] of steps.entries()) {
     if (transform.spec.disabled) continue;
     lastEnabledKind = transform.kind;
     const preserve = sampleKeysAfter(steps, index);
