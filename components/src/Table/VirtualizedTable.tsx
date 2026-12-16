@@ -40,7 +40,7 @@ type TableCellPosition = {
 };
 
 function toCssVarSafeId(id: string): string {
-  return id.replace(/[^a-zA-Z0-9_-]/g, '_');
+  return id.replace(/[^a-zA-Z0-9-]/gu, (ch) => (ch === '_' ? '__' : `_${ch.codePointAt(0)?.toString(16)}_`));
 }
 
 type TableContext<TableData extends RowData> = {

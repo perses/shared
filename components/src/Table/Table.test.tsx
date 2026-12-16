@@ -1504,5 +1504,33 @@ describe('table', () => {
       expect(screen.queryByText('worker-1')).not.toBeInTheDocument();
       expect(screen.getByText('api')).toBeInTheDocument();
     });
+
+    test('uses collision-free CSS size variables when dotted and underscored column IDs coexist', () => {
+      const { container } = render(
+        <VirtuosoMockContext.Provider value={dottedVirtuosoContext}>
+          <Table
+            data={[{ 'k8s.node': 'worker-1', k8s_node: 'worker-2' }]}
+            columns={[
+              { accessorKey: 'k8s.node', header: 'Dotted Node', width: 100 },
+              { accessorKey: 'k8s_node', header: 'Underscore Node', width: 200 },
+            ]}
+            defaultColumnConfig={RESIZABLE_COLUMN_CONFIG}
+            height={400}
+            width={400}
+            rowSelection={{}}
+            onRowSelectionChange={vi.fn()}
+            onRowMouseOver={vi.fn()}
+            onRowMouseOut={vi.fn()}
+          />
+        </VirtuosoMockContext.Provider>,
+      );
+
+      const wrapper = container.querySelector('[style*="--col-k8s_2e_node-size"]') as HTMLElement;
+      expect(wrapper).not.toBeNull();
+      expect(wrapper.style.getPropertyValue('--header-k8s_2e_node-size')).toBe('100');
+      expect(wrapper.style.getPropertyValue('--header-k8s__node-size')).toBe('200');
+      expect(wrapper.style.getPropertyValue('--col-k8s_2e_node-size')).toBe('100');
+      expect(wrapper.style.getPropertyValue('--col-k8s__node-size')).toBe('200');
+    });
   });
 });
