@@ -12,16 +12,16 @@
 // limitations under the License.
 
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
-import { isDurationString } from '@perses-dev/spec';
+import { isDurationString, isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
 import { useCallback, useMemo, useState } from 'react';
 
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
 
 // Bump the version when the format of a stored value changes, so old values are ignored instead of misread.
-export const RECENT_TIME_RANGES_STORAGE_KEY = 'perses-time-range-selector-recent:v1';
-export const CUSTOM_DURATIONS_STORAGE_KEY = 'perses-time-range-selector-custom-durations:v1';
-export const WEEK_STARTS_ON_STORAGE_KEY = 'perses-time-range-selector-week-starts-on:v1';
+export const RECENT_TIME_RANGES_STORAGE_KEY = 'perses-time-range-selector-recent';
+export const CUSTOM_DURATIONS_STORAGE_KEY = 'perses-time-range-selector-custom-durations';
+export const WEEK_STARTS_ON_STORAGE_KEY = 'perses-time-range-selector-week-starts-on';
 
 const MAX_RECENT_TIME_RANGES = 5;
 
@@ -57,16 +57,42 @@ function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): 
   return [value, setValueAndStore];
 }
 
+/**
+ * Last searches are displayed with a second precision: drop the milliseconds (e.g. from a resolved `now`) so ranges that
+ * look the same are stored the same, and can be deduplicated.
+ */
+function toRecentEntry(value: TimeRangeValue): TimeRangeInputs {
+  if (isRelativeTimeRange(value) && value.end === undefined) {
+    return serializeTimeRange(value);
+  }
+  const { start, end } = isRelativeTimeRange(value) ? toAbsoluteTimeRange(value) : value;
+  const truncate = (date: Date): Date => new Date(Math.floor(date.getTime() / 1000) * 1000);
+  return serializeTimeRange({ start: truncate(start), end: truncate(end) });
+}
+
+function isSameEntry(a: TimeRangeInputs, b: TimeRangeInputs): boolean {
+  return a.from === b.from && a.to === b.to;
+}
+
+/**
+ * Most recent first, without duplicates.
+ */
+function mergeRecentEntries(entries: TimeRangeInputs[]): TimeRangeInputs[] {
+  return entries
+    .filter((entry, index) => entries.findIndex((other) => isSameEntry(entry, other)) === index)
+    .slice(0, MAX_RECENT_TIME_RANGES);
+}
+
 function parseRecentTimeRanges(raw: unknown): TimeRangeInputs[] {
   if (!Array.isArray(raw)) {
     return [];
   }
-  return raw
-    .flatMap((item) => {
+  return mergeRecentEntries(
+    raw.flatMap((item) => {
       const value = deserializeTimeRange(item);
-      return value ? [serializeTimeRange(value)] : [];
-    })
-    .slice(0, MAX_RECENT_TIME_RANGES);
+      return value ? [toRecentEntry(value)] : [];
+    }),
+  );
 }
 
 function parseCustomDurations(raw: unknown): DurationString[] {
@@ -86,7 +112,7 @@ export interface RecentTimeRanges {
 }
 
 /**
- * Time ranges recently applied from the "From" / "To" fields, most recent first.
+ * Time ranges recently applied from the "From" / "To" fields or the last searches, most recent first and unique.
  */
 export function useRecentTimeRanges(): RecentTimeRanges {
   const [stored, setStored] = useStoredState(RECENT_TIME_RANGES_STORAGE_KEY, parseRecentTimeRanges);
@@ -102,9 +128,7 @@ export function useRecentTimeRanges(): RecentTimeRanges {
 
   const addRecentTimeRange = useCallback(
     (value: TimeRangeValue) => {
-      const serialized = serializeTimeRange(value);
-      const others = stored.filter((item) => item.from !== serialized.from || item.to !== serialized.to);
-      setStored([serialized, ...others].slice(0, MAX_RECENT_TIME_RANGES));
+      setStored(mergeRecentEntries([toRecentEntry(value), ...stored]));
     },
     [stored, setStored],
   );

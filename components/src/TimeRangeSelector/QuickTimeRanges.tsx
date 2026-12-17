@@ -36,10 +36,10 @@ import { useState } from 'react';
 
 import type { TimeOption } from '../model';
 import { buildRelativeTimeOption } from '../model';
-import { useCustomDurations } from './storage';
+import type { CustomDurations } from './storage';
 import { getDurationMs, parseDurationInput } from './utils';
 
-export interface QuickTimeRangesProps {
+export interface QuickTimeRangesProps extends CustomDurations {
   value: TimeRangeValue;
   timeOptions: TimeOption[];
   onSelect: (value: RelativeTimeRange) => void;
@@ -98,12 +98,19 @@ function filterQuickTimeOptions(options: QuickTimeOption[], search: string): Qui
 /**
  * Searchable list of relative time ranges. Users can add their own "Last ..." ranges, saved in the local storage.
  */
-export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: QuickTimeRangesProps): ReactElement {
+export function QuickTimeRanges({
+  value,
+  timeOptions,
+  customDurations,
+  addCustomDuration,
+  removeCustomDuration,
+  onSelect,
+  onClose,
+}: QuickTimeRangesProps): ReactElement {
   const [search, setSearch] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState('m');
-  const { customDurations, addCustomDuration, removeCustomDuration } = useCustomDurations();
 
   const options = filterQuickTimeOptions(buildQuickTimeOptions(timeOptions, customDurations), search);
   const selectedDuration = isRelativeTimeRange(value) && value.end === undefined ? value.pastDuration : undefined;
@@ -175,7 +182,7 @@ export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: Quick
               aria-current={option.value.pastDuration === selectedDuration ? 'true' : undefined}
               onClick={() => onSelect(option.value)}
             >
-              <ListItemText primary={option.display} />
+              <ListItemText primary={option.display} slotProps={{ primary: { variant: 'body1' } }} />
             </ListItemButton>
           </ListItem>
         ))}

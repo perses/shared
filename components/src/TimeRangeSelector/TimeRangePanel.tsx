@@ -13,6 +13,7 @@
 
 import { Box, Divider, Stack } from '@mui/material';
 import type { TimeRangeValue } from '@perses-dev/spec';
+import { isRelativeTimeRange } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 
@@ -20,7 +21,7 @@ import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
 import { QuickTimeRanges } from './QuickTimeRanges';
 import { RecentTimeRanges } from './RecentTimeRanges';
-import { useRecentTimeRanges, useWeekStartsOn } from './storage';
+import { useCustomDurations, useRecentTimeRanges, useWeekStartsOn } from './storage';
 import { TimeRangeCalendar } from './TimeRangeCalendar';
 import { TimeRangeForm } from './TimeRangeForm';
 import { TimeZoneSettings } from './TimeZoneSettings';
@@ -63,10 +64,19 @@ export function TimeRangePanel({
   const [inputs, setInputs] = useState<TimeRangeInputs>(() => toTimeRangeInputs(value, timeZone));
   const [calendarField, setCalendarField] = useState<TimeRangeField>();
   const { recentTimeRanges, addRecentTimeRange } = useRecentTimeRanges();
+  const customDurations = useCustomDurations();
   const [weekStartsOn, setWeekStartsOn] = useWeekStartsOn();
 
   const handleApply = (next: TimeRangeValue): void => {
-    addRecentTimeRange(next);
+    // Relative ranges already listed in the quick ranges are one click away, logging them would flood the last searches.
+    const isQuickRange =
+      isRelativeTimeRange(next) &&
+      next.end === undefined &&
+      (customDurations.customDurations.includes(next.pastDuration) ||
+        timeOptions.some((option) => option.value.pastDuration === next.pastDuration));
+    if (!isQuickRange) {
+      addRecentTimeRange(next);
+    }
     onChange(next);
   };
 
@@ -100,7 +110,7 @@ export function TimeRangePanel({
                 onApply={handleApply}
                 onReset={handleReset}
               />
-              <RecentTimeRanges recentTimeRanges={recentTimeRanges} timeZone={timeZone} onSelect={onChange} />
+              <RecentTimeRanges recentTimeRanges={recentTimeRanges} timeZone={timeZone} onSelect={handleApply} />
             </Stack>
             <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' } }} />
             <Divider sx={{ display: { sm: 'none' } }} />
@@ -123,7 +133,13 @@ export function TimeRangePanel({
               onClose={() => setCalendarField(undefined)}
             />
           ) : (
-            <QuickTimeRanges value={value} timeOptions={timeOptions} onSelect={onChange} onClose={onClose} />
+            <QuickTimeRanges
+              value={value}
+              timeOptions={timeOptions}
+              {...customDurations}
+              onSelect={onChange}
+              onClose={onClose}
+            />
           )}
         </Stack>
       </Stack>
