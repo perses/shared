@@ -14,7 +14,7 @@
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
 import { isDurationString, isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
 import type { Dispatch, SetStateAction } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
@@ -47,13 +47,24 @@ function writeStorage(key: string, value: unknown): void {
 
 /**
  * Like `useState`, the setter accepts an updater function, and the value is kept in sync with the local storage.
+ * Nothing is written until the value is set, so users who never changed it keep following the default.
  */
 function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => parseStoredValue(readStorage(key)));
+  const hasBeenSet = useRef(false);
+
+  const setValueAndStore: Dispatch<SetStateAction<T>> = useCallback((next) => {
+    hasBeenSet.current = true;
+    setValue(next);
+  }, []);
+
   useEffect(() => {
-    writeStorage(key, value);
+    if (hasBeenSet.current) {
+      writeStorage(key, value);
+    }
   }, [key, value]);
-  return [value, setValue];
+
+  return [value, setValueAndStore];
 }
 
 function truncateToSeconds(date: Date): Date {

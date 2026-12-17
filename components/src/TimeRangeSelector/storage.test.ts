@@ -14,7 +14,13 @@
 import type { DurationString } from '@perses-dev/spec';
 import { act, renderHook } from '@testing-library/react';
 
-import { CUSTOM_DURATIONS_STORAGE_KEY, useCustomDurations, useRecentTimeRanges } from './storage';
+import {
+  CUSTOM_DURATIONS_STORAGE_KEY,
+  useCustomDurations,
+  useRecentTimeRanges,
+  useWeekStartsOn,
+  WEEK_STARTS_ON_STORAGE_KEY,
+} from './storage';
 
 describe('useCustomDurations', () => {
   beforeEach(() => {
@@ -56,5 +62,23 @@ describe('useRecentTimeRanges', () => {
     expect(result.current.recentTimeRanges).toEqual([
       { start: new Date('2026-03-05T00:00:00Z'), end: new Date('2026-03-20T12:00:00Z') },
     ]);
+  });
+});
+
+describe('useWeekStartsOn', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('should only save the value once the user changes it', () => {
+    const { result } = renderHook(() => useWeekStartsOn());
+    expect(result.current[0]).toBe(1);
+    expect(window.localStorage.getItem(WEEK_STARTS_ON_STORAGE_KEY)).toBeNull();
+
+    act(() => result.current[1](0));
+    act(() => result.current[1](1));
+
+    // Going back to the default is still a choice: it replaces the previous one.
+    expect(window.localStorage.getItem(WEEK_STARTS_ON_STORAGE_KEY)).toBe('1');
   });
 });

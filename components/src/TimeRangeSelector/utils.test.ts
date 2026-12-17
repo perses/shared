@@ -16,7 +16,8 @@ import type { DurationString } from '@perses-dev/spec';
 import {
   convertTimeRangeInputs,
   deserializeTimeRange,
-  formatUTCOffset,
+  formatGMTOffset,
+  isKnownTimeZone,
   parseDurationInput,
   parseTimeRangeInputs,
   serializeTimeRange,
@@ -107,14 +108,24 @@ describe('parseDurationInput', () => {
   });
 });
 
-describe('formatUTCOffset', () => {
+describe('isKnownTimeZone', () => {
+  it.each(['UTC', 'local', 'Europe/Paris'])('should know %s', (timeZone) => {
+    expect(isKnownTimeZone(timeZone)).toBe(true);
+  });
+
+  it('should not know a mistyped time zone', () => {
+    expect(isKnownTimeZone('Europe/Pariss')).toBe(false);
+  });
+});
+
+describe('formatGMTOffset', () => {
   it.each([
-    ['UTC', '2026-01-15T12:00:00Z', '+0:00'],
-    ['Europe/Paris', '2026-01-15T12:00:00Z', '+1:00'],
-    ['Europe/Paris', '2026-07-15T12:00:00Z', '+2:00'],
-    ['America/New_York', '2026-01-15T12:00:00Z', '-5:00'],
-    ['Asia/Kolkata', '2026-01-15T12:00:00Z', '+5:30'],
-  ])('should format the offset of %s at %s', (timeZone, date, expected) => {
-    expect(formatUTCOffset(timeZone, new Date(date))).toBe(expected);
+    ['GMT+0', '+0:00'],
+    ['GMT+1', '+1:00'],
+    ['GMT-5', '-5:00'],
+    ['GMT+5:30', '+5:30'],
+    ['GMT+14', '+14:00'],
+  ])('should format %s as %s', (gmtOffset, expected) => {
+    expect(formatGMTOffset(gmtOffset)).toBe(expected);
   });
 });

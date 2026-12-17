@@ -19,8 +19,9 @@ import { useId, useMemo, useState } from 'react';
 import type { TimeZoneOption } from '../model/timeZoneOption';
 import { getTimeZoneOptions } from '../model/timeZoneOption';
 import { SettingsAutocomplete } from '../SettingsAutocomplete';
+import { getGMTOffset } from '../utils/format';
 import type { WeekStartsOn } from './storage';
-import { formatUTCOffset, resolveTimeZoneName } from './utils';
+import { formatGMTOffset, isKnownTimeZone, resolveTimeZoneName } from './utils';
 
 export interface TimeZoneSettingsProps {
   timeZone: string;
@@ -67,10 +68,12 @@ export function TimeZoneSettings({
     <Stack gap={1.5} sx={{ px: 2, py: 1 }}>
       <Stack direction="row" alignItems="center" gap={0.5}>
         <Typography variant="body2">
-          Timezone: {timeZoneLabel}{' '}
-          <Typography component="span" variant="body2" color="text.secondary">
-            ({formatUTCOffset(timeZone, new Date())})
-          </Typography>
+          Timezone: {timeZoneLabel}
+          {isKnownTimeZone(timeZone) && (
+            <Typography component="span" variant="body2" color="text.secondary">
+              {` (${formatGMTOffset(getGMTOffset(timeZone))})`}
+            </Typography>
+          )}
         </Typography>
         <IconButton
           size="small"

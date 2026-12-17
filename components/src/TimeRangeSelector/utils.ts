@@ -281,23 +281,24 @@ export function resolveTimeZoneName(timeZone: string): string {
   return lower === 'utc' ? 'UTC' : timeZone;
 }
 
-const LONG_OFFSET_REGEX = /^GMT([+-])(\d{2}):(\d{2})$/;
+/**
+ * Whether the browser knows the time zone, e.g. to avoid displaying an offset for a mistyped one.
+ */
+export function isKnownTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: resolveTimeZoneName(timeZone) }).resolvedOptions();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const GMT_OFFSET_REGEX = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/;
 
 /**
- * Offset from UTC at the given date, formatted as `+H:mm` (e.g. `+1:00`, `-5:00`, `+5:30`).
+ * Format an offset returned by `getGMTOffset` (e.g. `GMT+1`, `GMT+5:30`) as `+H:mm` (e.g. `+1:00`, `+5:30`).
  */
-export function formatUTCOffset(timeZone: string, date: Date): string {
-  try {
-    const name = new Intl.DateTimeFormat('en-US', {
-      timeZone: resolveTimeZoneName(timeZone),
-      timeZoneName: 'longOffset',
-    })
-      .formatToParts(date)
-      .find((part) => part.type === 'timeZoneName')?.value;
-    const match = name ? LONG_OFFSET_REGEX.exec(name) : null;
-    // `longOffset` gives `GMT` without offset for UTC.
-    return match ? `${match[1]}${Number(match[2])}:${match[3]}` : '+0:00';
-  } catch {
-    return '+0:00';
-  }
+export function formatGMTOffset(gmtOffset: string): string {
+  const match = GMT_OFFSET_REGEX.exec(gmtOffset);
+  return match ? `${match[1]}${Number(match[2])}:${match[3] ?? '00'}` : gmtOffset;
 }
