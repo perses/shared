@@ -58,7 +58,7 @@ export function getFormatterFromCache(
 ): FormatFn {
   // Keep empty entries in place: dropping them would give the same key to
   // different options, like 3 significant digits and 3 decimal places.
-  const compoundKey = `${key.map((k) => (([undefined, null, NaN] as unknown[]).includes(k) ? '' : k)).join('|')}|${locals}`;
+  const compoundKey = [...key, locals].join('|');
   const inputTypeFormatters = ALL_FORMATTERS.get(inputType);
   if (!inputTypeFormatters) throw new Error('No formatter found for the input type');
 
