@@ -138,11 +138,11 @@ describe('formatBits', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('bits')).toBe(5);
     expect(getKeys('bits')).toStrictEqual([
-      'decimal|true|false|decbits|en-US',
-      'decimal|true|4|false|decbits|en-US',
-      'decimal|true|3|bits|en-US',
-      'decimal|true|3|decbits|en-US',
-      'decimal|true|false|bits|en-US',
+      'decimal|true|||false|decbits|en-US',
+      'decimal|true||4|false|decbits|en-US',
+      'decimal|true|3|||bits|en-US',
+      'decimal|true|3|||decbits|en-US',
+      'decimal|true|||false|bits|en-US',
     ]);
   });
 });
