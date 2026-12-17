@@ -21,7 +21,6 @@ import {
   ListItem,
   ListItemButton,
   ListItemText,
-  ListSubheader,
   Stack,
   TextField,
   Typography,
@@ -33,7 +32,7 @@ import DeleteOutlineIcon from 'mdi-material-ui/DeleteOutline';
 import MagnifyIcon from 'mdi-material-ui/Magnify';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { FormEvent, KeyboardEvent, ReactElement } from 'react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 
 import type { TimeOption } from '../model';
 import { buildRelativeTimeOption } from '../model';
@@ -98,7 +97,6 @@ function filterQuickTimeOptions(options: QuickTimeOption[], search: string): Qui
  * Searchable list of relative time ranges. Users can add their own "Last ..." ranges, saved in the local storage.
  */
 export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: QuickTimeRangesProps): ReactElement {
-  const subheaderId = useId();
   const [search, setSearch] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [amount, setAmount] = useState('');
@@ -151,11 +149,7 @@ export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: Quick
           <CloseIcon fontSize="small" />
         </IconButton>
       </Stack>
-      <List
-        dense
-        aria-labelledby={subheaderId}
-        sx={{ flexGrow: 1, overflowY: 'auto', maxHeight: 320 }}
-      >
+      <List dense aria-label="Relative time ranges" sx={{ flexGrow: 1, overflowY: 'auto', maxHeight: 320 }}>
         {options.map((option) => (
           <ListItem
             key={option.value.pastDuration}

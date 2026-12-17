@@ -106,7 +106,7 @@ describe('TimeRangeControls', () => {
     );
     const dateButton = await screen.findByLabelText(/time range/i, { selector: '[role="combobox"]' });
     userEvent.click(dateButton);
-    const options = within(screen.getByRole('list', { name: 'Relative' }))
+    const options = within(screen.getByRole('list', { name: 'Relative time ranges' }))
       .getAllByRole('button')
       .map((option) => option.textContent);
     const insertedIndex = options.indexOf('Last 3 hours');
