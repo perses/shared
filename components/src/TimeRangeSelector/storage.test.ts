@@ -14,7 +14,7 @@
 import type { DurationString } from '@perses-dev/spec';
 import { act, renderHook } from '@testing-library/react';
 
-import { CUSTOM_DURATIONS_STORAGE_KEY, useCustomDurations } from './storage';
+import { CUSTOM_DURATIONS_STORAGE_KEY, useCustomDurations, useRecentTimeRanges } from './storage';
 
 describe('useCustomDurations', () => {
   beforeEach(() => {
@@ -31,5 +31,30 @@ describe('useCustomDurations', () => {
 
     expect(result.current.customDurations).toEqual(['45s', '3h']);
     expect(JSON.parse(window.localStorage.getItem(CUSTOM_DURATIONS_STORAGE_KEY) ?? '')).toEqual(['45s', '3h']);
+  });
+});
+
+describe('useRecentTimeRanges', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('should merge ranges that only differ by milliseconds, as they are displayed the same', () => {
+    const { result } = renderHook(() => useRecentTimeRanges());
+
+    act(() => {
+      result.current.addRecentTimeRange({
+        start: new Date('2026-03-05T00:00:00Z'),
+        end: new Date('2026-03-20T12:00:00.100Z'),
+      });
+      result.current.addRecentTimeRange({
+        start: new Date('2026-03-05T00:00:00Z'),
+        end: new Date('2026-03-20T12:00:00.900Z'),
+      });
+    });
+
+    expect(result.current.recentTimeRanges).toEqual([
+      { start: new Date('2026-03-05T00:00:00Z'), end: new Date('2026-03-20T12:00:00Z') },
+    ]);
   });
 });
