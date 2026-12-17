@@ -119,7 +119,7 @@ export function TimeRangePanel({
         <Stack
           sx={{
             width: { xs: '100%', sm: QUICK_RANGES_COLUMN_WIDTH },
-            minHeight: QUICK_RANGES_COLUMN_MIN_HEIGHT,
+            minHeight: showCustomTimeRange ? QUICK_RANGES_COLUMN_MIN_HEIGHT : undefined,
             flexShrink: 0,
           }}
         >
@@ -136,6 +136,7 @@ export function TimeRangePanel({
             <QuickTimeRanges
               value={value}
               timeOptions={timeOptions}
+              allowCustomRanges={showCustomTimeRange}
               {...customDurations}
               onSelect={onChange}
               onClose={onClose}

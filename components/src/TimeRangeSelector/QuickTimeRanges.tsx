@@ -42,6 +42,10 @@ import { getDurationMs, parseDurationInput } from './utils';
 export interface QuickTimeRangesProps extends CustomDurations {
   value: TimeRangeValue;
   timeOptions: TimeOption[];
+  /**
+   * When false, only the configured time options are listed: the search and the custom "Last ..." ranges are hidden.
+   */
+  allowCustomRanges: boolean;
   onSelect: (value: RelativeTimeRange) => void;
   onClose: () => void;
 }
@@ -101,6 +105,7 @@ function filterQuickTimeOptions(options: QuickTimeOption[], search: string): Qui
 export function QuickTimeRanges({
   value,
   timeOptions,
+  allowCustomRanges,
   customDurations,
   addCustomDuration,
   removeCustomDuration,
@@ -112,7 +117,10 @@ export function QuickTimeRanges({
   const [amount, setAmount] = useState('');
   const [unit, setUnit] = useState('m');
 
-  const options = filterQuickTimeOptions(buildQuickTimeOptions(timeOptions, customDurations), search);
+  const options = filterQuickTimeOptions(
+    buildQuickTimeOptions(timeOptions, allowCustomRanges ? customDurations : []),
+    search,
+  );
   const selectedDuration = isRelativeTimeRange(value) && value.end === undefined ? value.pastDuration : undefined;
   const customDuration =
     POSITIVE_INTEGER_REGEX.test(amount) && Number(amount) > 0 ? `${Number(amount)}${unit}` : undefined;
@@ -136,30 +144,41 @@ export function QuickTimeRanges({
 
   return (
     <Stack sx={{ flex: 1, minHeight: 0 }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.5 }}>
-        <TextField
-          size="small"
-          fullWidth
-          placeholder="Search or type e.g. 2m, 5 sec"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          onKeyDown={handleSearchKeyDown}
-          slotProps={{
-            htmlInput: { 'aria-label': 'Search or type a relative time range' },
-            input: {
-              startAdornment: (
-                <InputAdornment position="start">
-                  <MagnifyIcon fontSize="small" />
-                </InputAdornment>
-              ),
-            },
-          }}
-        />
-        <IconButton size="small" aria-label="Close" onClick={onClose}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
-      </Stack>
-      <List dense aria-label="Relative time ranges" sx={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}>
+      {allowCustomRanges && (
+        <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.5 }}>
+          <TextField
+            size="small"
+            fullWidth
+            placeholder="Search or type e.g. 2m, 5 sec"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            slotProps={{
+              htmlInput: { 'aria-label': 'Search or type a relative time range' },
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <MagnifyIcon fontSize="small" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <IconButton size="small" aria-label="Close" onClick={onClose}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </Stack>
+      )}
+      <List
+        dense
+        aria-label="Relative time ranges"
+        sx={{
+          // Fills the fixed height column next to the custom range form, sized by its items otherwise.
+          flex: allowCustomRanges ? '1 1 0' : '0 1 auto',
+          minHeight: 0,
+          overflowY: 'auto',
+        }}
+      >
         {options.map((option) => (
           <ListItem
             key={option.value.pastDuration}
@@ -192,45 +211,47 @@ export function QuickTimeRanges({
           </ListItem>
         )}
       </List>
-      <Divider />
-      <Box sx={{ p: 1 }}>
-        {isCreating ? (
-          <Stack component="form" direction="row" alignItems="center" gap={1} onSubmit={handleCreate} noValidate>
-            <Typography>Last</Typography>
-            <TextField
-              size="small"
-              type="number"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              slotProps={{ htmlInput: { min: 1, 'aria-label': 'Amount' } }}
-              sx={{ width: 80 }}
-            />
-            <TextField
-              select
-              size="small"
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-              slotProps={{ select: { native: true }, htmlInput: { 'aria-label': 'Unit' } }}
-            >
-              {DURATION_UNITS.map((item) => (
-                <option key={item.value} value={item.value}>
-                  {item.label}
-                </option>
-              ))}
-            </TextField>
-            <Button type="submit" variant="contained" disabled={!customDuration}>
-              Save
+      {allowCustomRanges && <Divider />}
+      {allowCustomRanges && (
+        <Box sx={{ p: 1 }}>
+          {isCreating ? (
+            <Stack component="form" direction="row" alignItems="center" gap={1} onSubmit={handleCreate} noValidate>
+              <Typography>Last</Typography>
+              <TextField
+                size="small"
+                type="number"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                slotProps={{ htmlInput: { min: 1, 'aria-label': 'Amount' } }}
+                sx={{ width: 80 }}
+              />
+              <TextField
+                select
+                size="small"
+                value={unit}
+                onChange={(event) => setUnit(event.target.value)}
+                slotProps={{ select: { native: true }, htmlInput: { 'aria-label': 'Unit' } }}
+              >
+                {DURATION_UNITS.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </TextField>
+              <Button type="submit" variant="contained" disabled={!customDuration}>
+                Save
+              </Button>
+              <IconButton size="small" aria-label="Cancel custom time range" onClick={() => setIsCreating(false)}>
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+          ) : (
+            <Button size="small" startIcon={<PlusIcon />} sx={{ height: 37 }} onClick={() => setIsCreating(true)}>
+              Create a custom &quot;Last…&quot; range
             </Button>
-            <IconButton size="small" aria-label="Cancel custom time range" onClick={() => setIsCreating(false)}>
-              <CloseIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-        ) : (
-          <Button size="small" startIcon={<PlusIcon />} sx={{ height: 37 }} onClick={() => setIsCreating(true)}>
-            Create a custom &quot;Last…&quot; range
-          </Button>
-        )}
-      </Box>
+          )}
+        </Box>
+      )}
     </Stack>
   );
 }

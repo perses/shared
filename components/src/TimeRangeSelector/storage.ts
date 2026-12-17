@@ -57,6 +57,10 @@ function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): 
   return [value, setValueAndStore];
 }
 
+function truncateToSeconds(date: Date): Date {
+  return new Date(Math.floor(date.getTime() / 1000) * 1000);
+}
+
 /**
  * Last searches are displayed with a second precision: drop the milliseconds (e.g. from a resolved `now`) so ranges that
  * look the same are stored the same, and can be deduplicated.
@@ -66,8 +70,7 @@ function toRecentEntry(value: TimeRangeValue): TimeRangeInputs {
     return serializeTimeRange(value);
   }
   const { start, end } = isRelativeTimeRange(value) ? toAbsoluteTimeRange(value) : value;
-  const truncate = (date: Date): Date => new Date(Math.floor(date.getTime() / 1000) * 1000);
-  return serializeTimeRange({ start: truncate(start), end: truncate(end) });
+  return serializeTimeRange({ start: truncateToSeconds(start), end: truncateToSeconds(end) });
 }
 
 function isSameEntry(a: TimeRangeInputs, b: TimeRangeInputs): boolean {

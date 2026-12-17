@@ -36,6 +36,8 @@ export interface TimeRangeCalendarProps {
   onClose: () => void;
 }
 
+const CALENDAR_VIEWS: Array<'year' | 'day'> = ['year', 'day'];
+
 function formatDayOfWeek(date: Date): string {
   return format(date, 'EEEEEE');
 }
@@ -76,14 +78,17 @@ export function TimeRangeCalendar({
         <DateCalendar
           // Remount to show the month of the edited field when switching from start to end.
           key={field}
-          views={['day']}
+          // Like the previous date time picker, the header switches to a year view to change the year quickly.
+          views={CALENDAR_VIEWS}
+          openTo="day"
           value={selectedDay ?? null}
           referenceDate={selectedDay ?? today}
           maxDate={today}
           minDate={startDay}
           dayOfWeekFormatter={formatDayOfWeek}
-          onChange={(day: Date | null) => {
-            if (day) {
+          onChange={(day: Date | null, _selectionState, selectedView) => {
+            // Picking a year only moves the calendar to that year, the field is filled once a day is picked.
+            if (day && selectedView === 'day') {
               onSelect(field, format(day, DATE_FORMAT));
             }
           }}

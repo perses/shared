@@ -145,6 +145,29 @@ describe('TimeRangeSelector', () => {
       ]);
     });
 
+    it('should only list the configured time options when custom time ranges are disabled', () => {
+      window.localStorage.setItem(CUSTOM_DURATIONS_STORAGE_KEY, JSON.stringify(['45s']));
+      render(
+        <TimeRangeSelector
+          value={ONE_HOUR}
+          timeOptions={TIME_OPTIONS}
+          onChange={vi.fn()}
+          timeZone="UTC"
+          showCustomTimeRange={false}
+        />,
+      );
+      openTimeRangeSelector();
+
+      const quickRanges = within(screen.getByRole('list', { name: 'Relative time ranges' }));
+      expect(quickRanges.getAllByRole('button').map((item) => item.textContent)).toEqual([
+        'Last 5 minutes',
+        'Last 1 hour',
+      ]);
+      expect(screen.queryByLabelText('From')).not.toBeInTheDocument();
+      expect(screen.queryByRole('textbox', { name: /Search/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Create a custom/ })).not.toBeInTheDocument();
+    });
+
     it('should not apply an invalid range', () => {
       renderTimeRangeSelector(ONE_HOUR);
       openTimeRangeSelector();
@@ -196,6 +219,24 @@ describe('TimeRangeSelector', () => {
       userEvent.click(screen.getByRole('gridcell', { name: '12' }));
       expect(screen.getByLabelText('To')).toHaveValue('2026-03-12 23:59:59');
       expect(screen.getByRole('button', { name: 'Last 1 hour' })).toBeInTheDocument();
+    });
+
+    it('should change the year from the calendar header', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-15T12:00:00Z'));
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+
+      userEvent.click(screen.getByRole('button', { name: 'Choose start date' }));
+      userEvent.click(screen.getByRole('button', { name: /switch to year view/ }));
+      expect(screen.queryByRole('radio', { name: '2027' })).not.toBeInTheDocument();
+      userEvent.click(screen.getByRole('radio', { name: '2024' }));
+      expect(screen.getByLabelText('From')).toHaveValue('now-1h');
+
+      // Wait for the month switching animation, both months are rendered while it runs.
+      await waitFor(() => expect(screen.getAllByRole('gridcell', { name: '10' })).toHaveLength(1));
+      userEvent.click(screen.getByRole('gridcell', { name: '10' }));
+      expect(screen.getByLabelText('From')).toHaveValue('2024-03-10 00:00:00');
     });
 
     it('should start the calendar weeks on the configured day', () => {
