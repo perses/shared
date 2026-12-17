@@ -38,7 +38,8 @@ export interface TimeRangePanelProps {
   onTimeZoneChange?: (timeZone: TimeZoneOption) => void;
 }
 
-const FORM_COLUMN_WIDTH = 320;
+// Fits a last search ("yyyy-MM-dd HH:mm:ss to yyyy-MM-dd HH:mm:ss") on a single line.
+const FORM_COLUMN_WIDTH = 340;
 // Fits the 320px wide calendar and its padding.
 const QUICK_RANGES_COLUMN_WIDTH = 360;
 // Constant height so the popover does not resize when switching between the quick ranges and the calendar: fits the

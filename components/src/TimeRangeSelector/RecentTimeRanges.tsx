@@ -42,7 +42,7 @@ export function RecentTimeRanges({ recentTimeRanges, timeZone, onSelect }: Recen
             return (
               <ListItem key={`${from}|${to}`} disablePadding>
                 <ListItemButton onClick={() => onSelect(value)} sx={{ padding: 0 }}>
-                  <ListItemText primary={`${from} to ${to}`} />
+                  <ListItemText primary={`${from} to ${to}`} slotProps={{ primary: { variant: 'body1' } }} />
                 </ListItemButton>
               </ListItem>
             );
