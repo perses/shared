@@ -525,7 +525,7 @@ function getDottedAccessorValue(row: unknown, key: string): unknown {
   }
 
   return key.split('.').reduce<unknown>((current, part) => {
-    if (typeof current === 'object' && current !== null) {
+    if (current !== null && current !== undefined) {
       return (current as Record<string, unknown>)[part];
     }
     return undefined;
