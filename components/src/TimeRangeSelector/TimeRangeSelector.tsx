@@ -20,7 +20,6 @@ import { useState } from 'react';
 import { useTimeZone } from '../context';
 import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
-import { getTimeZoneOptions } from '../model/timeZoneOption';
 import { getGMTOffset } from '../utils/format';
 import { TimeRangePanel } from './TimeRangePanel';
 import { formatTimeRange } from './utils';
@@ -122,7 +121,7 @@ export function TimeRangeSelector({
           value={value}
           timeOptions={timeOptions}
           timeZone={timeZone}
-          timeZoneOptions={timeZoneOptions ?? getTimeZoneOptions()}
+          timeZoneOptions={timeZoneOptions}
           showCustomTimeRange={showCustomTimeRange}
           onChange={(next) => {
             onChange(next);

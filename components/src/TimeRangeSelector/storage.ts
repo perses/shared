@@ -18,9 +18,10 @@ import { useCallback, useMemo, useState } from 'react';
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
 
-export const RECENT_TIME_RANGES_STORAGE_KEY = 'perses-time-range-selector-recent';
-export const CUSTOM_DURATIONS_STORAGE_KEY = 'perses-time-range-selector-custom-durations';
-export const WEEK_STARTS_ON_STORAGE_KEY = 'perses-time-range-selector-week-starts-on';
+// Bump the version when the format of a stored value changes, so old values are ignored instead of misread.
+export const RECENT_TIME_RANGES_STORAGE_KEY = 'perses-time-range-selector-recent:v1';
+export const CUSTOM_DURATIONS_STORAGE_KEY = 'perses-time-range-selector-custom-durations:v1';
+export const WEEK_STARTS_ON_STORAGE_KEY = 'perses-time-range-selector-week-starts-on:v1';
 
 const MAX_RECENT_TIME_RANGES = 5;
 
@@ -61,9 +62,10 @@ function parseRecentTimeRanges(raw: unknown): TimeRangeInputs[] {
     return [];
   }
   return raw
-    .map(deserializeTimeRange)
-    .filter((value): value is TimeRangeValue => value !== undefined)
-    .map(serializeTimeRange)
+    .flatMap((item) => {
+      const value = deserializeTimeRange(item);
+      return value ? [serializeTimeRange(value)] : [];
+    })
     .slice(0, MAX_RECENT_TIME_RANGES);
 }
 
@@ -90,7 +92,11 @@ export function useRecentTimeRanges(): RecentTimeRanges {
   const [stored, setStored] = useStoredState(RECENT_TIME_RANGES_STORAGE_KEY, parseRecentTimeRanges);
 
   const recentTimeRanges = useMemo(
-    () => stored.map(deserializeTimeRange).filter((value): value is TimeRangeValue => value !== undefined),
+    () =>
+      stored.flatMap((item) => {
+        const value = deserializeTimeRange(item);
+        return value ? [value] : [];
+      }),
     [stored],
   );
 

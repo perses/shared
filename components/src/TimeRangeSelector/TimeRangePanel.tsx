@@ -31,7 +31,7 @@ export interface TimeRangePanelProps {
   value: TimeRangeValue;
   timeOptions: TimeOption[];
   timeZone: string;
-  timeZoneOptions: TimeZoneOption[];
+  timeZoneOptions?: TimeZoneOption[];
   showCustomTimeRange: boolean;
   onChange: (value: TimeRangeValue) => void;
   onClose: () => void;
@@ -72,12 +72,12 @@ export function TimeRangePanel({
   };
 
   const handleCalendarSelect = (field: TimeRangeField, day: string): void => {
-    setInputs({ ...inputs, [field]: `${day} ${field === 'from' ? '00:00:00' : '23:59:59'}` });
+    setInputs((prev) => ({ ...prev, [field]: `${day} ${field === 'from' ? '00:00:00' : '23:59:59'}` }));
     setCalendarField(field === 'from' ? 'to' : undefined);
   };
 
   const handleTimeZoneChange = (option: TimeZoneOption): void => {
-    setInputs(convertTimeRangeInputs(inputs, timeZone, option.value));
+    setInputs((prev) => convertTimeRangeInputs(prev, timeZone, option.value));
     onTimeZoneChange?.(option);
   };
 

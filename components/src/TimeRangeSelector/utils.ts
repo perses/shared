@@ -45,6 +45,7 @@ export interface ParsedTimeRangeInputs {
 }
 
 const RELATIVE_EXPRESSION_REGEX = /^now\s*-\s*(\S+)$/i;
+const DURATION_INPUT_REGEX = /^(\d+)\s*([a-z]+)$/;
 
 const DURATION_UNIT_ALIASES: Record<string, string> = {
   s: 's',
@@ -216,7 +217,7 @@ export function deserializeTimeRange(raw: unknown): TimeRangeValue | undefined {
  */
 export function parseDurationInput(text: string): DurationString | undefined {
   const normalized = text.trim().toLowerCase();
-  const match = /^(\d+)\s*([a-z]+)$/.exec(normalized);
+  const match = DURATION_INPUT_REGEX.exec(normalized);
   const unit = match ? DURATION_UNIT_ALIASES[match[2] ?? ''] : undefined;
   const candidate = match && unit ? `${Number(match[1])}${unit}` : normalized.replace(/\s+/g, '');
   return isDurationString(candidate) && getDurationMs(candidate) > 0 ? candidate : undefined;

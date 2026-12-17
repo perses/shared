@@ -14,15 +14,19 @@
 import { IconButton, Stack, TextField, Typography } from '@mui/material';
 import PencilIcon from 'mdi-material-ui/Pencil';
 import type { ReactElement } from 'react';
-import { useId, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import type { TimeZoneOption } from '../model/timeZoneOption';
+import { getTimeZoneOptions } from '../model/timeZoneOption';
 import { SettingsAutocomplete } from '../SettingsAutocomplete';
 import type { WeekStartsOn } from './storage';
 
 export interface TimeZoneSettingsProps {
   timeZone: string;
-  timeZoneOptions: TimeZoneOption[];
+  /**
+   * Defaults to all the time zones supported by the browser.
+   */
+  timeZoneOptions?: TimeZoneOption[];
   onTimeZoneChange?: (timeZone: TimeZoneOption) => void;
   weekStartsOn: WeekStartsOn;
   onWeekStartsOnChange: (weekStartsOn: WeekStartsOn) => void;
@@ -44,7 +48,12 @@ export function TimeZoneSettings({
   const settingsId = useId();
   const timeZoneInputId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
-  const autocompleteOptions = timeZoneOptions.map((option) => ({ id: option.value, label: option.display }));
+  // The browser supports hundreds of time zones, build the list once instead of on every keystroke in the form.
+  const options = useMemo(() => timeZoneOptions ?? getTimeZoneOptions(), [timeZoneOptions]);
+  const autocompleteOptions = useMemo(
+    () => options.map((option) => ({ id: option.value, label: option.display })),
+    [options],
+  );
   const autocompleteValue = autocompleteOptions.find((option) => option.id === timeZone);
   const timeZoneLabel = autocompleteValue?.label ?? timeZone;
 
@@ -72,7 +81,7 @@ export function TimeZoneSettings({
             disabled={!onTimeZoneChange}
             disableClearable
             onChange={(_event, option) => {
-              const selected = timeZoneOptions.find((item) => item.value === option.id);
+              const selected = options.find((item) => item.value === option.id);
               if (selected) {
                 onTimeZoneChange?.(selected);
               }

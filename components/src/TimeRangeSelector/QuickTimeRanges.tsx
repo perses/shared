@@ -50,6 +50,8 @@ interface QuickTimeOption extends TimeOption {
   isCustom: boolean;
 }
 
+const POSITIVE_INTEGER_REGEX = /^\d+$/;
+
 const DURATION_UNITS = [
   { value: 's', label: 'seconds' },
   { value: 'm', label: 'minutes' },
@@ -105,7 +107,8 @@ export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: Quick
 
   const options = filterQuickTimeOptions(buildQuickTimeOptions(timeOptions, customDurations), search);
   const selectedDuration = isRelativeTimeRange(value) && value.end === undefined ? value.pastDuration : undefined;
-  const customDuration = /^\d+$/.test(amount) && Number(amount) > 0 ? `${Number(amount)}${unit}` : undefined;
+  const customDuration =
+    POSITIVE_INTEGER_REGEX.test(amount) && Number(amount) > 0 ? `${Number(amount)}${unit}` : undefined;
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     const [firstOption] = options;
