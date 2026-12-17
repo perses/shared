@@ -58,11 +58,17 @@ describe('formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('currency')).toBe(5);
     expect(getKeys('currency')).toStrictEqual([
-      'currency|EUR|symbol|3|eur|en-US',
-      'currency|AUD|symbol|3|aud|en-US',
-      'currency|GBP|symbol|3|gbp|en-US',
-      'currency|JPY|symbol|3|jpy|en-US',
-      'currency|USD|symbol|3|usd|en-US',
+      'currency|EUR|symbol|3||eur|en-US',
+      'currency|AUD|symbol|3||aud|en-US',
+      'currency|GBP|symbol|3||gbp|en-US',
+      'currency|JPY|symbol|3||jpy|en-US',
+      'currency|USD|symbol|3||usd|en-US',
     ]);
+  });
+
+  it('does not reuse a formatter with 3 significant digits for 3 decimal places', () => {
+    expect(formatValue(12.345678, { unit: 'usd' })).toBe('$12.3');
+    expect(formatValue(12.345678, { unit: 'usd', decimalPlaces: 3 })).toBe('$12.346');
+    expect(formatValue(12.345678, { unit: 'usd' })).toBe('$12.3');
   });
 });

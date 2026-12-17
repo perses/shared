@@ -53,12 +53,6 @@ describe('fieldLabel.css', () => {
     expect(source.slice(source.indexOf('@media (forced-colors: active)'))).toMatch(/border-color: Canvas/);
   });
 
-  it('makes room for the hanging half of the label at small sizes', () => {
-    expect(declarations).toMatch(
-      /:is\(\[data-size='xs'\], \[data-size='sm'\]\)\) \.ps-Select__wrapper \{[^}]*padding-block-start: calc\(var\(--ps-field-label-height\) \/ 2\)/,
-    );
-  });
-
   it('lays the label and control out as a two-column grid aligned on the first text baseline', () => {
     expect(declarations).toMatch(
       /\[data-label-placement='inline'\] \{[^}]*display: inline-grid;[^}]*grid-template-columns: fit-content\(min\(\d+%, max\(0rem, 100% - [^;]+\)\)\) minmax\(0, 1fr\);[^}]*align-items: first baseline/,

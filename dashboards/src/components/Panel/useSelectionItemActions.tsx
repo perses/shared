@@ -12,7 +12,6 @@
 // limitations under the License.
 
 import { Box, CircularProgress } from '@mui/material';
-import { useFetch } from '@perses-dev/client';
 import { Dialog, InfoTooltip, useItemActions, useSelection } from '@perses-dev/components';
 import type { ItemAction, VariableStateMap } from '@perses-dev/plugin-system';
 import { ACTION_ICONS, executeAction } from '@perses-dev/plugin-system';
@@ -45,7 +44,6 @@ export function useSelectionItemActions<Id extends string | number = string>({
 }: UseItemActionsOptions): UseItemActionsResult<Id> {
   const { selectionMap } = useSelection();
   const { actionStatuses, setActionStatus } = useItemActions();
-  const { fetch } = useFetch();
   const [confirmState, setConfirmState] = useState<{
     open: boolean;
     action?: ItemAction;
@@ -61,7 +59,6 @@ export function useSelectionItemActions<Id extends string | number = string>({
           selectionMap: new Map<Id, Record<string, unknown>>([[item.id, item.data]]),
           variableState,
           setActionStatus,
-          fetchFn: fetch,
         });
       } else {
         await executeAction({
@@ -69,11 +66,10 @@ export function useSelectionItemActions<Id extends string | number = string>({
           selectionMap: selectionMap as Map<string | number, Record<string, unknown>>,
           variableState,
           setActionStatus,
-          fetchFn: fetch,
         });
       }
     },
-    [selectionMap, variableState, setActionStatus, fetch],
+    [selectionMap, variableState, setActionStatus],
   );
 
   const handleActionClick = useCallback(

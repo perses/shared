@@ -20,8 +20,9 @@ import { generatePanelKey, getYForNewRow } from '../../utils';
 import type { Middleware } from './common';
 import { generateId, createPanelDefinition } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
-import { addPanelGroup, createEmptyPanelGroup } from './panel-group-slice';
+import { addPanelGroup, createEmptyPanelGroup, selectActivePanelGroupOrder } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
+import type { TabsSlice } from './tabs-slice';
 
 /**
  * Slice that handles the visual editor state and actions for adding or editing Panels.
@@ -80,7 +81,7 @@ export interface PanelEditorState {
  */
 export function createPanelEditorSlice(): StateCreator<
   // Actions in here need to modify both Panels and Panel Groups state
-  PanelEditorSlice & PanelSlice & PanelGroupSlice,
+  PanelEditorSlice & PanelSlice & PanelGroupSlice & TabsSlice,
   Middleware,
   [],
   PanelEditorSlice
@@ -196,7 +197,7 @@ export function createPanelEditorSlice(): StateCreator<
     openAddPanel(panelGroupId): void {
       // If a panel group isn't supplied, add to the first group or create a group if there aren't any
       let newGroup: PanelGroupDefinition | undefined = undefined;
-      panelGroupId ??= get().panelGroupOrder[0];
+      panelGroupId ??= selectActivePanelGroupOrder(get())[0];
       if (panelGroupId === undefined) {
         newGroup = createEmptyPanelGroup();
         newGroup.title = 'Panel Group';

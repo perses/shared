@@ -48,12 +48,6 @@
     text-overflow: ellipsis;
   }
 
-  /* Half the label hangs inside the wrapper. Small sizes have less top padding than that, so make room for it. */
-  :where(.ps-TextField[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-TextField__wrapper,
-  :where(.ps-Select[data-label-placement='notched']:is([data-size='xs'], [data-size='sm'])) .ps-Select__wrapper {
-    padding-block-start: calc(var(--ps-field-label-height) / 2);
-  }
-
   /* A fieldset centres its top border on the legend, so lifting the box by half a legend puts that border on the
      wrapper's top edge. The inline padding lines the legend up with the label. */
   :where(.ps-FieldNotch) {
@@ -86,6 +80,7 @@
     grid-template-columns: fit-content(min(40%, max(0rem, 100% - 7rem - var(--perses-spacing-sm)))) minmax(0, 1fr);
     column-gap: var(--perses-spacing-sm);
     align-items: first baseline;
+    align-content: baseline;
   }
 
   :where(.ps-TextField, .ps-Select)[data-label-placement='inline'][data-full-width] {
@@ -139,6 +134,7 @@
   :where(.ps-Select[data-label-placement='inline'] > .ps-Select__wrapper > .ps-Select__adornment--start)
     ~ :where(.ps-Select__chips, .ps-Select__value, .ps-Select__trigger:not(.ps-Select__chips ~ .ps-Select__trigger)) {
     align-self: first baseline;
+    align-content: baseline;
   }
 
   :where(.ps-Select[data-label-placement='inline'] .ps-Select__value:empty)::before {
