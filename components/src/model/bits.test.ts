@@ -128,6 +128,26 @@ const BITS_TESTS: UnitTestCase[] = [
     format: { unit: 'decbits', shortValues: false },
     expected: '1,000,000,000 bits',
   },
+  {
+    value: 1e21,
+    format: { unit: 'decbits' },
+    expected: '1 Zb',
+  },
+  {
+    value: 1e24,
+    format: { unit: 'decbits' },
+    expected: '1 Yb',
+  },
+  {
+    value: 2 ** 70,
+    format: { unit: 'bits' },
+    expected: '1 Zib',
+  },
+  {
+    value: 2 ** 80,
+    format: { unit: 'bits' },
+    expected: '1 Yib',
+  },
 ];
 
 describe('formatBits', () => {
