@@ -76,6 +76,7 @@ describe('TimeRangeSelector', () => {
 
     afterEach(() => {
       vi.useRealTimers();
+      vi.restoreAllMocks();
     });
 
     it('should show the current range in the fields and apply a quick range', () => {
@@ -178,6 +179,17 @@ describe('TimeRangeSelector', () => {
       // The time zone changes, e.g. from outside the popover.
       rerender(<TimeRangeSelector {...props} timeZone="Europe/Paris" onTimeZoneChange={vi.fn()} />);
       expect(screen.getByLabelText('From')).toHaveValue('2026-03-09 11:00:00');
+    });
+
+    it('should show the local time zone name and the UTC offset', () => {
+      vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({
+        ...new Intl.DateTimeFormat().resolvedOptions(),
+        timeZone: 'Asia/Kolkata',
+      });
+      render(<TimeRangeSelector value={ONE_HOUR} timeOptions={TIME_OPTIONS} onChange={vi.fn()} timeZone="local" />);
+      openTimeRangeSelector();
+
+      expect(screen.getByText(/^Timezone:/)).toHaveTextContent('Timezone: Local (Asia/Kolkata) (+5:30)');
     });
 
     it('should not apply an invalid range', () => {

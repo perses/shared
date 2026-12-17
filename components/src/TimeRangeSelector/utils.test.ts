@@ -16,6 +16,7 @@ import type { DurationString } from '@perses-dev/spec';
 import {
   convertTimeRangeInputs,
   deserializeTimeRange,
+  formatUTCOffset,
   parseDurationInput,
   parseTimeRangeInputs,
   serializeTimeRange,
@@ -103,5 +104,17 @@ describe('parseDurationInput', () => {
 
   it.each(['', 'hour', '0m', '5 lightyears'])('should reject %s', (input) => {
     expect(parseDurationInput(input)).toBeUndefined();
+  });
+});
+
+describe('formatUTCOffset', () => {
+  it.each([
+    ['UTC', '2026-01-15T12:00:00Z', '+0:00'],
+    ['Europe/Paris', '2026-01-15T12:00:00Z', '+1:00'],
+    ['Europe/Paris', '2026-07-15T12:00:00Z', '+2:00'],
+    ['America/New_York', '2026-01-15T12:00:00Z', '-5:00'],
+    ['Asia/Kolkata', '2026-01-15T12:00:00Z', '+5:30'],
+  ])('should format the offset of %s at %s', (timeZone, date, expected) => {
+    expect(formatUTCOffset(timeZone, new Date(date))).toBe(expected);
   });
 });

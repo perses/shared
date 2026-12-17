@@ -20,6 +20,7 @@ import type { TimeZoneOption } from '../model/timeZoneOption';
 import { getTimeZoneOptions } from '../model/timeZoneOption';
 import { SettingsAutocomplete } from '../SettingsAutocomplete';
 import type { WeekStartsOn } from './storage';
+import { formatUTCOffset, resolveTimeZoneName } from './utils';
 
 export interface TimeZoneSettingsProps {
   timeZone: string;
@@ -51,7 +52,12 @@ export function TimeZoneSettings({
   // The browser supports hundreds of time zones, build the list once instead of on every keystroke in the form.
   const options = useMemo(() => timeZoneOptions ?? getTimeZoneOptions(), [timeZoneOptions]);
   const autocompleteOptions = useMemo(
-    () => options.map((option) => ({ id: option.value, label: option.display })),
+    () =>
+      options.map((option) => ({
+        id: option.value,
+        // Show which time zone "Local" stands for.
+        label: option.value === 'local' ? `${option.display} (${resolveTimeZoneName('local')})` : option.display,
+      })),
     [options],
   );
   const autocompleteValue = autocompleteOptions.find((option) => option.id === timeZone);
@@ -60,7 +66,12 @@ export function TimeZoneSettings({
   return (
     <Stack gap={1.5} sx={{ px: 2, py: 1 }}>
       <Stack direction="row" alignItems="center" gap={0.5}>
-        <Typography variant="body2">Timezone: {timeZoneLabel}</Typography>
+        <Typography variant="body2">
+          Timezone: {timeZoneLabel}{' '}
+          <Typography component="span" variant="body2" color="text.secondary">
+            ({formatUTCOffset(timeZone, new Date())})
+          </Typography>
+        </Typography>
         <IconButton
           size="small"
           aria-label="Edit time zone settings"
