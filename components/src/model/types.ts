@@ -25,6 +25,7 @@ export type UnitGroup =
   | 'Throughput'
   | 'Currency'
   | 'Temperature'
+  | 'Electricity'
   | 'Date';
 
 /**
