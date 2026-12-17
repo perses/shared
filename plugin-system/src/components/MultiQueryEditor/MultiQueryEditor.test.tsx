@@ -112,4 +112,42 @@ describe('MultiQueryEditor', () => {
     expect(screen.queryByText('state-for-FirstKind')).not.toBeInTheDocument();
     expect(screen.getByText('state-for-SecondKind')).toBeInTheDocument();
   });
+
+  it('allocates stable keys when controlled queries prop grows externally before a delete', async () => {
+    const { rerender } = render(
+      <MultiQueryEditor
+        queryTypes={['AlertsQuery'] as QueryPluginType[]}
+        queries={[makeQuery('FirstKind')]}
+        onChange={vi.fn()}
+        onQueryRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('state-for-FirstKind')).toBeInTheDocument();
+
+    const onChange = vi.fn();
+    rerender(
+      <MultiQueryEditor
+        queryTypes={['AlertsQuery'] as QueryPluginType[]}
+        queries={[makeQuery('FirstKind'), makeQuery('SecondKind'), makeQuery('ThirdKind')]}
+        onChange={onChange}
+        onQueryRun={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('state-for-SecondKind')).toBeInTheDocument();
+    expect(screen.getByText('state-for-ThirdKind')).toBeInTheDocument();
+
+    userEvent.click(screen.getByRole('button', { name: 'delete-0' }));
+    rerender(
+      <MultiQueryEditor
+        queryTypes={['AlertsQuery'] as QueryPluginType[]}
+        queries={[makeQuery('SecondKind'), makeQuery('ThirdKind')]}
+        onChange={onChange}
+        onQueryRun={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText('state-for-FirstKind')).not.toBeInTheDocument();
+    expect(screen.getByText('state-for-SecondKind')).toBeInTheDocument();
+    expect(screen.getByText('state-for-ThirdKind')).toBeInTheDocument();
+  });
 });

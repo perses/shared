@@ -92,7 +92,7 @@ export const QueryEditorContainer = forwardRef<PluginEditorRef, QueryEditorConta
     }
 
     return (
-      <Stack key={index} spacing={1}>
+      <Stack spacing={1}>
         <Stack
           direction="row"
           alignItems="center"

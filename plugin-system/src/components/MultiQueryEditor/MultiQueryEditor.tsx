@@ -97,6 +97,21 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
     };
   });
 
+  const targetKeyCount = Math.max(1, queries.length);
+  if (queryKeys.keys.length < targetKeyCount) {
+    const missing = targetKeyCount - queryKeys.keys.length;
+    const extra = Array.from({ length: missing }, (_, idx) => `${baseId}-${queryKeys.nextId + idx}`);
+    setQueryKeys({
+      keys: [...queryKeys.keys, ...extra],
+      nextId: queryKeys.nextId + missing,
+    });
+  } else if (queryKeys.keys.length > targetKeyCount) {
+    setQueryKeys({
+      keys: queryKeys.keys.slice(0, targetKeyCount),
+      nextId: queryKeys.nextId,
+    });
+  }
+
   // Query handlers
   const handleQueryChange = (index: number, queryDef: QueryDefinition): void => {
     onChange(
