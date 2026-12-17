@@ -41,6 +41,9 @@ export interface TimeRangePanelProps {
 const FORM_COLUMN_WIDTH = 320;
 // Fits the 320px wide calendar and its padding.
 const QUICK_RANGES_COLUMN_WIDTH = 360;
+// Constant height so the popover does not resize when switching between the quick ranges and the calendar: fits the
+// calendar and about 8 quick ranges, the quick ranges list scrolls beyond that.
+const QUICK_RANGES_COLUMN_MIN_HEIGHT = 435;
 
 /**
  * Content of the time range selector popover: custom range form and recent searches on the left, quick ranges (or a
@@ -102,7 +105,13 @@ export function TimeRangePanel({
             <Divider sx={{ display: { sm: 'none' } }} />
           </>
         )}
-        <Box sx={{ width: { xs: '100%', sm: QUICK_RANGES_COLUMN_WIDTH }, flexShrink: 0 }}>
+        <Stack
+          sx={{
+            width: { xs: '100%', sm: QUICK_RANGES_COLUMN_WIDTH },
+            minHeight: QUICK_RANGES_COLUMN_MIN_HEIGHT,
+            flexShrink: 0,
+          }}
+        >
           {calendarField ? (
             <TimeRangeCalendar
               field={calendarField}
@@ -115,7 +124,7 @@ export function TimeRangePanel({
           ) : (
             <QuickTimeRanges value={value} timeOptions={timeOptions} onSelect={onChange} onClose={onClose} />
           )}
-        </Box>
+        </Stack>
       </Stack>
       <Divider />
       <TimeZoneSettings

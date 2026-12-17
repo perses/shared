@@ -128,7 +128,7 @@ export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: Quick
   };
 
   return (
-    <Stack sx={{ height: '100%' }}>
+    <Stack sx={{ flex: 1, minHeight: 0 }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ p: 1.5 }}>
         <TextField
           size="small"
@@ -152,7 +152,7 @@ export function QuickTimeRanges({ value, timeOptions, onSelect, onClose }: Quick
           <CloseIcon fontSize="small" />
         </IconButton>
       </Stack>
-      <List dense aria-label="Relative time ranges" sx={{ flexGrow: 1, overflowY: 'auto', maxHeight: 320 }}>
+      <List dense aria-label="Relative time ranges" sx={{ flex: '1 1 0', minHeight: 0, overflowY: 'auto' }}>
         {options.map((option) => (
           <ListItem
             key={option.value.pastDuration}
