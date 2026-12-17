@@ -62,6 +62,13 @@ export function TimeRangePanel({
   onTimeZoneChange,
 }: TimeRangePanelProps): ReactElement {
   const [inputs, setInputs] = useState<TimeRangeInputs>(() => toTimeRangeInputs(value, timeZone));
+  const [inputsTimeZone, setInputsTimeZone] = useState(timeZone);
+  // The fields are read in the `timeZone` prop: convert them when it actually changes (accepted by the parent or changed
+  // from outside the popover) so they keep pointing to the same instants.
+  if (inputsTimeZone !== timeZone) {
+    setInputsTimeZone(timeZone);
+    setInputs((prev) => convertTimeRangeInputs(prev, inputsTimeZone, timeZone));
+  }
   const [calendarField, setCalendarField] = useState<TimeRangeField>();
   const { recentTimeRanges, addRecentTimeRange } = useRecentTimeRanges();
   const customDurations = useCustomDurations();
@@ -88,11 +95,6 @@ export function TimeRangePanel({
   const handleCalendarSelect = (field: TimeRangeField, day: string): void => {
     setInputs((prev) => ({ ...prev, [field]: `${day} ${field === 'from' ? '00:00:00' : '23:59:59'}` }));
     setCalendarField(field === 'from' ? 'to' : undefined);
-  };
-
-  const handleTimeZoneChange = (option: TimeZoneOption): void => {
-    setInputs((prev) => convertTimeRangeInputs(prev, timeZone, option.value));
-    onTimeZoneChange?.(option);
   };
 
   return (
@@ -148,7 +150,7 @@ export function TimeRangePanel({
       <TimeZoneSettings
         timeZone={timeZone}
         timeZoneOptions={timeZoneOptions}
-        onTimeZoneChange={onTimeZoneChange ? handleTimeZoneChange : undefined}
+        onTimeZoneChange={onTimeZoneChange}
         weekStartsOn={weekStartsOn}
         onWeekStartsOnChange={setWeekStartsOn}
       />

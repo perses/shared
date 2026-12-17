@@ -18,7 +18,6 @@ import {
   InfoTooltip,
   ToolbarIconButton,
   TimeRangeSelector,
-  getTimeZoneOptions,
   buildRelativeTimeOption,
 } from '@perses-dev/components';
 import type { AbsoluteTimeRange, DurationString, RelativeTimeRange } from '@perses-dev/spec';
@@ -186,7 +185,6 @@ export function TimeRangeControls({
           height={height}
           showCustomTimeRange={showCustomTimeRangeValue}
           timeZone={timeZone}
-          timeZoneOptions={getTimeZoneOptions()}
           onTimeZoneChange={handleTimeZoneChange}
         />
       )}

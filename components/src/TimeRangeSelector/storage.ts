@@ -13,12 +13,12 @@
 
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
 import { isDurationString, isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
-import { useCallback, useMemo, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
 
-// Bump the version when the format of a stored value changes, so old values are ignored instead of misread.
 export const RECENT_TIME_RANGES_STORAGE_KEY = 'perses-time-range-selector-recent';
 export const CUSTOM_DURATIONS_STORAGE_KEY = 'perses-time-range-selector-custom-durations';
 export const WEEK_STARTS_ON_STORAGE_KEY = 'perses-time-range-selector-week-starts-on';
@@ -45,16 +45,15 @@ function writeStorage(key: string, value: unknown): void {
   }
 }
 
-function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): [T, (next: T) => void] {
+/**
+ * Like `useState`, the setter accepts an updater function, and the value is kept in sync with the local storage.
+ */
+function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => parseStoredValue(readStorage(key)));
-  const setValueAndStore = useCallback(
-    (next: T) => {
-      setValue(next);
-      writeStorage(key, next);
-    },
-    [key],
-  );
-  return [value, setValueAndStore];
+  useEffect(() => {
+    writeStorage(key, value);
+  }, [key, value]);
+  return [value, setValue];
 }
 
 function truncateToSeconds(date: Date): Date {
@@ -131,9 +130,9 @@ export function useRecentTimeRanges(): RecentTimeRanges {
 
   const addRecentTimeRange = useCallback(
     (value: TimeRangeValue) => {
-      setStored(mergeRecentEntries([toRecentEntry(value), ...stored]));
+      setStored((prev) => mergeRecentEntries([toRecentEntry(value), ...prev]));
     },
-    [stored, setStored],
+    [setStored],
   );
 
   return { recentTimeRanges, addRecentTimeRange };
@@ -153,16 +152,14 @@ export function useCustomDurations(): CustomDurations {
 
   const addCustomDuration = useCallback(
     (duration: DurationString) => {
-      if (!customDurations.includes(duration)) {
-        setCustomDurations([...customDurations, duration]);
-      }
+      setCustomDurations((prev) => (prev.includes(duration) ? prev : [...prev, duration]));
     },
-    [customDurations, setCustomDurations],
+    [setCustomDurations],
   );
 
   const removeCustomDuration = useCallback(
-    (duration: DurationString) => setCustomDurations(customDurations.filter((item) => item !== duration)),
-    [customDurations, setCustomDurations],
+    (duration: DurationString) => setCustomDurations((prev) => prev.filter((item) => item !== duration)),
+    [setCustomDurations],
   );
 
   return { customDurations, addCustomDuration, removeCustomDuration };

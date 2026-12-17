@@ -168,6 +168,23 @@ describe('TimeRangeSelector', () => {
       expect(screen.queryByRole('button', { name: /Create a custom/ })).not.toBeInTheDocument();
     });
 
+    it('should convert the typed dates only when the time zone prop changes', () => {
+      const props = { value: ONE_HOUR, timeOptions: TIME_OPTIONS, onChange: vi.fn() };
+      const { rerender } = render(<TimeRangeSelector {...props} timeZone="UTC" onTimeZoneChange={vi.fn()} />);
+      openTimeRangeSelector();
+      typeInField('From', '2026-03-09 10:00:00');
+
+      // The parent does not accept the new time zone: the fields keep their meaning.
+      userEvent.click(screen.getByRole('button', { name: 'Edit time zone settings' }));
+      userEvent.type(screen.getByRole('combobox', { name: 'Time zone' }), 'Europe/Paris');
+      userEvent.click(screen.getByRole('option', { name: 'Europe/Paris' }));
+      expect(screen.getByLabelText('From')).toHaveValue('2026-03-09 10:00:00');
+
+      // The time zone changes, e.g. from outside the popover.
+      rerender(<TimeRangeSelector {...props} timeZone="Europe/Paris" onTimeZoneChange={vi.fn()} />);
+      expect(screen.getByLabelText('From')).toHaveValue('2026-03-09 11:00:00');
+    });
+
     it('should not apply an invalid range', () => {
       renderTimeRangeSelector(ONE_HOUR);
       openTimeRangeSelector();
