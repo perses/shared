@@ -471,6 +471,27 @@ describe('Date formatting', () => {
       expect(beforeEpochResult).toBe('1969-12-31');
     });
 
+    it('should show values that are not a valid date instead of throwing', () => {
+      const units: Array<DateFormatOptions['unit']> = [
+        'datetime-iso',
+        'datetime-us',
+        'datetime-local',
+        'date-iso',
+        'date-us',
+        'date-local',
+        'time-local',
+        'time-iso',
+        'time-us',
+        'relative-time',
+      ];
+      for (const unit of units) {
+        expect(formatDate(NaN, { unit })).toBe('NaN');
+        expect(formatDate(Infinity, { unit })).toBe('Infinity');
+        expect(formatDate(-Infinity, { unit })).toBe('-Infinity');
+        expect(formatDate(1e19, { unit })).toBe('10000000000000000000');
+      }
+    });
+
     it('should handle relative time with different locales', () => {
       const testCases = [
         { locale: 'en-US', diff: -3600000, expectedPattern: /hour ago/ },
