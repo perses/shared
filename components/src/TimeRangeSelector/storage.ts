@@ -14,7 +14,7 @@
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
 import { isDurationString, isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
 import type { Dispatch, SetStateAction } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
@@ -51,18 +51,19 @@ function writeStorage(key: string, value: unknown): void {
  */
 function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): [T, Dispatch<SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => parseStoredValue(readStorage(key)));
-  const hasBeenSet = useRef(false);
+  // Latest value including pending updates: only the setter changes it, it is never read during render.
+  const latest = useRef(value);
 
-  const setValueAndStore: Dispatch<SetStateAction<T>> = useCallback((next) => {
-    hasBeenSet.current = true;
-    setValue(next);
-  }, []);
-
-  useEffect(() => {
-    if (hasBeenSet.current) {
-      writeStorage(key, value);
-    }
-  }, [key, value]);
+  // Written from the setter rather than an effect, so the value is saved even if the owner unmounts in the same update.
+  const setValueAndStore: Dispatch<SetStateAction<T>> = useCallback(
+    (next) => {
+      const resolved = typeof next === 'function' ? (next as (prev: T) => T)(latest.current) : next;
+      latest.current = resolved;
+      writeStorage(key, resolved);
+      setValue(resolved);
+    },
+    [key],
+  );
 
   return [value, setValueAndStore];
 }

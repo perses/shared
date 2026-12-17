@@ -274,6 +274,25 @@ describe('TimeRangeSelector', () => {
       expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent('Su');
     });
 
+    it('should copy a range resolved when copying, not when the popover opened', () => {
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+      typeInField('From', '2026-03-09 10:00:00');
+      typeInField('To', 'now-30m');
+
+      vi.setSystemTime(new Date('2026-03-09T12:10:00Z'));
+      userEvent.click(screen.getByRole('button', { name: 'Copy time range' }));
+
+      expect(JSON.parse(writeText.mock.calls[0]?.[0])).toEqual({
+        from: '2026-03-09T10:00:00.000Z',
+        to: '2026-03-09T11:40:00.000Z',
+      });
+    });
+
     it('should paste a time range from the clipboard', async () => {
       const readText = vi
         .fn()

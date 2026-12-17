@@ -24,8 +24,8 @@ import type { TimeRangeField, TimeRangeInputs } from './utils';
 import {
   DATE_TIME_FORMAT,
   deserializeTimeRange,
-  parseTimeExpression,
-  parseTimeRangeInputs,
+  parseTimeRangeExpressions,
+  resolveTimeRangeExpressions,
   resolveTimeExpression,
   serializeTimeRange,
   toTimeRangeInputs,
@@ -64,20 +64,24 @@ export function TimeRangeForm({
   // Reference time used to preview relative expressions; the range is resolved again when applied.
   const [now] = useState(() => new Date());
   const [clipboardStatus, setClipboardStatus] = useState<ClipboardStatus>();
-  const parsed = parseTimeRangeInputs(inputs, timeZone, now);
+  // Each field is parsed once per render, then resolved with `now` for the preview or the current time when used.
+  const expressions = parseTimeRangeExpressions(inputs, timeZone);
+  const parsed = resolveTimeRangeExpressions(expressions, now);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const { value } = parseTimeRangeInputs(inputs, timeZone, new Date());
+    const { value } = resolveTimeRangeExpressions(expressions, new Date());
     if (value) {
       onApply(value);
     }
   };
 
   const handleCopy = async (): Promise<void> => {
-    if (!parsed.value) return;
+    // Resolved like on Apply, so the copied range is not as old as the popover.
+    const { value } = resolveTimeRangeExpressions(expressions, new Date());
+    if (!value) return;
     try {
-      await navigator.clipboard.writeText(JSON.stringify(serializeTimeRange(parsed.value)));
+      await navigator.clipboard.writeText(JSON.stringify(serializeTimeRange(value)));
       setClipboardStatus({ severity: 'success', message: 'Time range copied to clipboard' });
     } catch {
       setClipboardStatus({ severity: 'error', message: 'Unable to copy to the clipboard' });
@@ -100,7 +104,7 @@ export function TimeRangeForm({
 
   const renderField = (field: TimeRangeField, error?: string): ReactElement => {
     const id = `${idPrefix}-${field}`;
-    const expression = parseTimeExpression(inputs[field], timeZone);
+    const expression = expressions[field];
     const preview =
       expression && expression.kind !== 'absolute'
         ? formatWithTimeZone(resolveTimeExpression(expression, now), DATE_TIME_FORMAT, timeZone)

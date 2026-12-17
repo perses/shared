@@ -81,7 +81,7 @@ export function TimeZoneSettings({
           aria-expanded={isExpanded}
           aria-controls={isExpanded ? settingsId : undefined}
           color={isExpanded ? 'primary' : 'default'}
-          onClick={() => setIsExpanded(!isExpanded)}
+          onClick={() => setIsExpanded((expanded) => !expanded)}
         >
           <PencilIcon fontSize="small" />
         </IconButton>

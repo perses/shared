@@ -133,8 +133,25 @@ export function resolveTimeExpression(expression: TimeExpression, now: Date): Da
  * combination is resolved to an absolute time range.
  */
 export function parseTimeRangeInputs(inputs: TimeRangeInputs, timeZone: string, now: Date): ParsedTimeRangeInputs {
-  const from = parseTimeExpression(inputs.from, timeZone);
-  const to = parseTimeExpression(inputs.to, timeZone);
+  return resolveTimeRangeExpressions(parseTimeRangeExpressions(inputs, timeZone), now);
+}
+
+export interface TimeRangeExpressions {
+  from?: TimeExpression;
+  to?: TimeExpression;
+}
+
+/**
+ * Parse the "From" and "To" fields, undefined when a field is invalid.
+ */
+export function parseTimeRangeExpressions(inputs: TimeRangeInputs, timeZone: string): TimeRangeExpressions {
+  return { from: parseTimeExpression(inputs.from, timeZone), to: parseTimeExpression(inputs.to, timeZone) };
+}
+
+/**
+ * Resolve parsed "From" and "To" fields into a time range, see {@link parseTimeRangeInputs}.
+ */
+export function resolveTimeRangeExpressions({ from, to }: TimeRangeExpressions, now: Date): ParsedTimeRangeInputs {
   const fromError = from ? undefined : 'Use yyyy-MM-dd HH:mm:ss or now-<duration> (e.g. now-1h)';
   const toError = to ? undefined : 'Use yyyy-MM-dd HH:mm:ss, now or now-<duration>';
   if (!from || !to) {

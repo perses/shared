@@ -14,7 +14,7 @@
 import { List, ListItem, ListItemButton, ListItemText, Stack, Typography } from '@mui/material';
 import type { TimeRangeValue } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
-import { useId } from 'react';
+import { memo, useId } from 'react';
 
 import { toTimeRangeInputs } from './utils';
 
@@ -24,7 +24,12 @@ export interface RecentTimeRangesProps {
   onSelect: (value: TimeRangeValue) => void;
 }
 
-export function RecentTimeRanges({ recentTimeRanges, timeZone, onSelect }: RecentTimeRangesProps): ReactElement {
+// Memoized: typing in the From / To fields re-renders the panel without changing these props.
+export const RecentTimeRanges = memo(function RecentTimeRanges({
+  recentTimeRanges,
+  timeZone,
+  onSelect,
+}: RecentTimeRangesProps): ReactElement {
   const titleId = useId();
   return (
     <Stack gap={1} sx={{ p: 2 }}>
@@ -51,4 +56,4 @@ export function RecentTimeRanges({ recentTimeRanges, timeZone, onSelect }: Recen
       )}
     </Stack>
   );
-}
+});

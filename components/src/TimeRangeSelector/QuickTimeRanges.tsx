@@ -32,7 +32,7 @@ import DeleteOutlineIcon from 'mdi-material-ui/DeleteOutline';
 import MagnifyIcon from 'mdi-material-ui/Magnify';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { FormEvent, KeyboardEvent, ReactElement } from 'react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import type { TimeOption } from '../model';
 import { buildRelativeTimeOption } from '../model';
@@ -102,7 +102,8 @@ function filterQuickTimeOptions(options: QuickTimeOption[], search: string): Qui
 /**
  * Searchable list of relative time ranges. Users can add their own "Last ..." ranges, saved in the local storage.
  */
-export function QuickTimeRanges({
+// Memoized: typing in the From / To fields re-renders the panel without changing these props.
+export const QuickTimeRanges = memo(function QuickTimeRanges({
   value,
   timeOptions,
   allowCustomRanges,
@@ -254,4 +255,4 @@ export function QuickTimeRanges({
       )}
     </Stack>
   );
-}
+});

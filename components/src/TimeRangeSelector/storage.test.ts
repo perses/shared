@@ -16,6 +16,7 @@ import { act, renderHook } from '@testing-library/react';
 
 import {
   CUSTOM_DURATIONS_STORAGE_KEY,
+  RECENT_TIME_RANGES_STORAGE_KEY,
   useCustomDurations,
   useRecentTimeRanges,
   useWeekStartsOn,
@@ -41,6 +42,19 @@ describe('useCustomDurations', () => {
 });
 
 describe('useRecentTimeRanges', () => {
+  it('should save a range even when the owner unmounts in the same update', () => {
+    const { result, unmount } = renderHook(() => useRecentTimeRanges());
+
+    act(() => {
+      result.current.addRecentTimeRange({ pastDuration: '3h' as DurationString });
+      unmount();
+    });
+
+    expect(JSON.parse(window.localStorage.getItem(RECENT_TIME_RANGES_STORAGE_KEY) ?? '')).toEqual([
+      { from: 'now-3h', to: 'now' },
+    ]);
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
   });
