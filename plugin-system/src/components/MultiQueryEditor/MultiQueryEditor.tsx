@@ -11,12 +11,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { useArrayItemKeys } from '@perses-dev/components';
 import { Button, Stack } from '@mui/material';
 import type { QueryDefinition, QueryPluginType } from '@perses-dev/spec';
 import { produce } from 'immer';
 import AddIcon from 'mdi-material-ui/Plus';
 import type { ReactElement } from 'react';
-import { forwardRef, useId, useState } from 'react';
+import { forwardRef, useState } from 'react';
 
 import type { QueryData } from '../../runtime';
 import { useListPluginMetadata, usePlugin, usePluginRegistry } from '../../runtime';
@@ -86,31 +87,9 @@ function useDefaultQueryDefinition(
 export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProps>((props, ref): ReactElement => {
   const { queryTypes, queries = [], queryResults, filteredQueryPlugins, onChange, onQueryRun } = props;
   const { defaultInitialQueryDefinition, isLoading } = useDefaultQueryDefinition(queryTypes, filteredQueryPlugins);
-  const baseId = useId();
   // State for which queries are collapsed
   const [queriesCollapsed, setQueriesCollapsed] = useState(queries.map(() => false));
-  const [queryKeys, setQueryKeys] = useState<{ keys: string[]; nextId: number }>(() => {
-    const count = Math.max(1, queries.length);
-    return {
-      keys: Array.from({ length: count }, (_, idx) => `${baseId}-${idx}`),
-      nextId: count,
-    };
-  });
-
-  const targetKeyCount = Math.max(1, queries.length);
-  if (queryKeys.keys.length < targetKeyCount) {
-    const missing = targetKeyCount - queryKeys.keys.length;
-    const extra = Array.from({ length: missing }, (_, idx) => `${baseId}-${queryKeys.nextId + idx}`);
-    setQueryKeys({
-      keys: [...queryKeys.keys, ...extra],
-      nextId: queryKeys.nextId + missing,
-    });
-  } else if (queryKeys.keys.length > targetKeyCount) {
-    setQueryKeys({
-      keys: queryKeys.keys.slice(0, targetKeyCount),
-      nextId: queryKeys.nextId,
-    });
-  }
+  const { getKey: getQueryKey, onAdd: onQueryKeyAdd, onDelete: onQueryKeyDelete } = useArrayItemKeys(queries.length);
 
   // Query handlers
   const handleQueryChange = (index: number, queryDef: QueryDefinition): void => {
@@ -143,12 +122,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
       queriesCollapsed.push(false);
       return [...queriesCollapsed];
     });
-    if (queries.length > 0) {
-      setQueryKeys((prev) => ({
-        keys: [...prev.keys, `${baseId}-${prev.nextId}`],
-        nextId: prev.nextId + 1,
-      }));
-    }
+    onQueryKeyAdd();
   };
 
   const handleQueryDelete = (index: number): void => {
@@ -161,10 +135,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
       queriesCollapsed.splice(index, 1);
       return [...queriesCollapsed];
     });
-    setQueryKeys((prev) => ({
-      ...prev,
-      keys: prev.keys.filter((_, idx) => idx !== index),
-    }));
+    onQueryKeyDelete(index);
   };
 
   const handleQueryCollapseExpand = (index: number): void => {
@@ -187,7 +158,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
           <QueryEditorContainer
             ref={ref}
             queryTypes={queryTypes}
-            key={queryKeys.keys[i] ?? `${baseId}-fallback-${i}`}
+            key={getQueryKey(i)}
             index={i}
             query={query}
             queryResult={queryResults?.[i]}
