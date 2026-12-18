@@ -143,6 +143,12 @@ function ListVariableEditorForm({ action, control }: KindVariableEditorFormProps
     name: 'spec.sort',
   }) as SortMethodName;
 
+  // `field.value` falls back to the default value once the field is set to undefined, so the current value is watched
+  const capturingRegexp = useWatch<VariableDefinition, 'spec.capturingRegexp'>({
+    control: control,
+    name: 'spec.capturingRegexp',
+  });
+
   // When variable kind is selected we need to provide default values
   // TODO: check if react-hook-form has a better way to do this
   if (values.spec.allowAllValue === undefined) {
@@ -216,7 +222,7 @@ function ListVariableEditorForm({ action, control }: KindVariableEditorFormProps
                   readOnly: action === 'read',
                 }}
                 error={!!fieldState.error}
-                value={field.value ?? ''}
+                value={capturingRegexp ?? ''}
                 onChange={(event) => {
                   if (event.target.value === '') {
                     field.onChange(undefined);
