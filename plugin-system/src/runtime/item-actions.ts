@@ -12,12 +12,32 @@
 // limitations under the License.
 
 import type { FetchFn } from '@perses-dev/client';
+import { fetch as plainFetch } from '@perses-dev/client';
 import type { ActionStatus, SelectionItem, VariableStateMap } from '@perses-dev/components';
 import { interpolateSelectionBatch, interpolateSelectionIndividual } from '@perses-dev/components';
 
 import type { ItemAction, EventAction, WebhookAction } from '../components/ItemSelectionActionsOptionsEditor';
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
+// The URL, method and body of a webhook action are configured by the author of the dashboard, so the request must not
+// carry any credential of the user who triggers it: otherwise a webhook pointing at the host application itself (a
+// relative or same-origin URL) acts with the privileges of that user, and a webhook pointing at a service of the author
+// receives these credentials.
+// - It is sent without the credentials (cookies, HTTP authentication, client certificates) of the current origin.
+// - It is sent with a plain fetch, not with the fetch function of the host application (FetchProvider), as the latter
+//   can add the authentication of the user (e.g. an Authorization header) or force the credentials mode.
+// A webhook calling an external service authenticates with the headers configured on the action.
+const WEBHOOK_FETCH_CREDENTIALS: RequestCredentials = 'omit';
+
+function sendWebhookRequest(url: string, action: WebhookAction, body: string | undefined): Promise<Response> {
+  return plainFetch(url, {
+    method: action.method,
+    headers: buildWebhookHeaders(action),
+    body: body,
+    credentials: WEBHOOK_FETCH_CREDENTIALS,
+  });
+}
 
 function buildWebhookHeaders(action: WebhookAction): Record<string, string> {
   const headers: Record<string, string> = { ...action.headers };
@@ -45,8 +65,11 @@ export interface ExecuteActionParams<Id = unknown> {
   variableState?: VariableStateMap;
   /** Callback to update action status */
   setActionStatus: (actionName: string, status: Partial<ActionStatus>, itemId?: Id) => void;
-  /** Fetch function from FetchProvider context */
-  fetchFn: FetchFn;
+  /**
+   * @deprecated Not used anymore: a webhook action is sent with a plain fetch and without credentials, never with the
+   * fetch function of the host application, which may authenticate the request as the current user.
+   */
+  fetchFn?: FetchFn;
 }
 
 /**
@@ -162,7 +185,6 @@ async function executeWebhookIndividual<Id>(
   selectionMap: Map<Id, SelectionItem>,
   variableState: VariableStateMap | undefined,
   setActionStatus: ExecuteActionParams<Id>['setActionStatus'],
-  fetchFn: FetchFn,
 ): Promise<ActionExecutionResult> {
   const entries = Array.from(selectionMap.entries());
   const count = entries.length;
@@ -191,11 +213,7 @@ async function executeWebhookIndividual<Id>(
       }
 
       // Make the request
-      const response = await fetchFn(urlResult.text, {
-        method: action.method,
-        headers: buildWebhookHeaders(action),
-        body: body,
-      });
+      const response = await sendWebhookRequest(urlResult.text, action, body);
 
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -237,7 +255,6 @@ async function executeWebhookBatch<Id>(
   selectionMap: Map<Id, SelectionItem>,
   variableState: VariableStateMap | undefined,
   setActionStatus: ExecuteActionParams<Id>['setActionStatus'],
-  fetchFn: FetchFn,
 ): Promise<ActionExecutionResult> {
   const items = Array.from(selectionMap.values());
 
@@ -257,11 +274,7 @@ async function executeWebhookBatch<Id>(
     }
 
     // Make the request
-    const response = await fetchFn(urlResult.text, {
-      method: action.method,
-      headers: buildWebhookHeaders(action),
-      body: body,
-    });
+    const response = await sendWebhookRequest(urlResult.text, action, body);
 
     if (!response.ok) {
       throw new Error(`HTTP ${response.status}: ${response.statusText}`);
@@ -284,12 +297,11 @@ async function executeWebhookAction<Id>(
   selectionMap: Map<Id, SelectionItem>,
   variableState: VariableStateMap | undefined,
   setActionStatus: ExecuteActionParams<Id>['setActionStatus'],
-  fetchFn: FetchFn,
 ): Promise<ActionExecutionResult> {
   if (action.batchMode === 'batch') {
-    return executeWebhookBatch(action, selectionMap, variableState, setActionStatus, fetchFn);
+    return executeWebhookBatch(action, selectionMap, variableState, setActionStatus);
   } else {
-    return executeWebhookIndividual(action, selectionMap, variableState, setActionStatus, fetchFn);
+    return executeWebhookIndividual(action, selectionMap, variableState, setActionStatus);
   }
 }
 
@@ -316,7 +328,7 @@ async function executeEventAction<Id>(
  * @returns Promise resolving to the execution result
  */
 export async function executeAction<Id = unknown>(params: ExecuteActionParams<Id>): Promise<ActionExecutionResult> {
-  const { action, selectionMap, variableState, setActionStatus, fetchFn } = params;
+  const { action, selectionMap, variableState, setActionStatus } = params;
 
   if (selectionMap.size === 0) {
     return { success: true };
@@ -325,7 +337,7 @@ export async function executeAction<Id = unknown>(params: ExecuteActionParams<Id
   if (action.type === 'event') {
     return executeEventAction(action, selectionMap, variableState, setActionStatus);
   } else if (action.type === 'webhook') {
-    return executeWebhookAction(action, selectionMap, variableState, setActionStatus, fetchFn);
+    return executeWebhookAction(action, selectionMap, variableState, setActionStatus);
   }
 
   return { success: false, error: new Error(`Unknown action type`) };

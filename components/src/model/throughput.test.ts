@@ -95,16 +95,16 @@ describe('formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('throughput')).toBe(10);
     expect(getKeys('throughput')).toStrictEqual([
-      'decimal|true|compact|3|counts/sec|en-US',
-      'decimal|true|false|ops/sec|en-US',
-      'decimal|true|4|false|requests/sec|en-US',
-      'decimal|true|compact|3|true|reads/sec|en-US',
-      'decimal|true|compact|4|true|writes/sec|en-US',
-      'decimal|true|compact|3|events/sec|en-US',
-      'decimal|true|false|messages/sec|en-US',
-      'decimal|true|4|false|records/sec|en-US',
-      'decimal|true|compact|3|true|rows/sec|en-US',
-      'decimal|true|compact|3|ops/sec|en-US',
+      'decimal|true|compact|3|||counts/sec|en-US',
+      'decimal|true||||false|ops/sec|en-US',
+      'decimal|true|||4|false|requests/sec|en-US',
+      'decimal|true|compact|3||true|reads/sec|en-US',
+      'decimal|true|compact||4|true|writes/sec|en-US',
+      'decimal|true|compact|3|||events/sec|en-US',
+      'decimal|true||||false|messages/sec|en-US',
+      'decimal|true|||4|false|records/sec|en-US',
+      'decimal|true|compact|3||true|rows/sec|en-US',
+      'decimal|true|compact|3|||ops/sec|en-US',
     ]);
   });
 });

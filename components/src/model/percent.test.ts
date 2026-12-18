@@ -106,12 +106,12 @@ describe('formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('percent')).toBe(6);
     expect(getKeys('percent')).toStrictEqual([
-      'percent|true|3|percent|en-US',
-      'percent|true|4|percent|en-US',
-      'percent|true|0|percent|en-US',
-      'percent|true|3|percent-decimal|en-US',
-      'percent|true|4|percent-decimal|en-US',
-      'percent|true|0|percent-decimal|en-US',
+      'percent|true|3||percent|en-US',
+      'percent|true||4|percent|en-US',
+      'percent|true||0|percent|en-US',
+      'percent|true|3||percent-decimal|en-US',
+      'percent|true||4|percent-decimal|en-US',
+      'percent|true||0|percent-decimal|en-US',
     ]);
   });
 });
