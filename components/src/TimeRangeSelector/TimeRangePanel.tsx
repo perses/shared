@@ -12,10 +12,10 @@
 // limitations under the License.
 
 import { Box, Divider, Stack } from '@mui/material';
-import type { TimeRangeValue } from '@perses-dev/spec';
+import type { AbsoluteTimeRange, TimeRangeValue } from '@perses-dev/spec';
 import { isRelativeTimeRange } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
@@ -30,6 +30,7 @@ import { convertTimeRangeInputs, getEffectiveTimeZone, isRollingRange, toTimeRan
 
 export interface TimeRangePanelProps {
   value: TimeRangeValue;
+  absoluteTimeRange?: AbsoluteTimeRange;
   timeOptions: TimeOption[];
   timeZone: string;
   timeZoneOptions?: TimeZoneOption[];
@@ -53,6 +54,7 @@ const QUICK_RANGES_COLUMN_MIN_HEIGHT = 435;
  */
 export function TimeRangePanel({
   value,
+  absoluteTimeRange,
   timeOptions,
   timeZone: timeZoneSetting,
   timeZoneOptions,
@@ -70,6 +72,11 @@ export function TimeRangePanel({
     setInputsTimeZone(timeZone);
     setInputs((prev) => convertTimeRangeInputs(prev, inputsTimeZone, timeZone));
   }
+  // What the dashboard displays, to preview the fields while they still hold the current value.
+  const displayed = useMemo(
+    () => (absoluteTimeRange ? { inputs: toTimeRangeInputs(value, timeZone), range: absoluteTimeRange } : undefined),
+    [absoluteTimeRange, timeZone, value],
+  );
   const [calendarField, setCalendarField] = useState<TimeRangeField>();
   const { recentTimeRanges, addRecentTimeRange } = useRecentTimeRanges();
   const customDurations = useCustomDurations();
@@ -115,6 +122,7 @@ export function TimeRangePanel({
               <TimeRangeForm
                 inputs={inputs}
                 timeZone={timeZone}
+                displayed={displayed}
                 calendarField={calendarField}
                 onInputsChange={setInputs}
                 onCalendarFieldChange={setCalendarField}

@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import { Box, Popover, Select, Stack } from '@mui/material';
-import type { TimeRangeValue } from '@perses-dev/spec';
+import type { AbsoluteTimeRange, TimeRangeValue } from '@perses-dev/spec';
 import Calendar from 'mdi-material-ui/Calendar';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
@@ -51,6 +51,12 @@ interface TimeRangeSelectorProps {
   timeZone?: string;
   timeZoneOptions?: TimeZoneOption[];
   onTimeZoneChange?: (timeZone: TimeZoneOption) => void;
+  /**
+   * The absolute time range currently displayed, i.e. `value` resolved at the last refresh.
+   * When provided, the "From" / "To" fields preview these dates while they hold the current value, instead of
+   * resolving `now` again with the current time.
+   */
+  absoluteTimeRange?: AbsoluteTimeRange;
 }
 
 /**
@@ -70,6 +76,7 @@ export function TimeRangeSelector({
   timeZone: timeZoneProp,
   timeZoneOptions,
   onTimeZoneChange,
+  absoluteTimeRange,
 }: TimeRangeSelectorProps): ReactElement {
   const { timeZone: ctxTimeZone } = useTimeZone();
   const timeZone = timeZoneProp ?? ctxTimeZone;
@@ -122,6 +129,7 @@ export function TimeRangeSelector({
       >
         <TimeRangePanel
           value={value}
+          absoluteTimeRange={absoluteTimeRange}
           timeOptions={timeOptions}
           timeZone={timeZone}
           timeZoneOptions={timeZoneOptions}

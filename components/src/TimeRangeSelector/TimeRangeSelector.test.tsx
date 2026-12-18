@@ -239,6 +239,28 @@ describe('TimeRangeSelector', () => {
       expect(screen.getByRole('button', { name: 'Remove Last 3 hours' })).toBeInTheDocument();
     });
 
+    it('should preview the displayed dates until the fields are edited', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));
+      render(
+        <TimeRangeSelector
+          value={ONE_HOUR}
+          // Resolved at the last refresh, two hours ago.
+          absoluteTimeRange={{ start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') }}
+          timeOptions={TIME_OPTIONS}
+          onChange={vi.fn()}
+          timeZone="UTC"
+        />,
+      );
+      openTimeRangeSelector();
+      expect(screen.getByText('≈ 2026-03-09 09:00:00')).toBeInTheDocument();
+      expect(screen.getByText('≈ 2026-03-09 10:00:00')).toBeInTheDocument();
+
+      typeInField('From', 'now-30m');
+      expect(screen.getByText('≈ 2026-03-09 11:30:00')).toBeInTheDocument();
+      expect(screen.getByText('≈ 2026-03-09 10:00:00')).toBeInTheDocument();
+    });
+
     it('should validate with the current time while the popover is open', async () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       vi.setSystemTime(new Date('2026-03-09T12:00:00Z'));

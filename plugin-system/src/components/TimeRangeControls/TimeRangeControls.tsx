@@ -67,7 +67,7 @@ export function TimeRangeControls({
   refreshIntervalOptions,
   onTimeZoneChange,
 }: TimeRangeControlsProps): ReactElement {
-  const { timeRange, setTimeRange, refresh, refreshInterval, setRefreshInterval } = useTimeRange();
+  const { timeRange, absoluteTimeRange, setTimeRange, refresh, refreshInterval, setRefreshInterval } = useTimeRange();
 
   const showCustomTimeRangeValue = useShowCustomTimeRangeSetting(showCustomTimeRange);
   const showZoomInOutButtons = useShowZoomRangeSetting(showZoomButtons);
@@ -184,6 +184,7 @@ export function TimeRangeControls({
         <TimeRangeSelector
           timeOptions={timeOptions}
           value={timeRange}
+          absoluteTimeRange={absoluteTimeRange}
           onChange={setTimeRange}
           height={height}
           showCustomTimeRange={showCustomTimeRangeValue}

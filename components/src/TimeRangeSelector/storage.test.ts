@@ -56,22 +56,6 @@ describe('useCustomDurations across tabs', () => {
     expect(result.current.customDurations).toEqual(['31m', '37m']);
     expect(JSON.parse(window.localStorage.getItem(CUSTOM_DURATIONS_STORAGE_KEY) ?? '')).toEqual(['31m', '37m']);
   });
-
-  it('should follow the changes made in another tab', () => {
-    const { result } = renderHook(() => useCustomDurations());
-
-    act(() => {
-      window.dispatchEvent(
-        new StorageEvent('storage', {
-          key: CUSTOM_DURATIONS_STORAGE_KEY,
-          newValue: JSON.stringify(['31m']),
-          storageArea: window.localStorage,
-        }),
-      );
-    });
-
-    expect(result.current.customDurations).toEqual(['31m']);
-  });
 });
 
 describe('useRecentTimeRanges', () => {

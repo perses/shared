@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import { Button, FormLabel, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
-import type { TimeRangeValue } from '@perses-dev/spec';
+import type { AbsoluteTimeRange, TimeRangeValue } from '@perses-dev/spec';
 import { isValid } from 'date-fns';
 import CalendarIcon from 'mdi-material-ui/Calendar';
 import ContentCopyIcon from 'mdi-material-ui/ContentCopy';
@@ -35,6 +35,10 @@ import {
 export interface TimeRangeFormProps {
   inputs: TimeRangeInputs;
   timeZone: string;
+  /**
+   * Fields of the current time range and the dates currently displayed for it.
+   */
+  displayed?: { inputs: TimeRangeInputs; range: AbsoluteTimeRange };
   calendarField?: TimeRangeField;
   onInputsChange: (inputs: TimeRangeInputs) => void;
   onCalendarFieldChange: (field: TimeRangeField | undefined) => void;
@@ -56,6 +60,7 @@ const CLOCK_INTERVAL_MS = 1000;
 export function TimeRangeForm({
   inputs,
   timeZone,
+  displayed,
   calendarField,
   onInputsChange,
   onCalendarFieldChange,
@@ -63,7 +68,7 @@ export function TimeRangeForm({
   onReset,
 }: TimeRangeFormProps): ReactElement {
   const idPrefix = useId();
-  // Current time used to validate and preview `now` expressions, kept up to date while the popover is open.
+  // Current time used to validate `now` expressions and preview edited ones, kept up to date while the popover is open.
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), CLOCK_INTERVAL_MS);
@@ -124,7 +129,16 @@ export function TimeRangeForm({
   const renderField = (field: TimeRangeField, error?: string): ReactElement => {
     const id = `${idPrefix}-${field}`;
     const expression = expressions[field];
-    const resolved = expression && expression.kind !== 'absolute' ? resolveTimeExpression(expression, now) : undefined;
+    // A field still holding the current value previews the date currently displayed, otherwise the date it would have
+    // if applied now.
+    const displayedDate =
+      displayed && inputs[field].trim() === displayed.inputs[field]
+        ? displayed.range[field === 'from' ? 'start' : 'end']
+        : undefined;
+    const resolved =
+      expression && expression.kind !== 'absolute'
+        ? (displayedDate ?? resolveTimeExpression(expression, now))
+        : undefined;
     const preview =
       resolved && isValid(resolved) ? formatWithTimeZone(resolved, DATE_TIME_FORMAT, timeZone) : undefined;
     const isCalendarOpen = calendarField === field;
