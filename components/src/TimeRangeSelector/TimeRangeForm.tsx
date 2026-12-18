@@ -13,21 +13,22 @@
 
 import { Button, FormLabel, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import type { TimeRangeValue } from '@perses-dev/spec';
+import { isValid } from 'date-fns';
 import CalendarIcon from 'mdi-material-ui/Calendar';
 import ContentCopyIcon from 'mdi-material-ui/ContentCopy';
 import ContentPasteIcon from 'mdi-material-ui/ContentPaste';
 import type { FormEvent, ReactElement } from 'react';
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 
 import { formatWithTimeZone } from '../utils';
-import type { TimeRangeField, TimeRangeInputs } from './utils';
+import type { ParsedTimeRangeInputs, TimeRangeField, TimeRangeInputs } from './utils';
 import {
   DATE_TIME_FORMAT,
-  deserializeTimeRange,
+  formatClipboardTimeRange,
+  parseClipboardTimeRange,
   parseTimeRangeExpressions,
   resolveTimeRangeExpressions,
   resolveTimeExpression,
-  serializeTimeRange,
   toTimeRangeInputs,
 } from './utils';
 
@@ -47,6 +48,7 @@ interface ClipboardStatus {
 }
 
 const FIELD_LABELS: Record<TimeRangeField, string> = { from: 'From', to: 'To' };
+const CLOCK_INTERVAL_MS = 1000;
 
 /**
  * "From" and "To" fields accepting absolute dates or `now` / `now-<duration>` expressions.
@@ -61,16 +63,27 @@ export function TimeRangeForm({
   onReset,
 }: TimeRangeFormProps): ReactElement {
   const idPrefix = useId();
-  // Reference time used to preview relative expressions; the range is resolved again when applied.
-  const [now] = useState(() => new Date());
+  // Current time used to validate and preview `now` expressions, kept up to date while the popover is open.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), CLOCK_INTERVAL_MS);
+    return (): void => window.clearInterval(interval);
+  }, []);
   const [clipboardStatus, setClipboardStatus] = useState<ClipboardStatus>();
   // Each field is parsed once per render, then resolved with `now` for the preview or the current time when used.
   const expressions = parseTimeRangeExpressions(inputs, timeZone);
   const parsed = resolveTimeRangeExpressions(expressions, now);
 
+  // Resolve with the current time, and display it so an error found here is shown on the fields.
+  const resolveNow = (): ParsedTimeRangeInputs => {
+    const current = new Date();
+    setNow(current);
+    return resolveTimeRangeExpressions(expressions, current);
+  };
+
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    const { value } = resolveTimeRangeExpressions(expressions, new Date());
+    const { value } = resolveNow();
     if (value) {
       onApply(value);
     }
@@ -78,10 +91,10 @@ export function TimeRangeForm({
 
   const handleCopy = async (): Promise<void> => {
     // Resolved like on Apply, so the copied range is not as old as the popover.
-    const { value } = resolveTimeRangeExpressions(expressions, new Date());
+    const { value } = resolveNow();
     if (!value) return;
     try {
-      await navigator.clipboard.writeText(JSON.stringify(serializeTimeRange(value)));
+      await navigator.clipboard.writeText(formatClipboardTimeRange(value));
       setClipboardStatus({ severity: 'success', message: 'Time range copied to clipboard' });
     } catch {
       setClipboardStatus({ severity: 'error', message: 'Unable to copy to the clipboard' });
@@ -89,26 +102,31 @@ export function TimeRangeForm({
   };
 
   const handlePaste = async (): Promise<void> => {
+    let text: string;
     try {
-      const value = deserializeTimeRange(JSON.parse(await navigator.clipboard.readText()));
-      if (value) {
-        onInputsChange(toTimeRangeInputs(value, timeZone));
-        setClipboardStatus(undefined);
-        return;
-      }
+      text = await navigator.clipboard.readText();
     } catch {
-      // Handled below like any other invalid clipboard content.
+      setClipboardStatus({ severity: 'error', message: 'Unable to read the clipboard, check the browser permissions' });
+      return;
     }
-    setClipboardStatus({ severity: 'error', message: 'The clipboard does not contain a valid time range' });
+    const value = parseClipboardTimeRange(text);
+    if (!value) {
+      setClipboardStatus({
+        severity: 'error',
+        message: 'The clipboard does not contain a valid time range, expected "<ISO date> - <ISO date>"',
+      });
+      return;
+    }
+    onInputsChange(toTimeRangeInputs(value, timeZone));
+    setClipboardStatus(undefined);
   };
 
   const renderField = (field: TimeRangeField, error?: string): ReactElement => {
     const id = `${idPrefix}-${field}`;
     const expression = expressions[field];
+    const resolved = expression && expression.kind !== 'absolute' ? resolveTimeExpression(expression, now) : undefined;
     const preview =
-      expression && expression.kind !== 'absolute'
-        ? formatWithTimeZone(resolveTimeExpression(expression, now), DATE_TIME_FORMAT, timeZone)
-        : undefined;
+      resolved && isValid(resolved) ? formatWithTimeZone(resolved, DATE_TIME_FORMAT, timeZone) : undefined;
     const isCalendarOpen = calendarField === field;
     const calendarLabel = field === 'from' ? 'Choose start date' : 'Choose end date';
     return (

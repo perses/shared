@@ -37,7 +37,7 @@ import { memo, useState } from 'react';
 import type { TimeOption } from '../model';
 import { buildRelativeTimeOption } from '../model';
 import type { CustomDurations } from './storage';
-import { getDurationMs, parseDurationInput } from './utils';
+import { getDurationMs, getRelativeRangeKey, isRollingRange, parseDurationInput } from './utils';
 
 export interface QuickTimeRangesProps extends CustomDurations {
   value: TimeRangeValue;
@@ -67,16 +67,20 @@ const DURATION_UNITS = [
 
 /**
  * Insert the user's custom durations among the configured options, ordered by duration.
+ * A saved custom duration stays removable even when it is also listed in the options, e.g. because it is the current
+ * time range.
  */
 function buildQuickTimeOptions(timeOptions: TimeOption[], customDurations: DurationString[]): QuickTimeOption[] {
   const options: QuickTimeOption[] = [];
   for (const option of timeOptions) {
-    if (!options.some((item) => item.value.pastDuration === option.value.pastDuration)) {
-      options.push({ ...option, isCustom: false });
+    const key = getRelativeRangeKey(option.value);
+    if (!options.some((item) => getRelativeRangeKey(item.value) === key)) {
+      const isCustom = option.value.end === undefined && customDurations.includes(option.value.pastDuration);
+      options.push({ ...option, isCustom });
     }
   }
   for (const duration of customDurations) {
-    if (options.some((item) => item.value.pastDuration === duration)) continue;
+    if (options.some((item) => isRollingRange(item.value, duration))) continue;
     const durationMs = getDurationMs(duration);
     const index = options.findIndex((item) => getDurationMs(item.value.pastDuration) > durationMs);
     options.splice(index === -1 ? options.length : index, 0, { ...buildRelativeTimeOption(duration), isCustom: true });
@@ -93,7 +97,7 @@ function filterQuickTimeOptions(options: QuickTimeOption[], search: string): Qui
     (option) => option.display.toLowerCase().includes(query) || option.value.pastDuration.includes(query),
   );
   const typedDuration = parseDurationInput(query);
-  if (typedDuration && !filtered.some((option) => option.value.pastDuration === typedDuration)) {
+  if (typedDuration && !filtered.some((option) => isRollingRange(option.value, typedDuration))) {
     filtered.unshift({ ...buildRelativeTimeOption(typedDuration), isCustom: false });
   }
   return filtered;
@@ -122,15 +126,19 @@ export const QuickTimeRanges = memo(function QuickTimeRanges({
     buildQuickTimeOptions(timeOptions, allowCustomRanges ? customDurations : []),
     search,
   );
-  const selectedDuration = isRelativeTimeRange(value) && value.end === undefined ? value.pastDuration : undefined;
+  const selectedKey = isRelativeTimeRange(value) ? getRelativeRangeKey(value) : undefined;
   const customDuration =
     POSITIVE_INTEGER_REGEX.test(amount) && Number(amount) > 0 ? `${Number(amount)}${unit}` : undefined;
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
-    const [firstOption] = options;
-    if (event.key === 'Enter' && firstOption) {
-      event.preventDefault();
-      onSelect(firstOption.value);
+    const query = search.trim();
+    if (event.key !== 'Enter' || query === '') return;
+    event.preventDefault();
+    // A typed duration wins over the first match: searching `5m` must not apply `15m`.
+    const typedDuration = parseDurationInput(query);
+    const selected = typedDuration ? { pastDuration: typedDuration } : options[0]?.value;
+    if (selected) {
+      onSelect(selected);
     }
   };
 
@@ -182,7 +190,7 @@ export const QuickTimeRanges = memo(function QuickTimeRanges({
       >
         {options.map((option) => (
           <ListItem
-            key={option.value.pastDuration}
+            key={getRelativeRangeKey(option.value)}
             disablePadding
             secondaryAction={
               option.isCustom && (
@@ -198,8 +206,8 @@ export const QuickTimeRanges = memo(function QuickTimeRanges({
             }
           >
             <ListItemButton
-              selected={option.value.pastDuration === selectedDuration}
-              aria-current={option.value.pastDuration === selectedDuration ? 'true' : undefined}
+              selected={getRelativeRangeKey(option.value) === selectedKey}
+              aria-current={getRelativeRangeKey(option.value) === selectedKey ? 'true' : undefined}
               onClick={() => onSelect(option.value)}
             >
               <ListItemText primary={option.display} slotProps={{ primary: { variant: 'body1' } }} />

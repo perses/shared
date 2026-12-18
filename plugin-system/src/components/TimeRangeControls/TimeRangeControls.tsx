@@ -78,7 +78,9 @@ export function TimeRangeControls({
   // Convert height to a string, then use the string for styling
   const height = heightPx === undefined ? DEFAULT_HEIGHT : `${heightPx}px`;
 
-  // add time preset if one does not match duration given in time range, keeping the list ordered by duration
+  // add time preset if one does not match duration given in time range, keeping the list ordered by duration.
+  // A new array is built: the presets come from the settings and are shared between renders.
+  let timeOptions = timePresetsValue;
   if (
     'pastDuration' in timeRange &&
     !timePresetsValue.some((option) => option.value.pastDuration === timeRange['pastDuration'])
@@ -87,11 +89,12 @@ export function TimeRangeControls({
     const insertionIndex = timePresetsValue.findIndex(
       (option) => milliseconds(parseDurationString(option.value.pastDuration)) > durationMs,
     );
-    timePresetsValue.splice(
-      insertionIndex === -1 ? timePresetsValue.length : insertionIndex,
-      0,
+    const index = insertionIndex === -1 ? timePresetsValue.length : insertionIndex;
+    timeOptions = [
+      ...timePresetsValue.slice(0, index),
       buildRelativeTimeOption(timeRange['pastDuration']),
-    );
+      ...timePresetsValue.slice(index),
+    ];
   }
 
   // set the new refresh interval both in the dashboard context & as query param
@@ -179,7 +182,7 @@ export function TimeRangeControls({
     <Stack direction="row" spacing={1}>
       {showTimeRangeSelector && (
         <TimeRangeSelector
-          timeOptions={timePresetsValue}
+          timeOptions={timeOptions}
           value={timeRange}
           onChange={setTimeRange}
           height={height}

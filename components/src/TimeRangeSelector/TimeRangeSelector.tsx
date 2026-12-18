@@ -22,7 +22,7 @@ import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
 import { getGMTOffset } from '../utils/format';
 import { TimeRangePanel } from './TimeRangePanel';
-import { formatTimeRange } from './utils';
+import { formatTimeRange, getEffectiveTimeZone } from './utils';
 
 interface TimeRangeSelectorProps {
   /**
@@ -76,11 +76,14 @@ export function TimeRangeSelector({
 
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const tzOffset = getGMTOffset(timeZone);
+  // Dates are formatted in the browser time zone when the setting is not a known time zone.
+  const effectiveTimeZone = getEffectiveTimeZone(timeZone);
+  const tzOffset = getGMTOffset(effectiveTimeZone);
   const localOffset = getGMTOffset('local');
   const displayValue =
-    timeOptions.find((opt) => formatTimeRange(opt.value, timeZone) === formatTimeRange(value, timeZone))?.display ??
-    formatTimeRange(value, timeZone);
+    timeOptions.find(
+      (opt) => formatTimeRange(opt.value, effectiveTimeZone) === formatTimeRange(value, effectiveTimeZone),
+    )?.display ?? formatTimeRange(value, effectiveTimeZone);
 
   return (
     <>

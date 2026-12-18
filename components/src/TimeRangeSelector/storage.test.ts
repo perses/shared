@@ -41,6 +41,39 @@ describe('useCustomDurations', () => {
   });
 });
 
+describe('useCustomDurations across tabs', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it('should keep a duration added in another tab when adding one', () => {
+    const { result } = renderHook(() => useCustomDurations());
+    // Another tab saves a duration after this one was rendered.
+    window.localStorage.setItem(CUSTOM_DURATIONS_STORAGE_KEY, JSON.stringify(['31m']));
+
+    act(() => result.current.addCustomDuration('37m' as DurationString));
+
+    expect(result.current.customDurations).toEqual(['31m', '37m']);
+    expect(JSON.parse(window.localStorage.getItem(CUSTOM_DURATIONS_STORAGE_KEY) ?? '')).toEqual(['31m', '37m']);
+  });
+
+  it('should follow the changes made in another tab', () => {
+    const { result } = renderHook(() => useCustomDurations());
+
+    act(() => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: CUSTOM_DURATIONS_STORAGE_KEY,
+          newValue: JSON.stringify(['31m']),
+          storageArea: window.localStorage,
+        }),
+      );
+    });
+
+    expect(result.current.customDurations).toEqual(['31m']);
+  });
+});
+
 describe('useRecentTimeRanges', () => {
   it('should save a range even when the owner unmounts in the same update', () => {
     const { result, unmount } = renderHook(() => useRecentTimeRanges());

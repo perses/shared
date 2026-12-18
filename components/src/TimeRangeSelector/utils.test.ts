@@ -16,9 +16,11 @@ import type { DurationString } from '@perses-dev/spec';
 import {
   convertTimeRangeInputs,
   deserializeTimeRange,
+  formatClipboardTimeRange,
   formatGMTOffset,
   isKnownTimeZone,
   parseDurationInput,
+  parseClipboardTimeRange,
   parseTimeRangeInputs,
   serializeTimeRange,
   toTimeRangeInputs,
@@ -45,6 +47,12 @@ describe('parseTimeRangeInputs', () => {
     });
   });
 
+  it('should report dates out of the supported range', () => {
+    expect(parseTimeRangeInputs({ from: 'now-1000000y', to: 'now' }, 'UTC', NOW)).toEqual({
+      fromError: 'Date is out of range',
+    });
+  });
+
   it('should report invalid fields and ranges', () => {
     expect(parseTimeRangeInputs({ from: 'yesterday', to: 'now-0s' }, 'UTC', NOW)).toEqual({
       fromError: expect.any(String),
@@ -64,7 +72,11 @@ describe('toTimeRangeInputs', () => {
         { start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') },
         'Europe/Paris',
       ),
-    ).toEqual({ from: '2026-03-09 10:00:00', to: '2026-03-09 11:00:00' });
+    ).toEqual({
+      from: '2026-03-09 10:00:00',
+      to: '2026-03-09 11:00:00',
+      instants: { from: new Date('2026-03-09T09:00:00Z'), to: new Date('2026-03-09T10:00:00Z') },
+    });
   });
 });
 
@@ -73,8 +85,54 @@ describe('convertTimeRangeInputs', () => {
     expect(convertTimeRangeInputs({ from: '2026-03-09 10:00:00', to: 'now' }, 'UTC', 'Europe/Paris')).toEqual({
       from: '2026-03-09 11:00:00',
       to: 'now',
+      instants: { from: new Date('2026-03-09T10:00:00Z') },
     });
   });
+});
+
+describe('exact instants', () => {
+  // When leaving summer time in Berlin, 02:30 happens twice: at 00:30 UTC and at 01:30 UTC.
+  const DST_RANGE = { start: new Date('2026-10-25T00:30:00Z'), end: new Date('2026-10-25T01:30:00Z') };
+
+  it('should keep a range whose dates look the same in the time zone', () => {
+    const inputs = toTimeRangeInputs(DST_RANGE, 'Europe/Berlin');
+    expect([inputs.from, inputs.to]).toEqual(['2026-10-25 02:30:00', '2026-10-25 02:30:00']);
+    expect(parseTimeRangeInputs(inputs, 'Europe/Berlin', NOW)).toEqual({ value: DST_RANGE });
+  });
+
+  it('should keep the instants when converting to another time zone and back', () => {
+    const inputs = convertTimeRangeInputs(
+      convertTimeRangeInputs(toTimeRangeInputs(DST_RANGE, 'Europe/Berlin'), 'Europe/Berlin', 'UTC'),
+      'UTC',
+      'Europe/Berlin',
+    );
+    expect(parseTimeRangeInputs(inputs, 'Europe/Berlin', NOW)).toEqual({ value: DST_RANGE });
+  });
+
+  it('should keep milliseconds until the field is edited', () => {
+    const range = { start: new Date('2026-03-09T09:00:00.250Z'), end: new Date('2026-03-09T09:00:00.750Z') };
+    const inputs = toTimeRangeInputs(range, 'UTC');
+    expect(parseTimeRangeInputs(inputs, 'UTC', NOW)).toEqual({ value: range });
+    expect(parseTimeRangeInputs({ ...inputs, to: '2026-03-09 10:00:00' }, 'UTC', NOW)).toEqual({
+      value: { start: range.start, end: new Date('2026-03-09T10:00:00Z') },
+    });
+  });
+});
+
+describe('clipboard', () => {
+  it('should use the dashboard shortcuts format', () => {
+    const range = { start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') };
+    const text = formatClipboardTimeRange(range);
+    expect(text).toBe('2026-03-09T09:00:00.000Z - 2026-03-09T10:00:00.000Z');
+    expect(parseClipboardTimeRange(text)).toEqual(range);
+  });
+
+  it.each(['{"from":"now-1h","to":"now"}', '2026-03-09T10:00:00Z - 2026-03-09T09:00:00Z', 'yesterday - today'])(
+    'should reject %s',
+    (text) => {
+      expect(parseClipboardTimeRange(text)).toBeUndefined();
+    },
+  );
 });
 
 describe('deserializeTimeRange', () => {

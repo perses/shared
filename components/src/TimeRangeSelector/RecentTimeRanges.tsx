@@ -16,7 +16,7 @@ import type { TimeRangeValue } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
 import { memo, useId } from 'react';
 
-import { toTimeRangeInputs } from './utils';
+import { serializeTimeRange, toTimeRangeInputs } from './utils';
 
 export interface RecentTimeRangesProps {
   recentTimeRanges: TimeRangeValue[];
@@ -44,8 +44,10 @@ export const RecentTimeRanges = memo(function RecentTimeRanges({
         <List dense disablePadding aria-labelledby={titleId}>
           {recentTimeRanges.map((value) => {
             const { from, to } = toTimeRangeInputs(value, timeZone);
+            // Keyed by the exact instants: two ranges can look the same, e.g. when the clocks go back.
+            const key = serializeTimeRange(value);
             return (
-              <ListItem key={`${from}|${to}`} disablePadding>
+              <ListItem key={`${key.from}|${key.to}`} disablePadding>
                 <ListItemButton onClick={() => onSelect(value)} sx={{ padding: 0 }}>
                   <ListItemText primary={`${from} to ${to}`} slotProps={{ primary: { fontFamily: 'monospace' } }} />
                 </ListItemButton>

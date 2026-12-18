@@ -15,7 +15,7 @@ import { Box, Divider, Stack } from '@mui/material';
 import type { TimeRangeValue } from '@perses-dev/spec';
 import { isRelativeTimeRange } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
@@ -26,7 +26,7 @@ import { TimeRangeCalendar } from './TimeRangeCalendar';
 import { TimeRangeForm } from './TimeRangeForm';
 import { TimeZoneSettings } from './TimeZoneSettings';
 import type { TimeRangeField, TimeRangeInputs } from './utils';
-import { convertTimeRangeInputs, toTimeRangeInputs } from './utils';
+import { convertTimeRangeInputs, getEffectiveTimeZone, isRollingRange, toTimeRangeInputs } from './utils';
 
 export interface TimeRangePanelProps {
   value: TimeRangeValue;
@@ -54,13 +54,14 @@ const QUICK_RANGES_COLUMN_MIN_HEIGHT = 435;
 export function TimeRangePanel({
   value,
   timeOptions,
-  timeZone,
+  timeZone: timeZoneSetting,
   timeZoneOptions,
   showCustomTimeRange,
   onChange,
   onClose,
   onTimeZoneChange,
 }: TimeRangePanelProps): ReactElement {
+  const timeZone = getEffectiveTimeZone(timeZoneSetting);
   const [inputs, setInputs] = useState<TimeRangeInputs>(() => toTimeRangeInputs(value, timeZone));
   const [inputsTimeZone, setInputsTimeZone] = useState(timeZone);
   // The fields are read in the `timeZone` prop: convert them when it actually changes (accepted by the parent or changed
@@ -74,18 +75,24 @@ export function TimeRangePanel({
   const customDurations = useCustomDurations();
   const [weekStartsOn, setWeekStartsOn] = useWeekStartsOn();
 
-  const handleApply = (next: TimeRangeValue): void => {
-    // Relative ranges already listed in the quick ranges are one click away, logging them would flood the last searches.
-    const isQuickRange =
-      isRelativeTimeRange(next) &&
-      next.end === undefined &&
-      (customDurations.customDurations.includes(next.pastDuration) ||
-        timeOptions.some((option) => option.value.pastDuration === next.pastDuration));
-    if (!isQuickRange) {
-      addRecentTimeRange(next);
-    }
-    onChange(next);
-  };
+  const savedDurations = customDurations.customDurations;
+  // Stable, as it is passed to the memoized RecentTimeRanges.
+  const handleApply = useCallback(
+    (next: TimeRangeValue): void => {
+      // Rolling ranges already listed in the quick ranges are one click away, logging them would flood the last
+      // searches. A range with the same duration but another end is a different range, so it is still logged.
+      const isQuickRange =
+        isRelativeTimeRange(next) &&
+        next.end === undefined &&
+        (savedDurations.includes(next.pastDuration) ||
+          timeOptions.some((option) => isRollingRange(option.value, next.pastDuration)));
+      if (!isQuickRange) {
+        addRecentTimeRange(next);
+      }
+      onChange(next);
+    },
+    [addRecentTimeRange, onChange, savedDurations, timeOptions],
+  );
 
   const handleReset = (): void => {
     setInputs(toTimeRangeInputs(value, timeZone));
@@ -98,11 +105,13 @@ export function TimeRangePanel({
   };
 
   return (
-    <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }}>
+    // Stacked below `md`: as wide as the quick ranges column, within the screen.
+    <Box sx={{ width: { xs: QUICK_RANGES_COLUMN_WIDTH, md: 'auto' }, maxWidth: '100%' }}>
+      {/* Side by side from `md`: both columns need 701px, more than the 600px where `sm` starts. */}
+      <Stack direction={{ xs: 'column', md: 'row' }}>
         {showCustomTimeRange && (
           <>
-            <Stack divider={<Divider />} sx={{ width: { xs: '100%', sm: FORM_COLUMN_WIDTH }, flexShrink: 0 }}>
+            <Stack divider={<Divider />} sx={{ width: { xs: '100%', md: FORM_COLUMN_WIDTH }, flexShrink: 0 }}>
               <TimeRangeForm
                 inputs={inputs}
                 timeZone={timeZone}
@@ -114,13 +123,13 @@ export function TimeRangePanel({
               />
               <RecentTimeRanges recentTimeRanges={recentTimeRanges} timeZone={timeZone} onSelect={handleApply} />
             </Stack>
-            <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', sm: 'block' } }} />
-            <Divider sx={{ display: { sm: 'none' } }} />
+            <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', md: 'block' } }} />
+            <Divider sx={{ display: { md: 'none' } }} />
           </>
         )}
         <Stack
           sx={{
-            width: { xs: '100%', sm: QUICK_RANGES_COLUMN_WIDTH },
+            width: { xs: '100%', md: QUICK_RANGES_COLUMN_WIDTH },
             minHeight: showCustomTimeRange ? QUICK_RANGES_COLUMN_MIN_HEIGHT : undefined,
             flexShrink: 0,
           }}
@@ -148,7 +157,7 @@ export function TimeRangePanel({
       </Stack>
       <Divider />
       <TimeZoneSettings
-        timeZone={timeZone}
+        timeZone={timeZoneSetting}
         timeZoneOptions={timeZoneOptions}
         onTimeZoneChange={onTimeZoneChange}
         weekStartsOn={weekStartsOn}

@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { IconButton, Stack, TextField, Typography } from '@mui/material';
+import { IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import PencilIcon from 'mdi-material-ui/Pencil';
 import type { ReactElement } from 'react';
 import { useId, useMemo, useState } from 'react';
@@ -35,9 +35,9 @@ export interface TimeZoneSettingsProps {
 }
 
 const WEEK_START_OPTIONS: Array<{ value: WeekStartsOn; label: string }> = [
-  { value: 1, label: 'Monday' },
-  { value: 0, label: 'Sunday' },
   { value: 6, label: 'Saturday' },
+  { value: 0, label: 'Sunday' },
+  { value: 1, label: 'Monday' },
 ];
 
 export function TimeZoneSettings({
@@ -51,16 +51,17 @@ export function TimeZoneSettings({
   const timeZoneInputId = useId();
   const [isExpanded, setIsExpanded] = useState(false);
   // The browser supports hundreds of time zones, build the list once instead of on every keystroke in the form.
-  const options = useMemo(() => timeZoneOptions ?? getTimeZoneOptions(), [timeZoneOptions]);
-  const autocompleteOptions = useMemo(
-    () =>
-      options.map((option) => ({
+  const { options, autocompleteOptions } = useMemo(() => {
+    const allOptions = timeZoneOptions ?? getTimeZoneOptions();
+    return {
+      options: allOptions,
+      autocompleteOptions: allOptions.map((option) => ({
         id: option.value,
         // Show which time zone "Local" stands for.
         label: option.value === 'local' ? `${option.display} (${resolveTimeZoneName('local')})` : option.display,
       })),
-    [options],
-  );
+    };
+  }, [timeZoneOptions]);
   const autocompleteValue = autocompleteOptions.find((option) => option.id === timeZone);
   const timeZoneLabel = autocompleteValue?.label ?? timeZone;
 
@@ -117,18 +118,17 @@ export function TimeZoneSettings({
             label="Week starts on"
             value={weekStartsOn}
             onChange={(event) => {
-              const selected = WEEK_START_OPTIONS.find((option) => String(option.value) === event.target.value);
+              const selected = WEEK_START_OPTIONS.find((option) => String(option.value) === String(event.target.value));
               if (selected) {
                 onWeekStartsOnChange(selected.value);
               }
             }}
-            slotProps={{ select: { native: true }, inputLabel: { shrink: true } }}
             sx={{ flex: 1 }}
           >
             {WEEK_START_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
+              <MenuItem key={option.value} value={option.value}>
                 {option.label}
-              </option>
+              </MenuItem>
             ))}
           </TextField>
         </Stack>

@@ -14,7 +14,7 @@
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
 import { isDurationString, isRelativeTimeRange, toAbsoluteTimeRange } from '@perses-dev/spec';
 import type { Dispatch, SetStateAction } from 'react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { TimeRangeInputs } from './utils';
 import { deserializeTimeRange, serializeTimeRange } from './utils';
@@ -28,10 +28,17 @@ const MAX_RECENT_TIME_RANGES = 5;
 export type WeekStartsOn = 0 | 1 | 6;
 export const DEFAULT_WEEK_STARTS_ON: WeekStartsOn = 1;
 
+function parseJson(json: string | null): unknown {
+  try {
+    return json === null ? undefined : JSON.parse(json);
+  } catch {
+    return undefined;
+  }
+}
+
 function readStorage(key: string): unknown {
   try {
-    const json = window.localStorage.getItem(key);
-    return json === null ? undefined : JSON.parse(json);
+    return parseJson(window.localStorage.getItem(key));
   } catch {
     return undefined;
   }
@@ -57,13 +64,28 @@ function useStoredState<T>(key: string, parseStoredValue: (raw: unknown) => T): 
   // Written from the setter rather than an effect, so the value is saved even if the owner unmounts in the same update.
   const setValueAndStore: Dispatch<SetStateAction<T>> = useCallback(
     (next) => {
-      const resolved = typeof next === 'function' ? (next as (prev: T) => T)(latest.current) : next;
+      // Start from the stored value: another tab may have changed it, and its change must not be overwritten.
+      const stored = readStorage(key);
+      const previous = stored === undefined ? latest.current : parseStoredValue(stored);
+      const resolved = typeof next === 'function' ? (next as (prev: T) => T)(previous) : next;
       latest.current = resolved;
       writeStorage(key, resolved);
       setValue(resolved);
     },
-    [key],
+    [key, parseStoredValue],
   );
+
+  // Follow the changes made in other tabs while this one is open.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent): void => {
+      if (event.storageArea !== window.localStorage || event.key !== key) return;
+      const next = parseStoredValue(parseJson(event.newValue));
+      latest.current = next;
+      setValue(next);
+    };
+    window.addEventListener('storage', handleStorage);
+    return (): void => window.removeEventListener('storage', handleStorage);
+  }, [key, parseStoredValue]);
 
   return [value, setValueAndStore];
 }

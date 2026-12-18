@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import { tz } from '@date-fns/tz';
-import type { AbsoluteTimeRange, DurationString, TimeRangeValue } from '@perses-dev/spec';
+import type { AbsoluteTimeRange, DurationString, RelativeTimeRange, TimeRangeValue } from '@perses-dev/spec';
 import { isDurationString, isRelativeTimeRange, parseDurationString, toAbsoluteTimeRange } from '@perses-dev/spec';
 import { isBefore, isValid, milliseconds, parse, sub } from 'date-fns';
 
@@ -21,6 +21,7 @@ import { formatWithTimeZone } from '../utils';
 export const DATE_TIME_FORMAT = 'yyyy-MM-dd HH:mm:ss';
 export const DATE_FORMAT = 'yyyy-MM-dd';
 export const NOW_EXPRESSION = 'now';
+const OUT_OF_RANGE_ERROR = 'Date is out of range';
 
 export type TimeRangeField = 'from' | 'to';
 
@@ -31,6 +32,12 @@ export type TimeRangeField = 'from' | 'to';
 export interface TimeRangeInputs {
   from: string;
   to: string;
+  /**
+   * Exact instants the fields were filled from (e.g. the current time range, a paste or a time zone change), used while
+   * the field text is unchanged. The text has a second precision and can be ambiguous when the clocks go back, e.g.
+   * `02:30:00` twice in Berlin when leaving summer time.
+   */
+  instants?: Partial<Record<TimeRangeField, Date>>;
 }
 
 export type TimeExpression =
@@ -90,6 +97,20 @@ export function getDurationMs(duration: DurationString): number {
 }
 
 /**
+ * Identity of a relative time range: ranges with the same duration but a different end are different ranges.
+ */
+export function getRelativeRangeKey(range: RelativeTimeRange): string {
+  return `${range.pastDuration}|${range.end?.getTime() ?? NOW_EXPRESSION}`;
+}
+
+/**
+ * Whether the range is the rolling "Last <duration>" range, ending now.
+ */
+export function isRollingRange(range: RelativeTimeRange, duration: DurationString): boolean {
+  return range.end === undefined && range.pastDuration === duration;
+}
+
+/**
  * Parse a date formatted with {@link DATE_TIME_FORMAT} in the given time zone.
  */
 export function parseDateTime(text: string, timeZone: string): Date | undefined {
@@ -103,8 +124,11 @@ export function parseDateTime(text: string, timeZone: string): Date | undefined 
 /**
  * Parse a time field value: `now`, `now-<duration>` (e.g. `now-1h`) or an absolute date.
  */
-export function parseTimeExpression(text: string, timeZone: string): TimeExpression | undefined {
+export function parseTimeExpression(text: string, timeZone: string, instant?: Date): TimeExpression | undefined {
   const trimmed = text.trim();
+  if (instant && isValid(instant) && formatWithTimeZone(instant, DATE_TIME_FORMAT, timeZone) === trimmed) {
+    return { kind: 'absolute', date: instant };
+  }
   if (trimmed.toLowerCase() === NOW_EXPRESSION) {
     return { kind: 'now' };
   }
@@ -145,7 +169,10 @@ export interface TimeRangeExpressions {
  * Parse the "From" and "To" fields, undefined when a field is invalid.
  */
 export function parseTimeRangeExpressions(inputs: TimeRangeInputs, timeZone: string): TimeRangeExpressions {
-  return { from: parseTimeExpression(inputs.from, timeZone), to: parseTimeExpression(inputs.to, timeZone) };
+  return {
+    from: parseTimeExpression(inputs.from, timeZone, inputs.instants?.from),
+    to: parseTimeExpression(inputs.to, timeZone, inputs.instants?.to),
+  };
 }
 
 /**
@@ -157,11 +184,18 @@ export function resolveTimeRangeExpressions({ from, to }: TimeRangeExpressions, 
   if (!from || !to) {
     return { fromError, toError };
   }
+  const start = resolveTimeExpression(from, now);
+  const end = resolveTimeExpression(to, now);
+  // A valid duration can still go past the dates JavaScript supports, e.g. `now-1000000y`.
+  if (!isValid(start) || !isValid(end)) {
+    return {
+      fromError: isValid(start) ? undefined : OUT_OF_RANGE_ERROR,
+      toError: isValid(end) ? undefined : OUT_OF_RANGE_ERROR,
+    };
+  }
   if (from.kind === 'relative' && to.kind === 'now') {
     return { value: { pastDuration: from.duration } };
   }
-  const start = resolveTimeExpression(from, now);
-  const end = resolveTimeExpression(to, now);
   if (!isBefore(start, end)) {
     return { toError: 'End must be after start' };
   }
@@ -179,6 +213,7 @@ export function toTimeRangeInputs(value: TimeRangeValue, timeZone: string): Time
   return {
     from: formatWithTimeZone(start, DATE_TIME_FORMAT, timeZone),
     to: formatWithTimeZone(end, DATE_TIME_FORMAT, timeZone),
+    instants: { from: start, to: end },
   };
 }
 
@@ -190,11 +225,16 @@ export function convertTimeRangeInputs(
   fromTimeZone: string,
   toTimeZone: string,
 ): TimeRangeInputs {
-  const convert = (text: string): string => {
-    const expression = parseTimeExpression(text, fromTimeZone);
-    return expression?.kind === 'absolute' ? formatWithTimeZone(expression.date, DATE_TIME_FORMAT, toTimeZone) : text;
+  const instants: Partial<Record<TimeRangeField, Date>> = {};
+  const convert = (field: TimeRangeField): string => {
+    const expression = parseTimeExpression(inputs[field], fromTimeZone, inputs.instants?.[field]);
+    if (expression?.kind !== 'absolute') {
+      return inputs[field];
+    }
+    instants[field] = expression.date;
+    return formatWithTimeZone(expression.date, DATE_TIME_FORMAT, toTimeZone);
   };
-  return { from: convert(inputs.from), to: convert(inputs.to) };
+  return { from: convert('from'), to: convert('to'), instants };
 }
 
 /**
@@ -226,6 +266,30 @@ export function deserializeTimeRange(raw: unknown): TimeRangeValue | undefined {
   }
   const start = new Date(from);
   const end = new Date(to);
+  return isValid(start) && isValid(end) && isBefore(start, end) ? { start, end } : undefined;
+}
+
+const CLIPBOARD_SEPARATOR = ' - ';
+
+/**
+ * Text copied to the clipboard, in the same `<ISO start> - <ISO end>` format as the dashboard time range shortcuts.
+ * Relative ranges are copied as the absolute range they currently cover, like the shortcuts.
+ */
+export function formatClipboardTimeRange(value: TimeRangeValue): string {
+  const { start, end } = isRelativeTimeRange(value) ? toAbsoluteTimeRange(value) : value;
+  return `${start.toISOString()}${CLIPBOARD_SEPARATOR}${end.toISOString()}`;
+}
+
+/**
+ * Parse a time range copied by {@link formatClipboardTimeRange} or by the dashboard time range shortcuts.
+ */
+export function parseClipboardTimeRange(text: string): AbsoluteTimeRange | undefined {
+  const parts = text.split(CLIPBOARD_SEPARATOR);
+  if (parts.length !== 2) {
+    return undefined;
+  }
+  const start = new Date((parts[0] ?? '').trim());
+  const end = new Date((parts[1] ?? '').trim());
   return isValid(start) && isValid(end) && isBefore(start, end) ? { start, end } : undefined;
 }
 
@@ -318,4 +382,12 @@ const GMT_OFFSET_REGEX = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/;
 export function formatGMTOffset(gmtOffset: string): string {
   const match = GMT_OFFSET_REGEX.exec(gmtOffset);
   return match ? `${match[1]}${Number(match[2])}:${match[3] ?? '00'}` : gmtOffset;
+}
+
+/**
+ * Time zone used to parse and format dates: the setting if the browser knows it, the browser time zone otherwise, so a
+ * mistyped setting does not break the time range selector and can still be fixed from it.
+ */
+export function getEffectiveTimeZone(timeZone: string): string {
+  return isKnownTimeZone(timeZone) ? timeZone : 'local';
 }

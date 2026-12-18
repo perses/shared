@@ -115,6 +115,22 @@ describe('TimeRangeControls', () => {
     expect(options[insertedIndex + 1]).toBe('Last 6 hours');
   });
 
+  it('should not modify the time presets when adding the current duration', () => {
+    const timePresets: TimeOption[] = [
+      { value: { pastDuration: '1h' as DurationString }, display: 'Last 1 hour' },
+      { value: { pastDuration: '6h' as DurationString }, display: 'Last 6 hours' },
+    ];
+    renderWithContext(
+      <TimeRangeProviderBasic
+        initialRefreshInterval={testDefaultRefreshInterval}
+        initialTimeRange={{ pastDuration: '3h' as DurationString }}
+      >
+        <TimeRangeControls timeZone="UTC" onTimeZoneChange={vi.fn()} timePresets={timePresets} />
+      </TimeRangeProviderBasic>,
+    );
+    expect(timePresets.map((option) => option.value.pastDuration)).toEqual(['1h', '6h']);
+  });
+
   it('should hide the entire auto refresh selection when disableAutoRefresh is enabled', () => {
     renderWithContext(
       <TimeRangeSettingsProvider disableAutoRefresh={true}>

@@ -14,7 +14,7 @@
 import { IconButton, Stack, Typography } from '@mui/material';
 import { DateCalendar, LocalizationProvider } from '@mui/x-date-pickers';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFnsV3';
-import { format } from 'date-fns';
+import { format, isAfter, isValid } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
 import CloseIcon from 'mdi-material-ui/Close';
 import type { ReactElement } from 'react';
@@ -58,7 +58,8 @@ export function TimeRangeCalendar({
 
   const getDay = (text: string): Date | undefined => {
     const expression = parseTimeExpression(text, timeZone);
-    return expression ? toCalendarDay(resolveTimeExpression(expression, now), timeZone) : undefined;
+    const date = expression ? resolveTimeExpression(expression, now) : undefined;
+    return date && isValid(date) ? toCalendarDay(date, timeZone) : undefined;
   };
   const today = toCalendarDay(now, timeZone);
   const selectedDay = getDay(inputs[field]);
@@ -83,8 +84,9 @@ export function TimeRangeCalendar({
           openTo="day"
           value={selectedDay ?? null}
           referenceDate={selectedDay ?? today}
-          maxDate={today}
           minDate={startDay}
+          // Future days can be picked, e.g. to adjust a range ending tomorrow, but they are greyed: they have no data yet.
+          slotProps={{ day: ({ day }) => (isAfter(day, today) ? { sx: { color: 'text.disabled' } } : {}) }}
           dayOfWeekFormatter={formatDayOfWeek}
           onChange={(day: Date | null, _selectionState, selectedView) => {
             // Picking a year only moves the calendar to that year, the field is filled once a day is picked.
