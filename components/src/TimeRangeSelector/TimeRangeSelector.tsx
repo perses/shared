@@ -83,6 +83,8 @@ export function TimeRangeSelector({
 
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
+  // Each opening gets a fresh panel: reopening during the closing animation would otherwise keep the previous fields.
+  const [openCount, setOpenCount] = useState(0);
   // Dates are formatted in the browser time zone when the setting is not a known time zone.
   const effectiveTimeZone = getEffectiveTimeZone(timeZone);
   const tzOffset = getGMTOffset(effectiveTimeZone);
@@ -98,7 +100,10 @@ export function TimeRangeSelector({
         <Select
           // The options are rendered in a custom popover instead of the Select menu.
           open={false}
-          onOpen={() => setOpen(true)}
+          onOpen={() => {
+            setOpen(true);
+            setOpenCount((count) => count + 1);
+          }}
           value=""
           displayEmpty
           IconComponent={Calendar}
@@ -128,6 +133,7 @@ export function TimeRangeSelector({
         slotProps={{ paper: { role: 'dialog', 'aria-label': 'Time range' } }}
       >
         <TimeRangePanel
+          key={openCount}
           value={value}
           absoluteTimeRange={absoluteTimeRange}
           timeOptions={timeOptions}

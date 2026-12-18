@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import type { DurationString, TimeRangeValue } from '@perses-dev/spec';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import type { TimeOption } from '../model';
@@ -34,12 +34,18 @@ function openTimeRangeSelector(): void {
   userEvent.click(screen.getByRole('combobox', { name: /Select time range/ }));
 }
 
+// The dialog role is gone as soon as the popover starts closing; wait until it is removed, so the next opening does not
+// reuse the closing popover.
+async function waitForPopoverRemoved(): Promise<void> {
+  await waitFor(() => expect(document.querySelector('.MuiPopover-root')).toBeNull());
+}
+
 async function applyFromFields(from: string, to: string): Promise<void> {
   openTimeRangeSelector();
   typeInField('From', from);
   typeInField('To', to);
   userEvent.click(screen.getByRole('button', { name: 'Apply' }));
-  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  await waitForPopoverRemoved();
 }
 
 function typeInField(label: string, text: string): void {
@@ -104,7 +110,7 @@ describe('TimeRangeSelector', () => {
 
       const expected = { start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') };
       expect(onChange).toHaveBeenCalledWith(expected);
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitForPopoverRemoved();
 
       openTimeRangeSelector();
       userEvent.click(screen.getByRole('button', { name: '2026-03-09 09:00:00 to 2026-03-09 10:00:00' }));
@@ -131,7 +137,7 @@ describe('TimeRangeSelector', () => {
 
       openTimeRangeSelector();
       userEvent.click(screen.getByRole('button', { name: '2026-03-03 00:00:00 to 2026-03-04 00:00:00' }));
-      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitForPopoverRemoved();
 
       openTimeRangeSelector();
       const lastSearches = within(screen.getByRole('list', { name: 'Last searches' }));
@@ -291,6 +297,20 @@ describe('TimeRangeSelector', () => {
       typeInField('From', 'now-1000000y');
       expect(screen.getByText('Date is out of range')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    });
+
+    it('should start from the current value when reopened while closing', () => {
+      renderTimeRangeSelector(ONE_HOUR);
+      openTimeRangeSelector();
+      typeInField('From', '2026-03-09 10:00:00');
+      expect(screen.getByText('Select start date')).toBeInTheDocument();
+
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      // Reopened during the closing animation.
+      openTimeRangeSelector();
+
+      expect(screen.getByLabelText('From')).toHaveValue('now-1h');
+      expect(screen.queryByText('Select start date')).not.toBeInTheDocument();
     });
 
     it('should not apply an invalid range', () => {
