@@ -13,6 +13,7 @@
 
 import { Box, Popover, Select, Stack } from '@mui/material';
 import type { AbsoluteTimeRange, TimeRangeValue } from '@perses-dev/spec';
+import { isRelativeTimeRange } from '@perses-dev/spec';
 import Calendar from 'mdi-material-ui/Calendar';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
@@ -22,7 +23,7 @@ import type { TimeOption } from '../model';
 import type { TimeZoneOption } from '../model/timeZoneOption';
 import { getGMTOffset } from '../utils/format';
 import { TimeRangePanel } from './TimeRangePanel';
-import { formatTimeRange, getEffectiveTimeZone } from './utils';
+import { formatTimeRange, getEffectiveTimeZone, getRelativeRangeKey } from './utils';
 
 interface TimeRangeSelectorProps {
   /**
@@ -89,10 +90,11 @@ export function TimeRangeSelector({
   const effectiveTimeZone = getEffectiveTimeZone(timeZone);
   const tzOffset = getGMTOffset(effectiveTimeZone);
   const localOffset = getGMTOffset('local');
+  // Options are relative ranges: the same duration with another end is another range.
+  const valueKey = isRelativeTimeRange(value) ? getRelativeRangeKey(value) : undefined;
   const displayValue =
-    timeOptions.find(
-      (opt) => formatTimeRange(opt.value, effectiveTimeZone) === formatTimeRange(value, effectiveTimeZone),
-    )?.display ?? formatTimeRange(value, effectiveTimeZone);
+    timeOptions.find((opt) => getRelativeRangeKey(opt.value) === valueKey)?.display ??
+    formatTimeRange(value, effectiveTimeZone);
 
   return (
     <>

@@ -76,6 +76,20 @@ describe('useRecentTimeRanges', () => {
     window.localStorage.clear();
   });
 
+  it('should keep each range once, most recent first', () => {
+    const first = { start: new Date('2026-03-01T00:00:00Z'), end: new Date('2026-03-02T00:00:00Z') };
+    const second = { start: new Date('2026-03-03T00:00:00Z'), end: new Date('2026-03-04T00:00:00Z') };
+    const { result } = renderHook(() => useRecentTimeRanges());
+
+    act(() => {
+      result.current.addRecentTimeRange(first);
+      result.current.addRecentTimeRange(second);
+      result.current.addRecentTimeRange(first);
+    });
+
+    expect(result.current.recentTimeRanges).toEqual([first, second]);
+  });
+
   it('should merge ranges that only differ by milliseconds, as they are displayed the same', () => {
     const { result } = renderHook(() => useRecentTimeRanges());
 

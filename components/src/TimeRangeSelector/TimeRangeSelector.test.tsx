@@ -16,7 +16,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 
 import type { TimeOption } from '../model';
-import { CUSTOM_DURATIONS_STORAGE_KEY } from './storage';
+import { CUSTOM_DURATIONS_STORAGE_KEY, RECENT_TIME_RANGES_STORAGE_KEY } from './storage';
 import { TimeRangeSelector } from './TimeRangeSelector';
 
 const TIME_OPTIONS: TimeOption[] = [
@@ -120,20 +120,23 @@ describe('TimeRangeSelector', () => {
     it('should not list relative ranges available in the quick ranges in the last searches', async () => {
       renderTimeRangeSelector({ start: new Date('2026-03-09T09:00:00Z'), end: new Date('2026-03-09T10:00:00Z') });
 
+      // "Last 1 hour" is a quick range. Other ranges are logged, see the tests applying a custom range.
       await applyFromFields('now-1h', 'now');
-      await applyFromFields('now-3h', 'now');
 
       openTimeRangeSelector();
-      const lastSearches = within(screen.getByRole('list', { name: 'Last searches' }));
-      expect(lastSearches.getAllByRole('button').map((item) => item.textContent)).toEqual(['now-3h to now']);
+      expect(screen.getByText('There are no previous searches so far.')).toBeInTheDocument();
     });
 
-    it('should keep the last searches unique and move a search again to the top', async () => {
+    it('should move a last search picked again to the top', async () => {
+      // Most recent first. Deduplication is covered by the storage tests.
+      window.localStorage.setItem(
+        RECENT_TIME_RANGES_STORAGE_KEY,
+        JSON.stringify([
+          { from: '2026-03-01T00:00:00.000Z', to: '2026-03-02T00:00:00.000Z' },
+          { from: '2026-03-03T00:00:00.000Z', to: '2026-03-04T00:00:00.000Z' },
+        ]),
+      );
       renderTimeRangeSelector(ONE_HOUR);
-
-      await applyFromFields('2026-03-01 00:00:00', '2026-03-02 00:00:00');
-      await applyFromFields('2026-03-03 00:00:00', '2026-03-04 00:00:00');
-      await applyFromFields('2026-03-01 00:00:00', '2026-03-02 00:00:00');
 
       openTimeRangeSelector();
       userEvent.click(screen.getByRole('button', { name: '2026-03-03 00:00:00 to 2026-03-04 00:00:00' }));
@@ -223,6 +226,7 @@ describe('TimeRangeSelector', () => {
         },
       ];
       render(<TimeRangeSelector value={ONE_HOUR} timeOptions={timeOptions} onChange={vi.fn()} timeZone="UTC" />);
+      expect(screen.getByRole('combobox', { name: /Select time range/ })).not.toHaveAccessibleName(/Noon hour/);
 
       // Only a fixed end preset exists, so the rolling "Last 1 hour" is not one click away and is logged.
       await applyFromFields('now-1h', 'now');
