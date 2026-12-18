@@ -362,13 +362,13 @@ describe('formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('bytes')).toBe(7);
     expect(getKeys('bytes')).toStrictEqual([
-      'unit|byte|long|true|false|decbytes|en-US',
-      'unit|byte|long|true|4|false|decbytes|en-US',
-      'unit|byte|long|true|3|bytes|en-US',
-      'unit|byte|long|true|3|decbytes|en-US',
-      'unit|byte|long|true|3|true|decbytes|en-US',
-      'unit|byte|long|true|4|true|decbytes|en-US',
-      'unit|byte|long|true|false|bytes|en-US',
+      'unit|byte|long|true|||false|decbytes|en-US',
+      'unit|byte|long|true||4|false|decbytes|en-US',
+      'unit|byte|long|true|3|||bytes|en-US',
+      'unit|byte|long|true|3|||decbytes|en-US',
+      'unit|byte|long|true|3||true|decbytes|en-US',
+      'unit|byte|long|true||4|true|decbytes|en-US',
+      'unit|byte|long|true|||false|bytes|en-US',
     ]);
   });
 });
