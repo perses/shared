@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { useEffect } from 'react';
@@ -172,5 +172,37 @@ describe('LayoutEditor', () => {
     renderWithContext(<Component />);
 
     expect(await screen.findByText('Layout preview (2 panels)')).toBeInTheDocument();
+  });
+
+  it('should clear the repeat variable when None is selected', async () => {
+    renderComponent(
+      {
+        variableDefinitionGroups: [
+          {
+            definitions: [
+              {
+                kind: 'ListVariable',
+                spec: {
+                  name: 'env',
+                  allowMultiple: true,
+                  allowAllValue: false,
+                  plugin: { kind: 'StaticListVariable', spec: { values: [] } },
+                },
+              },
+            ],
+          },
+        ],
+      },
+      { layoutDefinition: { width: 12, height: 6, repeatVariable: { value: 'env', alignment: 'horizontal' } } },
+    );
+
+    const repeatVariable = await screen.findByLabelText('Repeat Variable');
+    expect(repeatVariable).toHaveTextContent('env');
+
+    await userEvent.click(repeatVariable);
+    await userEvent.click(within(await screen.findByRole('listbox')).getByRole('option', { name: 'None' }));
+
+    expect(repeatVariable).not.toHaveTextContent('env');
+    expect(screen.getByLabelText('Alignment')).toHaveAttribute('aria-disabled', 'true');
   });
 });
