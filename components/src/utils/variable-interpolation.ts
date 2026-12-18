@@ -217,18 +217,33 @@ export function parseVariablesAndFormat(text: string): Map<string, Interpolation
  * Replace all variables in text with their values from the variable state map
  */
 export function replaceVariables(text: string, variableState: VariableStateMap): string {
-  const variablesMap = parseVariablesAndFormat(text);
-  const variables = Array.from(variablesMap.keys());
+  // A variable can be referenced several times with different formats, so all of its formats are kept.
+  const formatsByVariable = new Map<string, Set<InterpolationFormat | undefined>>();
+  for (const [, simpleName, bracedName, , format] of text.matchAll(VARIABLE_REGEX)) {
+    const name = simpleName ?? bracedName;
+    if (!name) continue;
+    const formats = formatsByVariable.get(name) ?? new Set();
+    formats.add(stringToFormat(format));
+    formatsByVariable.set(name, formats);
+  }
+
   let finalText = text;
-  variables
+  Array.from(formatsByVariable.keys())
     // Sorting variables by their length.
     // In order to not have a variable name have contained in another variable name.
     // i.e.: $__range replacing $__range_ms => '3600_ms' instead of '3600000'
     .toSorted((a, b) => b.length - a.length)
     .forEach((v) => {
       const variable = variableState[v];
-      if (variable && variable.value !== undefined) {
-        finalText = replaceVariable(finalText, v, variable?.value, variablesMap.get(v));
+      const formats = formatsByVariable.get(v);
+      if (!variable || variable.value === undefined || !formats) return;
+
+      // The references without a format go first: replaceVariable() also replaces $name when it is given a format.
+      if (formats.delete(undefined)) {
+        finalText = replaceVariable(finalText, v, variable.value);
+      }
+      for (const format of formats) {
+        finalText = replaceVariable(finalText, v, variable.value, format);
       }
     });
 
