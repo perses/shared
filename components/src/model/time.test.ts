@@ -250,6 +250,22 @@ const TIME_TESTS: UnitTestCase[] = [
     format: { unit: 'weeks' },
     expected: '-1.92 years',
   },
+  // NaN and infinite values (e.g. histogram_quantile with no samples) keep the configured unit
+  {
+    value: NaN,
+    format: { unit: 'seconds' },
+    expected: 'NaNs',
+  },
+  {
+    value: Infinity,
+    format: { unit: 'milliseconds' },
+    expected: '∞ms',
+  },
+  {
+    value: -Infinity,
+    format: { unit: 'seconds' },
+    expected: '-∞s',
+  },
 ];
 describe('formatValue', () => {
   it.each(TIME_TESTS)('returns $expected when $value formatted as $format', (args: UnitTestCase) => {
