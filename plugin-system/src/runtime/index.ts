@@ -27,4 +27,5 @@ export * from './silences-queries';
 export * from './item-actions';
 export * from './DataQueriesProvider';
 export * from './RouterProvider';
+export * from './LinkResolverProvider';
 export * from './UsageMetricsProvider';
