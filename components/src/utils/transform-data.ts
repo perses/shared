@@ -44,10 +44,8 @@ export function applyJoinTransform(
   const rowHashed: { [key: string]: Record<string, unknown> } = {};
 
   for (const row of data) {
-    const rowHash = Object.keys(row)
-      .filter((k) => columns.includes(k))
-      .map((k) => row[k])
-      .join('|');
+    // Keep each column in its configured position, even when absent. Labels can contain '|'.
+    const rowHash = JSON.stringify(columns.map((key) => (Object.hasOwn(row, key) ? String(row[key] ?? '') : null)));
 
     const rowHashedValue = rowHashed[rowHash];
     if (rowHashedValue) {
