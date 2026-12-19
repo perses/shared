@@ -12,9 +12,16 @@
 // limitations under the License.
 
 import type { VariableStoreStateMap } from '@perses-dev/plugin-system';
-import type { VariableDefinition } from '@perses-dev/spec';
+import type { VariableDefinition, VariableValue } from '@perses-dev/spec';
 
 import type { ExternalVariableDefinition } from '../../model/VariableDefinition';
+
+export function areVariableValuesEqual(left: VariableValue | undefined, right: VariableValue | undefined): boolean {
+  if (Array.isArray(left) && Array.isArray(right)) {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
+  }
+  return left === right;
+}
 
 /*
  * Check whether saved variable definitions are out of date with current default list values in Zustand store
@@ -32,7 +39,10 @@ export function checkSavedDefaultVariableStatus(
     const name = savedVariable.spec.name;
     if (savedVariable.kind === 'ListVariable') {
       const currentVariable = varState.get({ name });
-      if (currentVariable?.value !== null && currentVariable?.value !== savedVariable.spec.defaultValue) {
+      if (
+        currentVariable?.value !== null &&
+        !areVariableValuesEqual(currentVariable?.value, savedVariable.spec.defaultValue)
+      ) {
         modifiedVariableNames.push(name);
         isSavedVariableModified = true;
       }

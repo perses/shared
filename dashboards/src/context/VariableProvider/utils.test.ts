@@ -172,6 +172,35 @@ describe('checkSavedDefaultVariableStatus', () => {
     expect(isSavedVariableModified).toBe(false);
   });
 
+  it('should confirm multiple list variable values equal to the default values were not modified', () => {
+    const savedVariables: VariableDefinition[] = [
+      {
+        kind: 'ListVariable',
+        spec: {
+          name: 'job',
+          defaultValue: ['api', 'web'],
+          allowAllValue: false,
+          allowMultiple: true,
+          plugin: {
+            kind: 'StaticListVariable',
+            spec: {
+              values: ['api', 'db', 'web'],
+            },
+          },
+        },
+      },
+    ];
+    const variableState = new VariableStoreStateMap();
+    // A new array, as when the values are read back from the URL
+    variableState.set({ name: 'job' }, { value: ['api', 'web'], loading: false });
+    const { isSavedVariableModified, modifiedVariableNames } = checkSavedDefaultVariableStatus(
+      savedVariables,
+      variableState,
+    );
+    expect(isSavedVariableModified).toBe(false);
+    expect(modifiedVariableNames).toEqual([]);
+  });
+
   it('should confirm null list variable was not modified', () => {
     const savedVariables: VariableDefinition[] = [
       {
