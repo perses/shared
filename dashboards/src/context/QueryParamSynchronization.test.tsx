@@ -90,6 +90,21 @@ describe('query parameter synchronization', () => {
     expect(await screen.findByText('default-trace')).toBeInTheDocument();
   });
 
+  test('keeps the commas of a text variable value read from the URL', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/?var-traceId=first,second'] });
+    renderWithContext(
+      <TimeRangeProviderBasic initialTimeRange={{ pastDuration: '30m' }}>
+        <VariableProviderWithQueryParams initialVariableDefinitions={variableDefinitions}>
+          <VariableValue />
+        </VariableProviderWithQueryParams>
+      </TimeRangeProviderBasic>,
+      undefined,
+      history,
+    );
+
+    expect(await screen.findByText('first,second')).toBeInTheDocument();
+  });
+
   test('preserves array values for allowMultiple variables after URL synchronization', async () => {
     const history = createMemoryHistory({ initialEntries: ['/?var-instance=first-instance'] });
     renderWithContext(

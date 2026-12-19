@@ -49,11 +49,23 @@ const VariableValueParam: QueryParamConfig<VariableValue> = {
   },
 };
 
+// A variable that holds a single value keeps its commas: only multiple values are joined with commas in the URL.
+const SingleVariableValueParam: QueryParamConfig<VariableValue> = {
+  encode: encodeVariableValue,
+  decode: (v) => {
+    if (typeof v === 'string') {
+      return v || null;
+    }
+    return '';
+  },
+};
+
 export function useVariableQueryParams(defs: VariableDefinition[]): ReturnType<typeof useQueryParams> {
   const config: Record<string, typeof VariableValueParam> = {};
   defs.forEach((def) => {
     const name = getURLQueryParamName(def.spec.name);
-    config[name] = VariableValueParam;
+    const isMultiple = def.kind === 'ListVariable' && def.spec.allowMultiple;
+    config[name] = isMultiple ? VariableValueParam : SingleVariableValueParam;
   });
   return useQueryParams(config, { updateType: 'replaceIn' });
 }
