@@ -19,6 +19,7 @@ import type { ReactElement } from 'react';
 import { Fragment } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 
+import { usePinnedTooltipZIndex } from '../context/ChartsProvider';
 import { useTimeZone } from '../context/TimeZoneProvider';
 import type { FormatOptions } from '../model/units';
 import { formatValue } from '../model/units';
@@ -57,7 +58,8 @@ export interface ExemplarMetadataTooltipProps {
  * the annotation tooltip works. The links of the exemplar (e.g. to its trace in a tracing UI) open
  * in a new tab; they can only be reached once the tooltip is pinned. Pinning is driven by `pinnedPos`:
  * a consumer that renders links must set it when an exemplar is clicked, whether or not `enablePinning`
- * is set, as `enablePinning` only controls the pin button.
+ * is set, as `enablePinning` only controls the pin hint of an unpinned tooltip. A pinned tooltip always
+ * shows its unpin button, which calls `onUnpinClick`.
  */
 export function ExemplarMetadataTooltip({
   exemplar,
@@ -71,6 +73,7 @@ export function ExemplarMetadataTooltip({
   const { formatWithUserTimeZone } = useTimeZone();
   const mousePos = useMousePosition();
   const { height, width, ref: tooltipRef } = useResizeObserver<HTMLDivElement>();
+  const pinnedTooltipZIndex = usePinnedTooltipZIndex();
 
   const isPinned = pinnedPos !== null;
   if (!isPinned && mousePos === null) return null;
@@ -129,7 +132,11 @@ export function ExemplarMetadataTooltip({
 
   return (
     <Portal container={containerElement}>
-      <Box ref={tooltipRef} sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight)} style={{ transform }}>
+      <Box
+        ref={tooltipRef}
+        sx={(theme) => getTooltipStyles(theme, pinnedPos, maxHeight, pinnedTooltipZIndex)}
+        style={{ transform }}
+      >
         <Stack spacing={0.5}>
           <Box
             sx={(theme) => ({
@@ -156,7 +163,9 @@ export function ExemplarMetadataTooltip({
                   <strong>{formattedTime}</strong>
                 </Typography>
               </Box>
-              {enablePinning && (
+              {/* A pinned tooltip always gets its unpin button, even without `enablePinning`: it can be
+                  pinned to reach its links, and the chart it was pinned on may have scrolled out of view. */}
+              {(enablePinning || isPinned) && (
                 <Stack direction="row" alignItems="center" sx={{ marginLeft: 1, flexShrink: 0 }}>
                   <Typography sx={{ marginRight: 0.5, fontSize: 11, verticalAlign: 'middle' }}>
                     {isPinned ? UNPIN_TOOLTIP_HELP_TEXT : PIN_TOOLTIP_HELP_TEXT}

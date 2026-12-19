@@ -233,6 +233,12 @@ export function formatDate(value: number, options: DateFormatOptions = {}): stri
 
   const date = valueToDate(value);
 
+  // NaN, Infinity and values past the range of Date have no date to show, and
+  // formatting them would throw. Show the value as the timestamp units do.
+  if (Number.isNaN(date.getTime())) {
+    return String(value);
+  }
+
   // Handle relative time
   if (unit === 'relative-time') {
     return formatRelativeTime(date, referenceTime, locale);

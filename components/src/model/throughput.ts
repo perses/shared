@@ -41,6 +41,7 @@ export type ThroughputFormatOptions = {
 export const THROUGHPUT_GROUP_CONFIG: UnitGroupConfig = {
   label: 'Throughput',
   decimalPlaces: true,
+  shortValues: true,
 };
 const THROUGHPUT_GROUP = 'Throughput';
 export const THROUGHPUT_UNIT_CONFIG: Readonly<Record<ThroughputUnit, UnitConfig>> = {

@@ -13,6 +13,7 @@
 
 import { render, screen } from '@testing-library/react';
 
+import { getEmotionRuleText } from '../test/emotion-styles';
 import { TableCell } from './TableCell';
 
 describe('TableCell', () => {
@@ -65,32 +66,29 @@ describe('TableCell', () => {
     });
   });
 
-  describe('hover expansion', () => {
-    // jsdom does not compute layout, so read the hover rule that emotion
-    // generated for this cell.
-    function getHoverRule(cell: HTMLElement): string {
-      const cssText = Array.from(document.querySelectorAll('style'))
-        .map((style) => style.textContent ?? '')
-        .join('\n');
-      const className = Array.from(cell.classList).find((name) => /^css-/.test(name));
-      const rule = cssText.match(new RegExp(`\\.${className}:hover #original-cell\\{([^}]*)\\}`));
-      return rule?.[1] ?? '';
-    }
+  describe('expandOnHover', () => {
+    const props = { density: 'compact', isFirstColumn: false, isLastColumn: false } as const;
 
-    it('keeps the hovered content in the normal flow so the row keeps its height', () => {
+    it('expands ordinary cells on hover by default and keeps them in the normal flow', () => {
+      render(<TableCell {...props}>value</TableCell>);
+      const hoverRule = getEmotionRuleText(screen.getByRole('cell'), ':hover #original-cell');
+      // Absolute positioning would take the content out of the flow and collapse a single-column row.
+      expect(hoverRule).not.toContain('position: absolute');
+      expect(hoverRule).toContain('width: fit-content');
+      expect(hoverRule).toContain('white-space: nowrap');
+      expect(hoverRule).toContain('overflow: visible');
+    });
+
+    it('does not expand cells when expandOnHover is false but keeps the hover highlight', () => {
       render(
-        <TableCell density="compact" isFirstColumn={true} isLastColumn={true}>
-          a long value that is truncated in the cell
+        <TableCell {...props} expandOnHover={false}>
+          value
         </TableCell>,
       );
-      const hoverRule = getHoverRule(screen.getByRole('cell'));
-
-      // The cell still expands to show the full value...
-      expect(hoverRule).toMatch(/(^|;)width:fit-content/);
-      expect(hoverRule).toContain('overflow:visible');
-      // ...without leaving the flow. An absolutely positioned child collapses a
-      // single-column row to its border and lets the next rows move under it.
-      expect(hoverRule).not.toContain('position:absolute');
+      const hoverRule = getEmotionRuleText(screen.getByRole('cell'), ':hover #original-cell');
+      expect(hoverRule).not.toContain('position: absolute');
+      expect(hoverRule).not.toContain('fit-content');
+      expect(hoverRule).toContain('outline');
     });
   });
 });

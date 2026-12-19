@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { PanelPlugin, MockPlugin } from '@perses-dev/plugin-system';
+import type { PanelPlugin, MockPlugin, VariablePlugin } from '@perses-dev/plugin-system';
 import type { UnknownSpec } from '@perses-dev/spec';
 import type { ReactElement } from 'react';
 
@@ -39,5 +39,19 @@ const MOCK_TIME_SERIES_PANEL: MockPlugin = {
   plugin: FakeTimeSeriesPlugin,
 };
 
+const FakeStaticListVariablePlugin: VariablePlugin = {
+  getVariableOptions: async (spec) => ({
+    data: (spec.values as string[]).map((value) => ({ label: value, value })),
+  }),
+  dependsOn: () => ({ variables: [] }),
+  createInitialOptions: () => ({ values: [] }),
+};
+
+const MOCK_STATIC_LIST_VARIABLE: MockPlugin = {
+  kind: 'Variable',
+  spec: { name: 'StaticListVariable' },
+  plugin: FakeStaticListVariablePlugin,
+};
+
 // Array of default mock plugins added to the PluginRegistry during test renders
-export const MOCK_PLUGINS: MockPlugin[] = [MOCK_TIME_SERIES_PANEL];
+export const MOCK_PLUGINS: MockPlugin[] = [MOCK_TIME_SERIES_PANEL, MOCK_STATIC_LIST_VARIABLE];

@@ -34,6 +34,7 @@ import type {
   DrawerProps,
   DrawerSlotProps,
   DrawerStyle,
+  FieldLabelPlacement,
   FormControlLabelPlacement,
   FormControlLabelProps,
   FormControlProps,
@@ -232,9 +233,11 @@ describe('primitives barrel exports', () => {
     const iconProps: IconProps = {};
     const selectValue: SelectValue = 'bytes';
     const selectPlacement: SelectPlacement = 'top';
+    const fieldLabelPlacement: FieldLabelPlacement = 'notched';
     const selectAlign: SelectAlign = 'end';
     const selectProps: SelectProps = {
       label: 'Unit',
+      labelPlacement: fieldLabelPlacement,
       value: selectValue,
       placement: selectPlacement,
       align: selectAlign,

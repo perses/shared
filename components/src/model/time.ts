@@ -128,6 +128,7 @@ const LARGEST_TO_SMALLEST_TIME_UNITS: TimeUnits[] = [
 
 /**
  * Choose the first time unit that produces a number greater than 1, starting from the biggest time unit.
+ * Negative values are compared by magnitude, so -90 seconds is shown as -1.5 minutes.
  */
 function getValueAndKindForNaturalNumbers(value: number, unit: TimeUnits): { value: number; unit: TimeUnits } {
   const valueInSeconds = value * TIME_UNITS_IN_SECONDS[unit];
@@ -139,7 +140,7 @@ function getValueAndKindForNaturalNumbers(value: number, unit: TimeUnits): { val
 
   for (timeUnit of LARGEST_TO_SMALLEST_TIME_UNITS) {
     valueInTimeUnit = valueInSeconds / TIME_UNITS_IN_SECONDS[timeUnit];
-    if (valueInTimeUnit >= 1) {
+    if (Math.abs(valueInTimeUnit) >= 1) {
       return { value: valueInTimeUnit, unit: timeUnit };
     }
   }

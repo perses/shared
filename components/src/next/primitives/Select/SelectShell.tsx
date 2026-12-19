@@ -29,9 +29,10 @@ import type {
 import { hasContent } from '../hasContent';
 import { CloseIcon } from '../Icon';
 import { IconButton } from '../IconButton';
+import { FieldNotch } from '../shared/FieldNotch';
 import { Spinner } from '../Spinner';
 import { TextHelper } from '../TextHelper';
-import type { Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import type { SelectOption } from './collectItems';
 import type {
   SelectAlign,
@@ -57,6 +58,7 @@ export interface SelectEngineProps {
   label: ReactNode;
   /** Id for the visible label, so a control outside the label's association can reference it. */
   labelId: string;
+  labelPlacement: FieldLabelPlacement;
   helperText: ReactNode;
   placeholder: ReactNode;
   icon: ReactNode;
@@ -136,6 +138,8 @@ export interface SelectShellProps {
   engine: SelectEngineProps;
   wrapperRef: RefObject<HTMLDivElement | null>;
   label: ReactNode;
+  /** The label element, measured for the border gap when the label sits inside. */
+  labelRef: RefObject<HTMLElement | null>;
   /** The focusable part of the wrapper: the trigger button or the search input. */
   field: ReactNode;
   /** The open indicator (chevron). It always renders last, after the end element, spinner and clear button. */
@@ -296,6 +300,7 @@ export function SelectShell({
   engine,
   wrapperRef,
   label,
+  labelRef,
   field,
   trailing,
   liveRegion,
@@ -306,10 +311,11 @@ export function SelectShell({
 }: SelectShellProps): ReactElement {
   const { open, setOpen, disabled, readOnly } = engine;
   const pressHandlers = useWrapperPress({ wrapperRef, open, setOpen, disabled, readOnly, pressIsInside });
+  const [outerLabel, innerLabel] = engine.labelPlacement === 'notched' ? [null, label] : [label, null];
 
   return (
     <>
-      {label}
+      {outerLabel}
       <Wrapper
         ref={wrapperRef}
         className={clsx('ps-Select__wrapper', engine.wrapperClassName)}
@@ -319,6 +325,7 @@ export function SelectShell({
         data-readonly={readOnly ? '' : undefined}
         {...pressHandlers}
       >
+        {innerLabel && <FieldNotch labelRef={labelRef}>{innerLabel}</FieldNotch>}
         <SelectAdornment side="start">{engine.startElement}</SelectAdornment>
         {field}
         <SelectActions engine={engine} wrapperRef={wrapperRef} trailing={trailing} onClear={onClear} />
