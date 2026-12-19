@@ -450,4 +450,34 @@ describe('Join By Column Transform', () => {
       { Time: 100, A: 3 },
     ]);
   });
+
+  it('MergeIndexedColumns handles column names with regexp metacharacters literally', () => {
+    const input: Array<Record<string, unknown>> = [
+      { 'count(*) #1': 1, 'sum(bytes) #2': 200, 'c++ #1': 'ok', 'a.b #1': 'match', 'axb #1': 'other' },
+    ];
+
+    const output = transformData(input, [
+      { kind: 'MergeIndexedColumns', spec: { column: 'count(*)' } },
+      { kind: 'MergeIndexedColumns', spec: { column: 'sum(bytes)' } },
+      { kind: 'MergeIndexedColumns', spec: { column: 'c++' } },
+      { kind: 'MergeIndexedColumns', spec: { column: 'a.b' } },
+    ]);
+
+    expect(output).toEqual([
+      { 'count(*)': 1, 'sum(bytes)': 200, 'c++': 'ok', 'a.b': 'match', 'axb #1': 'other' },
+    ]);
+  });
+
+  it('MergeSeries handles label names containing regexp metacharacters', () => {
+    const input: Array<Record<string, unknown>> = [
+      { timestamp: 100, 'c++ #1': 'v1', 'value #1': 5 },
+      { timestamp: 200, 'c++ #2': 'v2', 'value #2': 10 },
+    ];
+
+    const output = transformData(input, [{ kind: 'MergeSeries', spec: {} }]);
+    expect(output).toEqual([
+      { timestamp: 100, 'c++': 'v1', 'value #1': 5 },
+      { timestamp: 200, 'c++': 'v2', 'value #2': 10 },
+    ]);
+  });
 });
