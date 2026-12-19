@@ -391,12 +391,27 @@ function createVariableDefinitionStore({
         setVariableDefinitions(definitions: VariableDefinition[]): void {
           set(
             (state) => {
-              state.variableDefinitions = definitions;
-              state.variableState = hydrateVariableDefinitionStates(
+              const previousState = get().variableState;
+              const nextState = hydrateVariableDefinitionStates(
                 definitions,
                 initialParams,
                 externalVariableDefinitions,
               );
+              // A list variable writes its options to the store only when its fetched options change, so keep the
+              // options already fetched. Otherwise the All value expands to an empty list until the next fetch.
+              const keepOptions = (definition: VariableDefinition, source?: string): void => {
+                const options = previousState.get({ name: definition.spec.name, source })?.options;
+                const next = nextState.get({ name: definition.spec.name, source });
+                if (definition.kind === 'ListVariable' && options && next) {
+                  next.options = options;
+                }
+              };
+              definitions.forEach((definition) => keepOptions(definition));
+              externalVariableDefinitions.forEach(({ source, definitions: externalDefinitions }) => {
+                externalDefinitions.forEach((definition) => keepOptions(definition, source));
+              });
+              state.variableDefinitions = definitions;
+              state.variableState = nextState;
             },
             false,
             '[Variables] setVariableDefinitions', // Used for action name in Redux devtools
