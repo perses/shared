@@ -358,4 +358,57 @@ describe('TableColumnFilterDropdown', () => {
       expect(screen.queryByRole('button', { name: /clear search/i })).not.toBeInTheDocument();
     });
   });
+
+  describe('labelFormatter', () => {
+    const MIB = 1024 * 1024;
+    const GIB = 1024 * MIB;
+    const BYTE_VALUES = new Map<unknown, number>([
+      [25 * GIB, 1],
+      [143 * MIB, 1],
+      [1.5 * GIB, 1],
+    ]);
+    const formatBytes = (value: unknown): string => {
+      const bytes = Number(value);
+      return bytes >= GIB ? `${bytes / GIB} GiB` : `${bytes / MIB} MiB`;
+    };
+
+    test('sorts raw numeric values numerically while displaying formatted labels and returning raw values', () => {
+      const onFilterChange = vi.fn();
+      render(
+        <TableColumnFilterDropdown
+          uniqueValues={BYTE_VALUES}
+          filterValues={[]}
+          onFilterChange={onFilterChange}
+          labelFormatter={formatBytes}
+        />,
+      );
+      openDropdown();
+
+      expect(getDropdownLabels()).toEqual(['143 MiB', '1.5 GiB', '25 GiB']);
+
+      userEvent.click(screen.getByRole('checkbox', { name: '1.5 GiB' }));
+      expect(onFilterChange).toHaveBeenCalledWith([1.5 * GIB]);
+    });
+
+    test('searches against formatted display labels when labelFormatter is provided', () => {
+      vi.useFakeTimers();
+      render(
+        <TableColumnFilterDropdown
+          uniqueValues={BYTE_VALUES}
+          filterValues={[]}
+          onFilterChange={vi.fn()}
+          labelFormatter={formatBytes}
+        />,
+      );
+      openDropdown();
+
+      typeSearch('mib');
+
+      expect(screen.getByRole('checkbox', { name: '143 MiB' })).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: '1.5 GiB' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('checkbox', { name: '25 GiB' })).not.toBeInTheDocument();
+
+      vi.useRealTimers();
+    });
+  });
 });
