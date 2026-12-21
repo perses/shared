@@ -20,7 +20,7 @@ import "strings"
 	unit?: string
 	// Optional display override (axis / legend / tooltip). unit stays the stable key.
 	customLabel?: strings.MinRunes(1)
-	(#simpleFormat | #floatFormat | #shortenableFormat)...
+	(#simpleFormat | #floatFormat | *#shortenableFormat)...
 }
 
 #simpleFormat: {
