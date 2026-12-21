@@ -217,8 +217,9 @@ export function formatDate(value: number, options: DateFormatOptions = {}): stri
 
   // Handle raw timestamp display
   if (unit === 'unix-timestamp') {
-    // Ensure it's in seconds. If it looks like milliseconds, convert.
-    const timestamp = value > 1000000000000 ? Math.floor(value / 1000) : value;
+    // Ensure it's in seconds. If it looks like milliseconds, convert. Compare the
+    // magnitude, so a timestamp before 1970 (a negative value) is detected too.
+    const timestamp = Math.abs(value) > 1000000000000 ? Math.floor(value / 1000) : value;
     return timestamp.toString();
   }
 
@@ -227,7 +228,8 @@ export function formatDate(value: number, options: DateFormatOptions = {}): stri
     // Use 100 billion as threshold - values < 100B are likely seconds, >= 100B are likely milliseconds
     // This distinguishes between 999999999 (seconds) and 999999999000 (milliseconds)
     const MILLISECONDS_THRESHOLD = 100000000000; // 100 billion
-    const timestamp = value < MILLISECONDS_THRESHOLD ? value * 1000 : value;
+    // Compare the magnitude, so a timestamp before 1970 (a negative value) is detected too.
+    const timestamp = Math.abs(value) < MILLISECONDS_THRESHOLD ? value * 1000 : value;
     return Math.floor(timestamp).toString();
   }
 
