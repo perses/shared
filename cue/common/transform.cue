@@ -52,9 +52,10 @@ import (
 #extractColumnFieldsTransform: {
 	kind: "ExtractColumnFields"
 	spec: {
-		column:   string
-		format:   "JSON" | "Regex" | "SplitByDelimiter" | "KeyValuePairs"
-		matcher?: string
+		column:    string
+		format:    "JSON" | "Regex" | "SplitByDelimiter" | "KeyValuePairs"
+		matcher?:  string
+		disabled?: bool
 	}
 }
 
