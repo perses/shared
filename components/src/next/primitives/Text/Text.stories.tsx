@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 
 import { Sample, Stack } from '../../stories/Sample';
 import { Text } from './Text';
@@ -28,7 +28,13 @@ const disabledCode = `<Text disabled>Disabled text</Text>
 <Text disabled color="error">Disabled error text</Text>
 <Text disabled color="#663399">Disabled custom color</Text>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Text',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Text</code> controls typography independently of the HTML element. It has no default margins or

@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { ReactElement } from 'react';
 
 import { defaultComponents, defaultIcons } from '../primitives/defaults';
@@ -52,7 +52,13 @@ function TokenDemo(): ReactElement {
   );
 }
 
-export const TokenCustomization: Story = () => (
+const meta: Meta = {
+  title: 'Next/Contexts/TokenCustomization',
+};
+
+export default meta;
+
+export const TokenCustomization: StoryFn = () => (
   <ComponentsProvider components={defaultComponents} icons={defaultIcons}>
     <div style={TOKEN_OVERRIDES}>
       <TokenDemo />

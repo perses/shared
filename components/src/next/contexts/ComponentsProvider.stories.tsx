@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { forwardRef } from 'react';
 import type { ReactElement } from 'react';
 
@@ -76,14 +76,20 @@ function CustomButtonDemo(): ReactElement {
   );
 }
 
-export const CustomButtonInjection: Story = () => (
+const meta: Meta = {
+  title: 'Next/Contexts/ComponentsProvider',
+};
+
+export default meta;
+
+export const CustomButtonInjection: StoryFn = () => (
   <ComponentsProvider components={{ ...defaultComponents, Button: CustomButton }} icons={defaultIcons}>
     <CustomButtonDemo />
   </ComponentsProvider>
 );
 CustomButtonInjection.storyName = 'Button customization';
 
-export const PatternFlyAlertInjection: Story = () => (
+export const PatternFlyAlertInjection: StoryFn = () => (
   <ComponentsProvider components={{ ...defaultComponents, Alert: PatternFlyV6Alert }} icons={defaultIcons}>
     <Pf6AlertDemo />
   </ComponentsProvider>
