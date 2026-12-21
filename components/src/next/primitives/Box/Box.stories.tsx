@@ -11,8 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
 import type { RadiusScale, SpacingScale } from '@perses-dev/design-tokens';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -20,7 +20,7 @@ import type { SampleFile } from '../../stories/Sample';
 import { Box } from './Box';
 import type { Responsive as ResponsiveValue, SpacingValue } from './Box';
 
-// Box-demo chrome (not part of the Box API). Colors use Perses tokens so they follow Ladle's
+// Box-demo chrome (not part of the Box API). Colors use Perses tokens so they follow Storybook's
 // light/dark toggle; the Sample/Stack scaffolding lives in stories/Sample. Each Sample's `code`
 // is the real Box markup (minus this demo styling) so readers can copy it verbatim.
 const row: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'flex-start' };
@@ -47,7 +47,13 @@ const dashed: CSSProperties = { border: '1px dashed var(--perses-border-default)
 
 const basicCode = `<Box p="md">A box with md padding.</Box>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Box',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Box</code> is a layout primitive. It accepts responsive style props grouped into categories — spacing (
@@ -93,7 +99,7 @@ const gapCode = `<Box display="flex" gap="md">
   <Box p="sm">C</Box>
 </Box>`;
 
-export const Spacing: Story = () => (
+export const Spacing: StoryFn = () => (
   <Stack>
     <Sample title="Padding scale (0, xs … 4xl)" code={paddingScaleCode}>
       <div style={row}>
@@ -209,7 +215,7 @@ const responsiveRadiusCode = `<Box rounded={{ default: 'sm', md: 16, xl: '2rem' 
   Responsive corners
 </Box>`;
 
-export const Radius: Story = () => (
+export const Radius: StoryFn = () => (
   <Stack>
     <p>
       Accepts radius tokens, pixels, CSS values and responsive objects. Directions are physical; rounding does not clip
@@ -293,7 +299,7 @@ const sizeRelativeCode = `<Box width="50%">width 50%</Box>
 <Box width="calc(100% - 2rem)">…</Box>`;
 const sizeMinMaxCode = `<Box maxWidth={320} minHeight={96} p="md">…</Box>`;
 
-export const Sizing: Story = () => (
+export const Sizing: StoryFn = () => (
   <Stack>
     <Sample title="Fixed size — a number means pixels" code={sizeFixedCode}>
       <Box width={240} height={80} p="sm" style={outline}>
@@ -336,7 +342,7 @@ const flexCode = `<Box display="flex" gap="sm">
   <Box flex="2" p="sm">flex 2</Box>
 </Box>`;
 
-export const Layout: Story = () => (
+export const Layout: StoryFn = () => (
   <Stack>
     <Sample title="display (block, flex, inline-block, grid, none)" code={displayCode}>
       <Box display="flex" gap="sm" p="sm" style={outline}>
@@ -431,7 +437,7 @@ const cardFiles: SampleFile[] = [
   { name: 'responsive.ts', code: cardResponsive },
 ];
 
-export const Responsive: Story = () => (
+export const Responsive: StoryFn = () => (
   <Stack>
     <div style={legend}>
       <strong>Every style prop accepts a responsive object. Resize the viewport to see the values change.</strong>
@@ -505,7 +511,7 @@ const innerPadding = { md: 'sm' };
 
 const boxResponsiveWidth = { default: 600, md: 400 };
 
-export const Nesting: Story = () => (
+export const Nesting: StoryFn = () => (
   <Stack>
     <p>
       Spacing accepts tokens, numeric pixels, or CSS strings. At <code>md</code> and wider (≥ 900 px), the outer box

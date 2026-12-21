@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -36,7 +36,13 @@ const sizes: Size[] = ['xs', 'sm', 'md', 'lg'];
 
 const basicCode = `<Button>Click me</Button>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Button',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Button</code> triggers an action. It accepts responsive style props — spacing (<code>p</code>,{' '}
@@ -59,7 +65,7 @@ const variantsCode = `// variant: 'solid' | 'outline' | 'ghost'
 // The trailing column shows the disabled state.
 <Button variant="outline" disabled>Delete</Button>`;
 
-export const AllVariantsAndColors: Story = () => (
+export const AllVariantsAndColors: StoryFn = () => (
   <Stack>
     <Sample title="Variants, colors and sizes — the last column shows the disabled state" code={variantsCode}>
       <div style={sizeGroups}>
@@ -99,7 +105,7 @@ const loadingCode = `// loading shows a spinner and sets aria-busy. The button s
 <Button variant="ghost" loading>Loading…</Button>
 <Button disabled>Disabled</Button>`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <p>
       A <code>loading</code> button shows a spinner, sets <code>aria-busy</code>, and blocks activation while staying{' '}

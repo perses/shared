@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { Fragment, useCallback, useMemo, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -133,7 +133,13 @@ const tableSize = `// size: 'xs' | 'sm' | 'md' | 'lg' — set on Table for every
   </TableBody>
 </Table>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Table',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Table</code> renders a native <code>&lt;table&gt;</code>. Compose it from <code>TableHead</code>,{' '}
@@ -195,7 +201,7 @@ export const Basic: Story = () => (
 );
 Basic.storyName = 'Basic';
 
-export const Striped: Story = () => (
+export const Striped: StoryFn = () => (
   <Stack>
     <p>
       Set <code>striped</code> on <code>Table</code> to shade every second body row using the theme background color.
@@ -327,7 +333,7 @@ function SortableTable({ icon }: { icon?: ReactElement }): ReactElement {
   );
 }
 
-export const Sorting: Story = () => (
+export const Sorting: StoryFn = () => (
   <Stack>
     <p>
       <code>TableSortLabel</code> is a button for a sortable column header. Pass <code>sortDirection</code> to the
@@ -508,7 +514,7 @@ function ExpandableTable(): ReactElement {
   );
 }
 
-export const Selection: Story = () => (
+export const Selection: StoryFn = () => (
   <Stack>
     <p>
       Row selection is composed from the <code>Checkbox</code> primitive inside a <code>TableCell</code>; the header
@@ -659,7 +665,7 @@ function ResizableTable(): ReactElement {
   );
 }
 
-export const Layout: Story = () => (
+export const Layout: StoryFn = () => (
   <Stack>
     <p>
       <code>TableContainer</code> gives the table a scrolling viewport. Inside it, <code>stickyHeader</code> pins the
@@ -775,7 +781,7 @@ function PaginatedTable(): ReactElement {
   );
 }
 
-export const Pagination: Story = () => (
+export const Pagination: StoryFn = () => (
   <Stack>
     <p>
       <code>TablePagination</code> is a fully controlled footer: you own <code>page</code> and <code>rowsPerPage</code>{' '}

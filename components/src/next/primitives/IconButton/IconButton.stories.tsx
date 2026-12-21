@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { ComponentType, CSSProperties, SVGProps } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -48,7 +48,13 @@ const sizes: Size[] = ['xs', 'sm', 'md', 'lg'];
 
 const basicCode = `<IconButton aria-label="Close"><CloseIcon /></IconButton>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/IconButton',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>IconButton</code> is a button that shows only an icon, so it needs an <code>aria-label</code>. It accepts
@@ -73,7 +79,7 @@ const variantsCode = `// variant: 'solid' | 'outline' | 'ghost'
 // The trailing column shows the disabled state.
 <IconButton aria-label="Close" variant="outline" disabled><CloseIcon /></IconButton>`;
 
-export const AllVariantsAndColors: Story = () => (
+export const AllVariantsAndColors: StoryFn = () => (
   <Stack>
     <Sample title="Variants, colors and sizes — the last column shows the disabled state" code={variantsCode}>
       <div style={sizeGroups}>
@@ -122,7 +128,7 @@ const iconsCode = `import * as Icons from '../Icon/icons';
 // Any icon from the icon set can be the child
 <IconButton aria-label="Add" title="AddIcon"><Icons.AddIcon /></IconButton>`;
 
-export const IconGallery: Story = () => (
+export const IconGallery: StoryFn = () => (
   <Stack>
     <Sample title="All icons" code={iconsCode}>
       <div style={gallery}>

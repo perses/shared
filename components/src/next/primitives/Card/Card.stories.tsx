@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 
 import { Sample, Stack } from '../../stories/Sample';
 import { Button } from '../Button';
@@ -22,7 +22,13 @@ const basicCode = `<Card width={320}>
   <CardContent>A card is a surface for related content.</CardContent>
 </Card>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Card',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Card</code> is a themed surface that stacks <code>CardHeader</code> and <code>CardContent</code> vertically.
@@ -66,7 +72,7 @@ const EditButton = (
   </Button>
 );
 
-export const AllVariants: Story = () => (
+export const AllVariants: StoryFn = () => (
   <Stack>
     <Sample title="elevated, outline, and subtle" code={variantsCode}>
       <div className="story-card-row">
@@ -115,7 +121,7 @@ const MenuButton = (
   </Button>
 );
 
-export const Panel: Story = () => (
+export const Panel: StoryFn = () => (
   <Stack>
     <p>
       A dashboard panel: the consumer picks semantic elements with <code>as</code> (<code>section</code>,{' '}
@@ -154,7 +160,7 @@ const slotStylingCode = `const headerSlots: CardHeaderSlotProps = {
   <CardContent>Three firing, two pending.</CardContent>
 </Card>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> on <code>CardHeader</code> to style its internal parts with <code>className</code> or{' '}

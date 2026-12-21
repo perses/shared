@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { forwardRef, useState } from 'react';
 import type { AnchorHTMLAttributes, CSSProperties, ReactElement } from 'react';
 
@@ -103,7 +103,13 @@ const nestedCode = `<Tabs variant="enclosed" defaultValue="Overview">
   <TabPanel value="Settings" p="md">Settings content</TabPanel>
 </Tabs>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Tabs',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       Compose <code>Tab</code>s inside a named <code>TabList</code> with one <code>TabPanel</code> per value. Selection,
@@ -215,7 +221,7 @@ const colorsCode = `<Tabs variant="subtle" color="secondary" defaultValue="Overv
   <TabPanel value="Settings" p="md">Settings content</TabPanel>
 </Tabs>`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <p>
       <code>Tabs.variant</code> controls appearance; <code>TabList.variant</code> controls sizing. Nested tabs default
@@ -315,7 +321,7 @@ function ProjectTabs({ orientation, items = sections, ...listProps }: ProjectTab
   );
 }
 
-export const Layout: Story = () => (
+export const Layout: StoryFn = () => (
   <Stack>
     <Sample title="Responsive orientation (resize the window)" code={orientationCode}>
       <p>
@@ -391,7 +397,7 @@ function ControlledTabs(): ReactElement {
   );
 }
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <p>
       Control selection with <code>value</code>/<code>onValueChange</code>; <code>null</code> means no selection.
@@ -422,7 +428,7 @@ const customSlots: TabListSlotProps = {
   </Tabs>
 </div>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       <code>plain</code> retains active text color, ARIA, focus and disabled behavior, but requires a visible active cue

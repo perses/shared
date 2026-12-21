@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -46,7 +46,13 @@ const percent = <span>%</span>;
 
 const basicCode = `<TextField label="Name" placeholder="Type here" />`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/TextField',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>TextField</code> is a text input with a label and helper text. Native input attributes go to the input.
@@ -65,7 +71,7 @@ const variantsCode = `// size:   'xs' | 'sm' | 'md' | 'lg'
 // status="error" also sets aria-invalid; helperText is linked via aria-describedby.
 <TextField label="Email" size="lg" status="error" helperText="This field has error status with a long helper text" />`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="Sizes and statuses" code={variantsCode}>
       <div style={gridStyle}>
@@ -131,7 +137,7 @@ const stateCode = `<TextField label="Name" helperText="Shown to other members of
 <TextField label="Read only" readOnly defaultValue="Can be focused, not edited" />
 <TextField label="Required" required />`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <Sample title="Helper text, disabled, read-only and required" code={stateCode}>
       <div style={columnStyle}>
@@ -152,7 +158,7 @@ const multilineCode = `<TextField label="Comment" multiline rows={4} placeholder
 const noLabelCode = `// Without a visible label, aria-label provides the accessible name.
 <TextField aria-label="Search dashboards" placeholder="Search..." />`;
 
-export const ElementsAndMultiline: Story = () => (
+export const ElementsAndMultiline: StoryFn = () => (
   <Stack>
     <Sample title="Start and end elements" code={elementsCode}>
       <div style={columnStyle}>
@@ -192,7 +198,7 @@ const slotStylingCode = `const querySlots: TextFieldSlotProps = {
   slotProps={querySlots}
 />`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

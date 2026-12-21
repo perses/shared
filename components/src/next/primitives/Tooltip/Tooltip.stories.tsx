@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -41,7 +41,13 @@ const basicCode = `<Tooltip title="Helpful text">
   <button type="button">Hover me</button>
 </Tooltip>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Tooltip',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Tooltip</code> shows a short popup when its child is hovered or focused. The child is the trigger, so style
@@ -68,7 +74,7 @@ const richCode = `<Tooltip title={<span><strong>Bold text</strong> and <em>itali
   <button type="button">Rich tooltip</button>
 </Tooltip>`;
 
-export const Placements: Story = () => (
+export const Placements: StoryFn = () => (
   <Stack>
     <Sample title="Placements" code={placementsCode}>
       <div style={placementsRow}>
@@ -113,7 +119,7 @@ const noArrowCode = `<Tooltip title="Helpful text" hideArrow>
 const emptyCode = `// An empty title renders only the child, with no popup
 <Tooltip title=""><button type="button">No tooltip rendered</button></Tooltip>`;
 
-export const Behavior: Story = () => (
+export const Behavior: StoryFn = () => (
   <Stack>
     <Sample title="No delay" code={noDelayCode}>
       <div style={column}>
