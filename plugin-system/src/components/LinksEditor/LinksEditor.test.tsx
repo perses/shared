@@ -112,6 +112,26 @@ describe('LinksEditor', () => {
     expect(await screen.findByText('At least one tag is required')).toBeInTheDocument();
     expect(onSubmit).not.toHaveBeenCalled();
   });
+
+  test('saves a data placement and omits it again when switching back to the header menu', async () => {
+    const onSubmit = vi.fn();
+    const urlLink: Link = { name: 'Details', url: 'https://perses.dev' };
+    renderWithContext(<SchemaEditor defaultLink={urlLink} onSubmit={onSubmit} />);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Show link in' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Panel data' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([{ ...urlLink, placement: 'data' }]);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Show link in' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Panel header menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1]?.[0].panelDefinition.spec.links).toEqual([urlLink]);
+  });
 });
 
 function SchemaEditor({

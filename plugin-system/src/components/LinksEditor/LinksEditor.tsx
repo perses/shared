@@ -16,6 +16,7 @@ import {
   Divider,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   IconButton,
   InputLabel,
   MenuItem,
@@ -25,7 +26,7 @@ import {
   Typography,
 } from '@mui/material';
 import { isTagLink, LinkEditorForm } from '@perses-dev/components';
-import type { Link, TagLink, URLLink } from '@perses-dev/spec';
+import type { Link, LinkPlacement, TagLink, URLLink } from '@perses-dev/spec';
 import MinusIcon from 'mdi-material-ui/Minus';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { HTMLAttributes, ReactElement } from 'react';
@@ -128,6 +129,7 @@ function LinkFields({
           <MenuItem value="tags">Dashboards by tag</MenuItem>
         </Select>
       </FormControl>
+      <PlacementField index={index} link={link} onChange={onChange} />
       {kind === 'tags' ? (
         <TagLinkFields
           link={asTagLink(link)}
@@ -140,6 +142,41 @@ function LinkFields({
         <URLLinkFields link={asURLLink(link)} errorMessage={errorMessage} onBlur={onBlur} onChange={onChange} />
       )}
     </Stack>
+  );
+}
+
+function PlacementField({
+  index,
+  link,
+  onChange,
+}: {
+  index: number;
+  link: Link;
+  onChange: (link: Link) => void;
+}): ReactElement {
+  const placement: LinkPlacement = link.placement ?? 'header';
+  return (
+    <FormControl fullWidth>
+      <InputLabel id={`panel-link-placement-${index}`}>Show link in</InputLabel>
+      <Select
+        labelId={`panel-link-placement-${index}`}
+        label="Show link in"
+        value={placement}
+        onChange={(event) => {
+          const { placement: _previous, ...rest } = link;
+          // An omitted placement means header, so keep the stored link unchanged for the default.
+          onChange(event.target.value === 'data' ? { ...rest, placement: 'data' } : rest);
+        }}
+      >
+        <MenuItem value="header">Panel header menu</MenuItem>
+        <MenuItem value="data">Panel data</MenuItem>
+      </Select>
+      {placement === 'data' && (
+        <FormHelperText>
+          Drawn on each data item (for example a bar chart category) by panels that support it.
+        </FormHelperText>
+      )}
+    </FormControl>
   );
 }
 
