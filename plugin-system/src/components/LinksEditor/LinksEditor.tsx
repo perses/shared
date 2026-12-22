@@ -27,7 +27,7 @@ import {
 } from '@mui/material';
 import { isTagLink, LinkEditorCheckboxRow, LinkEditorForm } from '@perses-dev/components';
 import type { Link, LinkPlacement, TagLink, URLLink } from '@perses-dev/spec';
-import MinusIcon from 'mdi-material-ui/Minus';
+import CloseIcon from 'mdi-material-ui/Close';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { HTMLAttributes, ReactElement } from 'react';
 import { Fragment, useState } from 'react';
@@ -53,8 +53,12 @@ export function LinksEditor({ control, ...props }: LinksEditorProps): ReactEleme
           <Fragment key={field.id}>
             <Stack direction="row" gap={1} alignItems="center">
               <LinkControl control={control} index={index} />
-              <IconButton style={{ width: 'fit-content', height: 'fit-content' }} onClick={() => remove(index)}>
-                <MinusIcon />
+              <IconButton
+                aria-label="Remove link"
+                style={{ width: 'fit-content', height: 'fit-content' }}
+                onClick={() => remove(index)}
+              >
+                <CloseIcon />
               </IconButton>
             </Stack>
             <Divider />
