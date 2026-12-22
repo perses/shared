@@ -312,50 +312,56 @@ function TagLinkFields({
 }): ReactElement {
   const [tagsText, setTagsText] = useState(link.tags.join(', '));
   return (
-    <Stack gap={1}>
-      <TextField
-        label="Name"
-        value={link.name}
-        error={nameError !== undefined}
-        helperText={nameError}
-        onBlur={onBlur}
-        onChange={(event) => onChange({ ...link, name: event.target.value })}
-      />
-      <TextField
-        label="Tags"
-        value={tagsText}
-        error={tagsError !== undefined}
-        onBlur={onBlur}
-        helperText={tagsError ?? 'Comma-separated. A dashboard must have every tag.'}
-        onChange={(event) => {
-          const text = event.target.value;
-          setTagsText(text);
-          onChange({
-            ...link,
-            tags: text
-              .split(',')
-              .map((tag) => tag.trim())
-              .filter((tag) => tag.length > 0),
-          });
-        }}
-      />
-      <TextField
-        label="Tooltip"
-        value={link.tooltip ?? ''}
-        onBlur={onBlur}
-        onChange={(event) => onChange({ ...link, tooltip: event.target.value })}
-      />
-      <FormControlLabel
-        label="Open in new tab"
-        control={
-          <Checkbox
-            checked={link.targetBlank === true}
-            onChange={(event) => onChange({ ...link, targetBlank: event.target.checked })}
+    <>
+      <Stack gap={2}>
+        <TextField
+          label="Tags"
+          value={tagsText}
+          error={tagsError !== undefined}
+          onBlur={onBlur}
+          helperText={tagsError ?? 'Comma-separated. A dashboard must have every tag.'}
+          onChange={(event) => {
+            const text = event.target.value;
+            setTagsText(text);
+            onChange({
+              ...link,
+              tags: text
+                .split(',')
+                .map((tag) => tag.trim())
+                .filter((tag) => tag.length > 0),
+            });
+          }}
+        />
+        <Stack direction="row" gap={1}>
+          <TextField
+            sx={{ flex: 1, minWidth: 0 }}
+            label="Name"
+            value={link.name}
+            error={nameError !== undefined}
+            helperText={nameError}
+            onBlur={onBlur}
+            onChange={(event) => onChange({ ...link, name: event.target.value })}
           />
-        }
-      />
+          <TextField
+            sx={{ flex: 1, minWidth: 0 }}
+            label="Tooltip"
+            value={link.tooltip ?? ''}
+            onBlur={onBlur}
+            onChange={(event) => onChange({ ...link, tooltip: event.target.value })}
+          />
+        </Stack>
+        <FormControlLabel
+          label="Open in new tab"
+          control={
+            <Checkbox
+              checked={link.targetBlank === true}
+              onChange={(event) => onChange({ ...link, targetBlank: event.target.checked })}
+            />
+          }
+        />
+      </Stack>
       <LinkStateFields link={link} onChange={onChange} />
-    </Stack>
+    </>
   );
 }
 
