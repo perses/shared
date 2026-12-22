@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { isURLLink } from '@perses-dev/components';
+import { isTagLink, isURLLink } from '@perses-dev/components';
 import type { PanelDefinition, PluginSchema } from '@perses-dev/spec';
 import { panelDefinitionSchema, buildPanelDefinitionSchema } from '@perses-dev/spec';
 import { z } from 'zod';
@@ -36,12 +36,18 @@ const layoutDefinitionSchema = z
   })
   .optional();
 
+export const TAG_LINK_NOT_SUPPORTED = 'Dashboards by tag links are not supported on panels.';
+
 // The spec accepts an empty URL on a URL link, but the editor requires one, so that a link added with "+" and left
-// empty is not saved. The error is set on the link, where the links editor displays it.
-function requireLinkUrls(values: PanelEditorValues, ctx: z.RefinementCtx): void {
+// empty is not saved. Panels also do not support tag links yet, although the spec shares its Link type with dashboards.
+// The error is set on the link, where the links editor displays it.
+function validateLinks(values: PanelEditorValues, ctx: z.RefinementCtx): void {
   values.panelDefinition.spec.links?.forEach((link, index) => {
-    if (isURLLink(link) && (link.url ?? '').trim().length === 0) {
-      ctx.addIssue({ code: 'custom', message: 'URL is required', path: ['panelDefinition', 'spec', 'links', index] });
+    const path = ['panelDefinition', 'spec', 'links', index];
+    if (isTagLink(link)) {
+      ctx.addIssue({ code: 'custom', message: TAG_LINK_NOT_SUPPORTED, path });
+    } else if (isURLLink(link) && (link.url ?? '').trim().length === 0) {
+      ctx.addIssue({ code: 'custom', message: 'URL is required', path });
     }
   });
 }
@@ -52,7 +58,7 @@ export const panelEditorSchema: z.ZodType<PanelEditorValues, PanelEditorValues> 
     panelDefinition: panelDefinitionSchema as PanelDefinitionEditorSchema,
     layoutDefinition: layoutDefinitionSchema,
   })
-  .superRefine(requireLinkUrls);
+  .superRefine(validateLinks);
 
 export function buildPanelEditorSchema(pluginSchema: PluginSchema): z.ZodType<PanelEditorValues, PanelEditorValues> {
   return z
@@ -61,5 +67,5 @@ export function buildPanelEditorSchema(pluginSchema: PluginSchema): z.ZodType<Pa
       panelDefinition: buildPanelDefinitionSchema(pluginSchema) as PanelDefinitionEditorSchema,
       layoutDefinition: layoutDefinitionSchema,
     })
-    .superRefine(requireLinkUrls);
+    .superRefine(validateLinks);
 }
