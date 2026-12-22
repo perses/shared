@@ -107,7 +107,7 @@ function LinkFields({
   onChange: (link: Link) => void;
 }): ReactElement {
   return (
-    <Stack gap={1} flexGrow={1} minWidth={0}>
+    <Stack gap={2} flexGrow={1} minWidth={0}>
       <PlacementField index={index} link={link} onChange={onChange} />
       <URLLinkEditor link={link} urlError={errorMessage} onBlur={onBlur} onChange={onChange} />
     </Stack>
