@@ -57,6 +57,7 @@
     "rimraf": "^5.0.5",
     "turbo": "^2.3.4",
     "typescript": "7.0.2",
+    "vite": "^8.0.0",
     "vite-tsconfig-paths": "^5.1.4",
     "vitest": "4.1.11"
   },

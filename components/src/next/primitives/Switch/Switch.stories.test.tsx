@@ -11,10 +11,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { composeStories } from '@storybook/react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { Variants } from './Switch.stories';
+import * as stories from './Switch.stories';
+
+const { Variants } = composeStories(stories);
 
 const colors = ['default', 'primary', 'secondary', 'error', 'warning', 'success', 'info'];
 

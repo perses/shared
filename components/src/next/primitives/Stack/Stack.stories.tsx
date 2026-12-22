@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack as Layout } from '../../stories/Sample';
@@ -33,7 +33,13 @@ const basicCode = `<Stack spacing="md">
   <div>Item 3</div>
 </Stack>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Stack',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Layout>
     <p>
       <code>Stack</code> lays out its children in a flex row or column with consistent spacing, using{' '}
@@ -54,7 +60,7 @@ const directionCode = `<Stack direction="column" spacing="md">…</Stack>
 
 <Stack direction="row" spacing="md">…</Stack>`;
 
-export const Direction: Story = () => (
+export const Direction: StoryFn = () => (
   <Layout>
     <Sample title="Column (default) and row" code={directionCode}>
       <Layout>
@@ -80,7 +86,7 @@ const alignCode = `<Stack direction="row" spacing="md" alignItems="center" justi
   <div>End</div>
 </Stack>`;
 
-export const AlignAndJustify: Story = () => (
+export const AlignAndJustify: StoryFn = () => (
   <Layout>
     <Sample title="alignItems and justifyContent" code={alignCode}>
       <Stack

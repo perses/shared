@@ -11,11 +11,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 
 import { Divider } from './Divider';
 
-export const Horizontal: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Divider',
+};
+
+export default meta;
+
+export const Horizontal: StoryFn = () => (
   <div style={{ width: '20rem' }}>
     <span>Content above the divider</span>
     <Divider />
@@ -23,7 +29,7 @@ export const Horizontal: Story = () => (
   </div>
 );
 
-export const Vertical: Story = () => (
+export const Vertical: StoryFn = () => (
   <div style={{ display: 'flex', height: '5rem', alignItems: 'center' }}>
     <span>Content on the left</span>
     <Divider orientation="vertical" />

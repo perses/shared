@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -91,7 +91,13 @@ const basicCode = `const [unit, setUnit] = useState<SelectValue | null>('bytes')
   <SelectItem value="percent">Percent</SelectItem>
 </Select>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Select',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Select</code> picks one or more <code>SelectItem</code>s from a dropdown list. It carries its own{' '}
@@ -144,7 +150,7 @@ ${code('label="Unit" icon={<UnfoldMoreIcon />} defaultValue="bytes"')}`;
 const adornmentsCode = `// startElement and endElement sit inside the trigger, around the value.
 ${code('label="Time zone" startElement={<EarthIcon aria-hidden="true" />} endElement={<Chip size="xs">+00:00</Chip>} defaultValue="utc"')}`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="size" code={sizeCode}>
       <div style={rowStyle}>
@@ -246,7 +252,7 @@ const loadingCode = `// loading shows a spinner and sets aria-busy. Items stay u
 const emptyTextCode = `// emptyText replaces "No results" when there are no items and nothing is loading.
 <Select label="Metric" items={[]} emptyText="No metrics found" placeholder="Nothing to pick" />`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <Sample title="placeholder" code={placeholderCode}>
       <div style={rowStyle}>
@@ -378,7 +384,7 @@ function renderMetric(item: SelectItemData) {
 
 <Select label="Metric" items={metricItems} renderItem={renderMetric} defaultValue="up" />`;
 
-export const Options: Story = () => (
+export const Options: StoryFn = () => (
   <Stack>
     <p>
       Options come from <code>SelectItem</code> children, or from <code>items</code> when they come from data. Each item
@@ -480,7 +486,7 @@ const clearableCode = `// clearable shows a button while something is selected. 
 <Select label="Unit" clearable defaultValue="bytes" placeholder="Choose a unit">…</Select>
 <Select label="Metrics" clearable multiple defaultValue={['up', 'go_goroutines']} items={metricItems} />`;
 
-export const Selection: Story = () => (
+export const Selection: StoryFn = () => (
   <Stack>
     <p>
       How the selection shows in the field and how it is cleared. With <code>multiple chips</code> the selection shows
@@ -749,7 +755,7 @@ function ListHeaderSelect() {
   );
 }`;
 
-export const Searchable: Story = () => (
+export const Searchable: StoryFn = () => (
   <Stack>
     <p>
       <code>searchable</code> replaces the button with an input that filters the list as you type. It is fixed for the
@@ -875,7 +881,7 @@ const slotStylingCode = `const querySlots: SelectSlotProps = {
 
 <Select label="Metric" defaultValue="up" helperText="Pick a metric name" slotProps={querySlots}>…</Select>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

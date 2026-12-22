@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useCallback, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -67,7 +67,13 @@ const truncatedCode = '<Chip maxWidth={120}>a very long label that gets truncate
 
 const basicCode = `<Chip>environment: production</Chip>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Chip',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Chip</code> is a compact element that represents an input, attribute, or action. It accepts responsive style
@@ -90,7 +96,7 @@ Basic.storyName = 'Basic';
 const variantsCode = `<Chip color="secondary" variant="outline" size="sm">Label</Chip>
 <Chip color="error">Label</Chip>`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="Colors, variants and sizes" code={variantsCode}>
       <div style={sizeGroups}>
@@ -123,7 +129,7 @@ const statesCode = `<Chip>Enabled</Chip>
 <Chip disabled>Disabled</Chip>
 <Chip disabled onClick={…} onClose={…}>Disabled, interactive</Chip>`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <p>
       A disabled chip ignores clicks and key presses, is removed from the tab order and is exposed with{' '}
@@ -160,7 +166,7 @@ const clickableCode = `<Chip onClick={() => toggle()}>Selectable</Chip>
 // With onClose the label is the button, so the close button is never nested in another button
 <Chip onClick={…} onClose={…}>Selectable and removable</Chip>`;
 
-export const Clickable: Story = () => {
+export const Clickable: StoryFn = () => {
   const [labels, setLabels] = useState(['production', 'staging', 'development']);
   const removeFromList = useCallback((label: string) => setLabels((prev) => prev.filter((l) => l !== label)), []);
   const [selected, setSelected] = useState(false);
@@ -216,7 +222,7 @@ const slotStylingCode = `const filterSlots: ChipSlotProps = {
   region: us-east-1
 </Chip>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

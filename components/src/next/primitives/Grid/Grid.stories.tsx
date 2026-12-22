@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack as Layout } from '../../stories/Sample';
@@ -42,7 +42,13 @@ const basicCode = `<Grid spacing="lg">
   <GridItem size={8}>Field</GridItem>
 </Grid>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Grid',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Layout>
     <p>
       <code>Grid</code> is a 12-column CSS grid; each <code>GridItem</code> spans <code>size</code> columns.{' '}
@@ -73,7 +79,7 @@ const spacingCode = `<Grid spacing="sm" rowSpacing="lg" columnSpacing={{ md: 'xl
   <GridItem size={6}>Fourth</GridItem>
 </Grid>`;
 
-export const Spacing: Story = () => (
+export const Spacing: StoryFn = () => (
   <Layout>
     <p>
       <code>spacing</code> sets both axes. <code>rowSpacing</code> and <code>columnSpacing</code> override their
@@ -116,7 +122,7 @@ const columnsCode = `<Grid spacing="sm">
   <GridItem size={{ default: 24, md: 6 }}>default 24 · md 6</GridItem>
 </Grid>`;
 
-export const Columns: Story = () => (
+export const Columns: StoryFn = () => (
   <Layout>
     <Sample title="Spans wrap onto new rows when they exceed 12" code={columnsCode}>
       <Layout>
@@ -151,7 +157,7 @@ const nestedCode = `<Grid spacing="lg">
   </GridItem>
 </Grid>`;
 
-export const Nested: Story = () => (
+export const Nested: StoryFn = () => (
   <Layout>
     <Sample title="A GridItem can host another Grid" code={nestedCode}>
       <Grid spacing="lg" p="sm" style={outline}>

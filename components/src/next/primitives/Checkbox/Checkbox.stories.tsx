@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -47,7 +47,13 @@ const basicCode = `const [checked, setChecked] = useState(false);
 
 <Checkbox checked={checked} onCheckedChange={setChecked} label="Enable notifications" />`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Checkbox',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Checkbox</code> toggles a boolean option. Without a visible <code>label</code> it needs an{' '}
@@ -72,7 +78,7 @@ const variantsCode = `// variant: 'subtle' | 'solid' (default) | 'outline'
 const positionCode = `// labelPosition: 'end' (default) | 'start'
 <Checkbox labelPosition="start" label="Label before the control" />`;
 
-export const AllVariantsAndColors: Story = () => (
+export const AllVariantsAndColors: StoryFn = () => (
   <Stack>
     <Sample title="Variants, colors and sizes — the last column shows the disabled state" code={variantsCode}>
       <div style={SIZE_GROUPS_STYLE}>
@@ -135,7 +141,7 @@ const longCode = `<div style={{ width: '20rem' }}>
   <Checkbox label="Use this option for every dashboard in the current project, including dashboards added later" />
 </div>`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <Sample title="States" code={statesCode}>
       <div style={ROW_STYLE}>
@@ -191,7 +197,7 @@ const slotStylingCode = `const notificationSlots: CheckboxSlotProps = {
 
 <Checkbox label="Enable notifications" defaultChecked slotProps={notificationSlots} />`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

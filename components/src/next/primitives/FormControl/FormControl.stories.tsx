@@ -11,8 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
 import type { SpacingScale } from '@perses-dev/design-tokens';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack as Page } from '../../stories/Sample';
@@ -38,7 +38,13 @@ const basicCode = `<FormControl>
 <FormControlLabel label="Allow header sorting"><Switch /></FormControlLabel>
 `;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/FormControl',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Page>
     <p>
       The <code>FormControl</code> family provides the label, helper text and shared state for a control.{' '}
@@ -115,7 +121,7 @@ const sizingCode = `// Constrain row using width, minWidth, and flex
   </FormControl>
 </FormGroup>`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Page>
     <Sample title="Rows" code={groupCode}>
       <div>
@@ -207,7 +213,7 @@ const disabledGroupCode = `<FormGroup legend="Disabled group" disabled>
   </FormControl>
 </FormGroup>`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Page>
     <p>
       <code>size</code>, <code>disabled</code>, <code>required</code> and <code>status</code> flow from{' '}
@@ -291,7 +297,7 @@ const marginOutline: CSSProperties = {
 };
 const spacingTokens: SpacingScale[] = ['0', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl'];
 
-export const Spacing: Story = () => (
+export const Spacing: StoryFn = () => (
   <Page>
     <Sample title="Gap" code={gapCode}>
       <Stack direction="row" spacing="3xl" alignItems="flex-start" flexWrap="wrap">
