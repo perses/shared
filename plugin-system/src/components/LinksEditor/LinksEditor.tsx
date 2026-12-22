@@ -25,7 +25,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material';
-import { isTagLink, LinkEditorForm } from '@perses-dev/components';
+import { isTagLink, LinkEditorCheckboxRow, LinkEditorForm } from '@perses-dev/components';
 import type { Link, LinkPlacement, TagLink, URLLink } from '@perses-dev/spec';
 import MinusIcon from 'mdi-material-ui/Minus';
 import PlusIcon from 'mdi-material-ui/Plus';
@@ -112,7 +112,7 @@ function LinkFields({
   const tagErrors = kind === 'tags' ? tagFieldErrors(link, errorMessage) : undefined;
 
   return (
-    <Stack gap={1} flexGrow={1}>
+    <Stack gap={1} flexGrow={1} minWidth={0}>
       <Stack direction="row" gap={1}>
         <FormControl fullWidth sx={{ flex: 1, minWidth: 0 }}>
           <InputLabel id={`panel-link-kind-${index}`}>Kind</InputLabel>
@@ -247,53 +247,51 @@ function URLLinkFields({
   onChange: (link: URLLink) => void;
 }): ReactElement {
   return (
-    <>
-      <LinkEditorForm
-        mode="inline"
-        url={{
-          onBlur,
-          value: link.url ?? '',
-          label: 'URL',
-          error: { hasError: errorMessage !== undefined, helperText: errorMessage },
-          onChange: (url) => {
-            onChange({ ...link, url });
-          },
-        }}
-        newTabOpen={{
-          onBlur,
-          value: !!link.targetBlank,
-          onChange: (targetBlank) => {
-            onChange({ ...link, targetBlank });
-          },
-          label: 'Open in new tab',
-        }}
-        name={{
-          onBlur,
-          value: link.name ?? '',
-          label: 'Name',
-          onChange: (name) => {
-            onChange({ ...link, name });
-          },
-        }}
-        renderVariables={{
-          onBlur,
-          value: !!link.renderVariables,
-          label: 'Render variables',
-          onChange: (renderVariables) => {
-            onChange({ ...link, renderVariables });
-          },
-        }}
-        tooltip={{
-          onBlur,
-          value: link.tooltip ?? '',
-          label: 'Tooltip',
-          onChange: (tooltip) => {
-            onChange({ ...link, tooltip });
-          },
-        }}
-      />
-      <LinkStateFields link={link} onChange={onChange} />
-    </>
+    <LinkEditorForm
+      mode="inline"
+      url={{
+        onBlur,
+        value: link.url ?? '',
+        label: 'URL',
+        error: { hasError: errorMessage !== undefined, helperText: errorMessage },
+        onChange: (url) => {
+          onChange({ ...link, url });
+        },
+      }}
+      newTabOpen={{
+        onBlur,
+        value: !!link.targetBlank,
+        onChange: (targetBlank) => {
+          onChange({ ...link, targetBlank });
+        },
+        label: 'Open in new tab',
+      }}
+      name={{
+        onBlur,
+        value: link.name ?? '',
+        label: 'Name',
+        onChange: (name) => {
+          onChange({ ...link, name });
+        },
+      }}
+      renderVariables={{
+        onBlur,
+        value: !!link.renderVariables,
+        label: 'Render variables',
+        onChange: (renderVariables) => {
+          onChange({ ...link, renderVariables });
+        },
+      }}
+      tooltip={{
+        onBlur,
+        value: link.tooltip ?? '',
+        label: 'Tooltip',
+        onChange: (tooltip) => {
+          onChange({ ...link, tooltip });
+        },
+      }}
+      additionalCheckboxes={<LinkStateCheckboxes link={link} onChange={onChange} />}
+    />
   );
 }
 
@@ -312,44 +310,44 @@ function TagLinkFields({
 }): ReactElement {
   const [tagsText, setTagsText] = useState(link.tags.join(', '));
   return (
-    <>
-      <Stack gap={2}>
+    <Stack gap={2}>
+      <TextField
+        label="Tags"
+        value={tagsText}
+        error={tagsError !== undefined}
+        onBlur={onBlur}
+        helperText={tagsError ?? 'Comma-separated. A dashboard must have every tag.'}
+        onChange={(event) => {
+          const text = event.target.value;
+          setTagsText(text);
+          onChange({
+            ...link,
+            tags: text
+              .split(',')
+              .map((tag) => tag.trim())
+              .filter((tag) => tag.length > 0),
+          });
+        }}
+      />
+      <Stack direction="row" gap={1}>
         <TextField
-          label="Tags"
-          value={tagsText}
-          error={tagsError !== undefined}
+          sx={{ flex: 1, minWidth: 0 }}
+          label="Name"
+          value={link.name}
+          error={nameError !== undefined}
+          helperText={nameError}
           onBlur={onBlur}
-          helperText={tagsError ?? 'Comma-separated. A dashboard must have every tag.'}
-          onChange={(event) => {
-            const text = event.target.value;
-            setTagsText(text);
-            onChange({
-              ...link,
-              tags: text
-                .split(',')
-                .map((tag) => tag.trim())
-                .filter((tag) => tag.length > 0),
-            });
-          }}
+          onChange={(event) => onChange({ ...link, name: event.target.value })}
         />
-        <Stack direction="row" gap={1}>
-          <TextField
-            sx={{ flex: 1, minWidth: 0 }}
-            label="Name"
-            value={link.name}
-            error={nameError !== undefined}
-            helperText={nameError}
-            onBlur={onBlur}
-            onChange={(event) => onChange({ ...link, name: event.target.value })}
-          />
-          <TextField
-            sx={{ flex: 1, minWidth: 0 }}
-            label="Tooltip"
-            value={link.tooltip ?? ''}
-            onBlur={onBlur}
-            onChange={(event) => onChange({ ...link, tooltip: event.target.value })}
-          />
-        </Stack>
+        <TextField
+          sx={{ flex: 1, minWidth: 0 }}
+          label="Tooltip"
+          value={link.tooltip ?? ''}
+          onBlur={onBlur}
+          onChange={(event) => onChange({ ...link, tooltip: event.target.value })}
+        />
+      </Stack>
+      <LinkEditorCheckboxRow>
         <FormControlLabel
           label="Open in new tab"
           control={
@@ -359,15 +357,21 @@ function TagLinkFields({
             />
           }
         />
-      </Stack>
-      <LinkStateFields link={link} onChange={onChange} />
-    </>
+        <LinkStateCheckboxes link={link} onChange={onChange} />
+      </LinkEditorCheckboxRow>
+    </Stack>
   );
 }
 
-function LinkStateFields<T extends Link>({ link, onChange }: { link: T; onChange: (link: T) => void }): ReactElement {
+function LinkStateCheckboxes<T extends Link>({
+  link,
+  onChange,
+}: {
+  link: T;
+  onChange: (link: T) => void;
+}): ReactElement {
   return (
-    <Stack direction="row" gap={1}>
+    <>
       <FormControlLabel
         label="Keep current time range"
         control={
@@ -386,6 +390,6 @@ function LinkStateFields<T extends Link>({ link, onChange }: { link: T; onChange
           />
         }
       />
-    </Stack>
+    </>
   );
 }

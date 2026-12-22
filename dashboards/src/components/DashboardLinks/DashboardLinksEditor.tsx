@@ -32,7 +32,7 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { InfoTooltip, LinkEditorForm } from '@perses-dev/components';
+import { InfoTooltip, LinkEditorCheckboxRow, LinkEditorForm } from '@perses-dev/components';
 import type { FormEditorHandle } from '@perses-dev/components';
 import type { Link } from '@perses-dev/spec';
 import ArrowDown from 'mdi-material-ui/ArrowDown';
@@ -363,39 +363,37 @@ function LinkTableRow({
               {tagMode ? (
                 <TagLinkFields link={link} onUpdate={onUpdate} />
               ) : (
-                <>
-                  <LinkEditorForm
-                    mode="modalEmbedded"
-                    url={{
-                      value: link.url ?? '',
-                      label: 'URL',
-                      error: { hasError: urlMissing, helperText: urlMissing ? 'URL is required' : undefined },
-                      placeholder: 'https://example.com/dashboard?var=$variable',
-                      onChange: (url) => onUpdate({ ...link, url, tags: undefined }),
-                    }}
-                    name={{
-                      value: link.name ?? '',
-                      label: 'Display Name',
-                      onChange: (name) => onUpdate({ ...link, name }),
-                    }}
-                    tooltip={{
-                      value: link.tooltip ?? '',
-                      label: 'Tooltip',
-                      onChange: (tooltip) => onUpdate({ ...link, tooltip }),
-                    }}
-                    renderVariables={{
-                      value: link.renderVariables ?? true,
-                      label: 'Replace variables in URL',
-                      onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
-                    }}
-                    newTabOpen={{
-                      value: link.targetBlank ?? true,
-                      label: 'Open in new tab',
-                      onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
-                    }}
-                  />
-                  <LinkStateFields link={link} onUpdate={onUpdate} />
-                </>
+                <LinkEditorForm
+                  mode="modalEmbedded"
+                  url={{
+                    value: link.url ?? '',
+                    label: 'URL',
+                    error: { hasError: urlMissing, helperText: urlMissing ? 'URL is required' : undefined },
+                    placeholder: 'https://example.com/dashboard?var=$variable',
+                    onChange: (url) => onUpdate({ ...link, url, tags: undefined }),
+                  }}
+                  name={{
+                    value: link.name ?? '',
+                    label: 'Display Name',
+                    onChange: (name) => onUpdate({ ...link, name }),
+                  }}
+                  tooltip={{
+                    value: link.tooltip ?? '',
+                    label: 'Tooltip',
+                    onChange: (tooltip) => onUpdate({ ...link, tooltip }),
+                  }}
+                  renderVariables={{
+                    value: link.renderVariables ?? true,
+                    label: 'Replace variables in URL',
+                    onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
+                  }}
+                  newTabOpen={{
+                    value: link.targetBlank ?? true,
+                    label: 'Open in new tab',
+                    onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
+                  }}
+                  additionalCheckboxes={<LinkStateCheckboxes link={link} onUpdate={onUpdate} />}
+                />
               )}
             </Box>
           </Collapse>
@@ -458,21 +456,23 @@ function TagLinkFields({
         value={link.tooltip ?? ''}
         onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
       />
-      <FormControlLabel
-        label="Open in new tab"
-        control={
-          <Checkbox
-            checked={link.targetBlank === true}
-            onChange={(event) => onUpdate({ ...link, targetBlank: event.target.checked })}
-          />
-        }
-      />
-      <LinkStateFields link={link} onUpdate={onUpdate} />
+      <LinkEditorCheckboxRow>
+        <FormControlLabel
+          label="Open in new tab"
+          control={
+            <Checkbox
+              checked={link.targetBlank === true}
+              onChange={(event) => onUpdate({ ...link, targetBlank: event.target.checked })}
+            />
+          }
+        />
+        <LinkStateCheckboxes link={link} onUpdate={onUpdate} />
+      </LinkEditorCheckboxRow>
     </Stack>
   );
 }
 
-function LinkStateFields({
+function LinkStateCheckboxes({
   link,
   onUpdate,
 }: {
@@ -480,7 +480,7 @@ function LinkStateFields({
   onUpdate: (link: DashboardLink) => void;
 }): ReactElement {
   return (
-    <Stack direction="row" gap={1}>
+    <>
       <FormControlLabel
         label="Keep current time range"
         control={
@@ -499,6 +499,6 @@ function LinkStateFields({
           />
         }
       />
-    </Stack>
+    </>
   );
 }

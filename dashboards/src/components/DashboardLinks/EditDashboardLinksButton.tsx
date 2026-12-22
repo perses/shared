@@ -87,7 +87,7 @@ export function EditDashboardLinksButton({
       <Drawer
         isOpen={isLinksEditorOpen}
         onClose={handleDrawerClose}
-        PaperProps={{ sx: { width: '50%' } }}
+        PaperProps={{ sx: { width: { xs: '100%', sm: '50%' } } }}
         data-testid="dashboard-links-editor"
       >
         <DashboardLinksEditor
