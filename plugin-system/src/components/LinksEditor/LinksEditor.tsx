@@ -113,23 +113,25 @@ function LinkFields({
 
   return (
     <Stack gap={1} flexGrow={1}>
-      <FormControl fullWidth>
-        <InputLabel id={`panel-link-kind-${index}`}>Kind</InputLabel>
-        <Select
-          labelId={`panel-link-kind-${index}`}
-          label="Kind"
-          value={kind}
-          onChange={(event) => {
-            const next = event.target.value === 'tags' ? 'tags' : 'url';
-            setKind(next);
-            onChange(next === 'tags' ? toTagLink(link) : toURLLink(link));
-          }}
-        >
-          <MenuItem value="url">URL</MenuItem>
-          <MenuItem value="tags">Dashboards by tag</MenuItem>
-        </Select>
-      </FormControl>
-      <PlacementField index={index} link={link} onChange={onChange} />
+      <Stack direction="row" gap={1}>
+        <FormControl fullWidth sx={{ flex: 1, minWidth: 0 }}>
+          <InputLabel id={`panel-link-kind-${index}`}>Kind</InputLabel>
+          <Select
+            labelId={`panel-link-kind-${index}`}
+            label="Kind"
+            value={kind}
+            onChange={(event) => {
+              const next = event.target.value === 'tags' ? 'tags' : 'url';
+              setKind(next);
+              onChange(next === 'tags' ? toTagLink(link) : toURLLink(link));
+            }}
+          >
+            <MenuItem value="url">URL</MenuItem>
+            <MenuItem value="tags">Dashboards by tag</MenuItem>
+          </Select>
+        </FormControl>
+        <PlacementField index={index} link={link} onChange={onChange} />
+      </Stack>
       {kind === 'tags' ? (
         <TagLinkFields
           link={asTagLink(link)}
@@ -156,7 +158,7 @@ function PlacementField({
 }): ReactElement {
   const placement: LinkPlacement = link.placement ?? 'header';
   return (
-    <FormControl fullWidth>
+    <FormControl fullWidth sx={{ flex: 1, minWidth: 0 }}>
       <InputLabel id={`panel-link-placement-${index}`}>Show link in</InputLabel>
       <Select
         labelId={`panel-link-placement-${index}`}
