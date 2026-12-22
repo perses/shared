@@ -12,8 +12,6 @@
 // limitations under the License.
 
 import {
-  Alert,
-  Button,
   Divider,
   FormControl,
   FormHelperText,
@@ -24,7 +22,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { isTagLink, toURLLink, URLLinkEditor } from '@perses-dev/components';
+import { URLLinkEditor } from '@perses-dev/components';
 import type { Link, LinkPlacement, URLLink } from '@perses-dev/spec';
 import CloseIcon from 'mdi-material-ui/Close';
 import PlusIcon from 'mdi-material-ui/Plus';
@@ -34,7 +32,6 @@ import type { Control } from 'react-hook-form';
 import { Controller, useFieldArray } from 'react-hook-form';
 
 import type { PanelEditorValues } from '../../model';
-import { TAG_LINK_NOT_SUPPORTED } from '../../schema/panel';
 
 export interface LinksEditorProps extends HTMLAttributes<HTMLDivElement> {
   control: Control<PanelEditorValues>;
@@ -109,22 +106,6 @@ function LinkFields({
   onBlur: () => void;
   onChange: (link: Link) => void;
 }): ReactElement {
-  if (isTagLink(link)) {
-    return (
-      <Alert
-        severity="warning"
-        sx={{ flexGrow: 1 }}
-        action={
-          <Button color="inherit" size="small" onClick={() => onChange(toURLLink(link))}>
-            Convert to URL link
-          </Button>
-        }
-      >
-        {TAG_LINK_NOT_SUPPORTED}
-      </Alert>
-    );
-  }
-
   return (
     <Stack gap={1} flexGrow={1} minWidth={0}>
       <PlacementField index={index} link={link} onChange={onChange} />

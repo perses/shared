@@ -23,38 +23,12 @@ import { panelEditorSchema } from '../../schema';
 import { renderWithContext } from '../../test';
 import { LinksEditor } from './LinksEditor';
 
-const tagLink: Link = { name: 'Related', tags: ['ops'], targetBlank: true };
-
 describe('LinksEditor', () => {
   test('does not offer dashboards by tag links', () => {
     renderWithContext(<SchemaEditor defaultLink={{ name: 'Docs', url: 'https://perses.dev' }} onSubmit={vi.fn()} />);
 
     expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'URL' })).toBeInTheDocument();
-  });
-
-  test('blocks saving an existing tag link until it is converted to a URL link', async () => {
-    const onSubmit = vi.fn();
-    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
-
-    expect(screen.getByText('Dashboards by tag links are not supported on panels.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-    expect(onSubmit).not.toHaveBeenCalled();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Convert to URL link' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'URL' }), 'https://perses.dev');
-
-    // The URL field debounces onChange, so Save sees the typed value only after that delay.
-    await waitFor(
-      async () => {
-        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-        expect(onSubmit).toHaveBeenCalled();
-      },
-      { timeout: 2000 },
-    );
-    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([
-      { name: 'Related', url: 'https://perses.dev', targetBlank: true },
-    ]);
   });
 
   test('saves a data placement and omits it again when switching back to the header menu', async () => {
