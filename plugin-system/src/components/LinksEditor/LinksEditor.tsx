@@ -22,7 +22,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { URLLinkEditor } from '@perses-dev/components';
+import { toURLLink, URLLinkEditor } from '@perses-dev/components';
 import type { Link, LinkPlacement, URLLink } from '@perses-dev/spec';
 import CloseIcon from 'mdi-material-ui/Close';
 import PlusIcon from 'mdi-material-ui/Plus';
@@ -109,7 +109,7 @@ function LinkFields({
   return (
     <Stack gap={2} flexGrow={1} minWidth={0}>
       <PlacementField index={index} link={link} onChange={onChange} />
-      <URLLinkEditor link={link} urlError={errorMessage} onBlur={onBlur} onChange={onChange} />
+      <URLLinkEditor link={toURLLink(link)} urlError={errorMessage} onBlur={onBlur} onChange={onChange} />
     </Stack>
   );
 }

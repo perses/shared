@@ -13,7 +13,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Link } from '@perses-dev/spec';
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { useForm } from 'react-hook-form';
@@ -29,6 +29,33 @@ describe('LinksEditor', () => {
 
     expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'URL' })).toBeInTheDocument();
+  });
+
+  test('saves an existing tag link as a URL link when a URL is entered', async () => {
+    const onSubmit = vi.fn();
+    const sharedFields = {
+      name: 'Related dashboards',
+      tooltip: 'Related docs',
+      keepTime: true,
+      placement: 'data',
+    } as const;
+    renderWithContext(<SchemaEditor defaultLink={{ ...sharedFields, tags: ['ops'] }} onSubmit={onSubmit} />);
+
+    const url = 'https://perses.dev';
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByRole('textbox', { name: 'URL' }), { target: { value: url } });
+      await act(async () => {
+        await vi.runOnlyPendingTimersAsync();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([{ ...sharedFields, url }]);
   });
 
   test('saves a data placement and omits it again when switching back to the header menu', async () => {
