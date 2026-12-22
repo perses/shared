@@ -364,7 +364,7 @@ function LinkTableRow({
                 <TagLinkFields link={link} onUpdate={onUpdate} />
               ) : (
                 <LinkEditorForm
-                  mode="modalEmbedded"
+                  mode="inline"
                   url={{
                     value: link.url ?? '',
                     label: 'URL',
@@ -419,15 +419,6 @@ function TagLinkFields({
   return (
     <Stack gap={2}>
       <TextField
-        label="Display Name"
-        required
-        fullWidth
-        value={link.name ?? ''}
-        error={nameMissing}
-        helperText={nameMissing ? 'Name is required' : undefined}
-        onChange={(event) => onUpdate({ ...link, name: event.target.value })}
-      />
-      <TextField
         label="Tags"
         required
         fullWidth
@@ -450,12 +441,23 @@ function TagLinkFields({
           });
         }}
       />
-      <TextField
-        label="Tooltip"
-        fullWidth
-        value={link.tooltip ?? ''}
-        onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
-      />
+      <Stack direction="row" gap={1}>
+        <TextField
+          label="Display Name"
+          required
+          sx={{ flex: 1, minWidth: 0 }}
+          value={link.name ?? ''}
+          error={nameMissing}
+          helperText={nameMissing ? 'Name is required' : undefined}
+          onChange={(event) => onUpdate({ ...link, name: event.target.value })}
+        />
+        <TextField
+          label="Tooltip"
+          sx={{ flex: 1, minWidth: 0 }}
+          value={link.tooltip ?? ''}
+          onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
+        />
+      </Stack>
       <LinkEditorCheckboxRow>
         <FormControlLabel
           label="Open in new tab"
