@@ -13,7 +13,7 @@
 
 import type { Link } from '@perses-dev/spec';
 
-import { isTagLink, isURLLink } from './link';
+import { isTagLink, isURLLink, toTagLink, toURLLink } from './link';
 
 describe('isTagLink / isURLLink', () => {
   const cases: Array<{ title: string; link: Link; tag: boolean }> = [
@@ -28,5 +28,25 @@ describe('isTagLink / isURLLink', () => {
   it.each(cases)('classifies $title', ({ link, tag }) => {
     expect(isTagLink(link)).toBe(tag);
     expect(isURLLink(link)).toBe(!tag);
+  });
+});
+
+describe('toURLLink / toTagLink', () => {
+  const shared = { name: 'Related', tooltip: 'tip', targetBlank: false, keepTime: true, includeVariables: true };
+
+  it('converts a tag link to a URL link, filling only the unset URL options from the defaults', () => {
+    const link = toURLLink(
+      { ...shared, tags: ['ops'], placement: 'data' },
+      { renderVariables: true, targetBlank: true },
+    );
+    expect(link).toEqual({ ...shared, url: '', renderVariables: true, placement: 'data' });
+    expect(isURLLink(link)).toBe(true);
+  });
+
+  it('converts a URL link to a tag link, dropping the URL options', () => {
+    const link = toTagLink({ ...shared, url: 'https://perses.dev', renderVariables: true });
+    expect(link).toEqual({ ...shared, tags: [] });
+    expect(link).not.toHaveProperty('url');
+    expect(link).not.toHaveProperty('renderVariables');
   });
 });

@@ -14,10 +14,8 @@
 import {
   Alert,
   Button,
-  Checkbox,
   Divider,
   FormControl,
-  FormControlLabel,
   FormHelperText,
   IconButton,
   InputLabel,
@@ -26,8 +24,8 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { isTagLink, LinkEditorForm } from '@perses-dev/components';
-import type { Link, LinkPlacement, TagLink, URLLink } from '@perses-dev/spec';
+import { isTagLink, toURLLink, URLLinkEditor } from '@perses-dev/components';
+import type { Link, LinkPlacement, URLLink } from '@perses-dev/spec';
 import CloseIcon from 'mdi-material-ui/Close';
 import PlusIcon from 'mdi-material-ui/Plus';
 import type { HTMLAttributes, ReactElement } from 'react';
@@ -71,10 +69,7 @@ export function LinksEditor({ control, ...props }: LinksEditorProps): ReactEleme
           No links defined
         </Typography>
       )}
-      <IconButton
-        style={{ width: 'fit-content', height: 'fit-content' }}
-        onClick={() => append({ url: '', name: '', tooltip: '', renderVariables: false, targetBlank: false })}
-      >
+      <IconButton style={{ width: 'fit-content', height: 'fit-content' }} onClick={() => append({ ...EMPTY_URL_LINK })}>
         <PlusIcon />
       </IconButton>
     </Stack>
@@ -133,7 +128,7 @@ function LinkFields({
   return (
     <Stack gap={1} flexGrow={1} minWidth={0}>
       <PlacementField index={index} link={link} onChange={onChange} />
-      <URLLinkFields link={link} errorMessage={errorMessage} onBlur={onBlur} onChange={onChange} />
+      <URLLinkEditor link={link} urlError={errorMessage} onBlur={onBlur} onChange={onChange} />
     </Stack>
   );
 }
@@ -170,109 +165,5 @@ function PlacementField({
         </FormHelperText>
       )}
     </FormControl>
-  );
-}
-
-// Panels only support URL links for now. A tag link can still reach the editor through the JSON, so offer a conversion.
-function toURLLink(link: TagLink): URLLink {
-  return {
-    url: '',
-    name: link.name,
-    tooltip: link.tooltip,
-    targetBlank: link.targetBlank,
-    keepTime: link.keepTime,
-    includeVariables: link.includeVariables,
-    placement: link.placement,
-  };
-}
-
-function URLLinkFields({
-  link,
-  errorMessage,
-  onBlur,
-  onChange,
-}: {
-  link: URLLink;
-  errorMessage?: string;
-  onBlur: () => void;
-  onChange: (link: URLLink) => void;
-}): ReactElement {
-  return (
-    <LinkEditorForm
-      mode="inline"
-      url={{
-        onBlur,
-        value: link.url ?? '',
-        label: 'URL',
-        error: { hasError: errorMessage !== undefined, helperText: errorMessage },
-        onChange: (url) => {
-          onChange({ ...link, url });
-        },
-      }}
-      newTabOpen={{
-        onBlur,
-        value: !!link.targetBlank,
-        onChange: (targetBlank) => {
-          onChange({ ...link, targetBlank });
-        },
-        label: 'Open in new tab',
-      }}
-      name={{
-        onBlur,
-        value: link.name ?? '',
-        label: 'Name',
-        onChange: (name) => {
-          onChange({ ...link, name });
-        },
-      }}
-      renderVariables={{
-        onBlur,
-        value: !!link.renderVariables,
-        label: 'Render variables',
-        onChange: (renderVariables) => {
-          onChange({ ...link, renderVariables });
-        },
-      }}
-      tooltip={{
-        onBlur,
-        value: link.tooltip ?? '',
-        label: 'Tooltip',
-        onChange: (tooltip) => {
-          onChange({ ...link, tooltip });
-        },
-      }}
-      additionalCheckboxes={<LinkStateCheckboxes link={link} onChange={onChange} />}
-    />
-  );
-}
-
-function LinkStateCheckboxes<T extends Link>({
-  link,
-  onChange,
-}: {
-  link: T;
-  onChange: (link: T) => void;
-}): ReactElement {
-  return (
-    <>
-      <FormControlLabel
-        label="Keep current time range"
-        control={
-          <Checkbox
-            checked={link.keepTime === true}
-            onChange={(event) => onChange({ ...link, keepTime: event.target.checked })}
-          />
-        }
-      />
-      <FormControlLabel
-        label="Include current variables"
-        control={
-          <Checkbox
-            checked={link.includeVariables === true}
-            onChange={(event) => onChange({ ...link, includeVariables: event.target.checked })}
-          />
-        }
-      />
-    </>
   );
 }
