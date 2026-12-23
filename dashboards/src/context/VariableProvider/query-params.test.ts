@@ -18,12 +18,28 @@ import { getInitalValuesFromQueryParameters, decodeVariableValue, encodeVariable
 describe('getInitalValuesFromQueryParameters', () => {
   test('base case', () => {
     expect(
-      getInitalValuesFromQueryParameters({
-        'var-foo': 'bar',
-        'var-baz': ['qux', 'quux'],
-      }),
+      getInitalValuesFromQueryParameters(
+        {
+          'var-foo': 'bar',
+          'var-text': 'a,b',
+          'var-baz': 'qux,quux',
+        },
+        [
+          { kind: 'TextVariable', spec: { name: 'text', value: '' } },
+          {
+            kind: 'ListVariable',
+            spec: {
+              name: 'baz',
+              allowAllValue: false,
+              allowMultiple: true,
+              plugin: { kind: 'StaticListVariable', spec: { values: ['qux', 'quux'] } },
+            },
+          },
+        ],
+      ),
     ).toEqual({
       foo: 'bar',
+      text: 'a,b',
       baz: ['qux', 'quux'],
     });
   });

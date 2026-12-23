@@ -39,18 +39,9 @@ export function decodeVariableValue(value: string): VariableValue {
   return values;
 }
 
+// The text of the parameter is kept as is, because only the current definition of a variable tells
+// if its commas separate several values. See getInitalValuesFromQueryParameters.
 const VariableValueParam: QueryParamConfig<VariableValue> = {
-  encode: encodeVariableValue,
-  decode: (v) => {
-    if (typeof v === 'string') {
-      return decodeVariableValue(v);
-    }
-    return '';
-  },
-};
-
-// A variable that holds a single value keeps its commas: only multiple values are joined with commas in the URL.
-const SingleVariableValueParam: QueryParamConfig<VariableValue> = {
   encode: encodeVariableValue,
   decode: (v) => {
     if (typeof v === 'string') {
@@ -64,15 +55,22 @@ export function useVariableQueryParams(defs: VariableDefinition[]): ReturnType<t
   const config: Record<string, typeof VariableValueParam> = {};
   defs.forEach((def) => {
     const name = getURLQueryParamName(def.spec.name);
-    const isMultiple = def.kind === 'ListVariable' && def.spec.allowMultiple;
-    config[name] = isMultiple ? VariableValueParam : SingleVariableValueParam;
+    config[name] = VariableValueParam;
   });
   return useQueryParams(config, { updateType: 'replaceIn' });
 }
 
+/**
+ * Get the variable values from the query parameters.
+ * Only the values of the variables that allow multiple values are split on commas.
+ */
 export function getInitalValuesFromQueryParameters(
   queryParamValues: Record<string, VariableValue>,
+  definitions: VariableDefinition[],
 ): Record<string, VariableValue> {
+  const multipleValueNames = new Set(
+    definitions.filter((def) => def.kind === 'ListVariable' && def.spec.allowMultiple).map((def) => def.spec.name),
+  );
   const values: Record<string, VariableValue> = {};
   Object.keys(queryParamValues).forEach((key) => {
     const value = queryParamValues[key];
@@ -80,7 +78,7 @@ export function getInitalValuesFromQueryParameters(
       return;
     }
     const name = key.replace(variableQueryParameterPrefix, '');
-    values[name] = value;
+    values[name] = typeof value === 'string' && multipleValueNames.has(name) ? decodeVariableValue(value) : value;
   });
   return values;
 }
