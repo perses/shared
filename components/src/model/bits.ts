@@ -64,7 +64,8 @@ export function formatBits(bits: number, { unit = 'bits', shortValues, decimalPl
   const threshold = isDecimal ? 1000 : 1024;
 
   // If we're showing the entire value, we can use Intl.NumberFormat.
-  if (!shouldShortenValues(shortValues) || Math.abs(bits) < threshold) {
+  // NaN and infinite values can't be scaled to Kib, Mib, ... so they are shown in bits too.
+  if (!shouldShortenValues(shortValues) || Math.abs(bits) < threshold || !Number.isFinite(bits)) {
     const formatterOptions: Intl.NumberFormatOptions = {
       style: 'decimal',
       useGrouping: true,

@@ -148,6 +148,17 @@ const BITS_TESTS: UnitTestCase[] = [
     format: { unit: 'bits' },
     expected: '1 Yib',
   },
+  // NaN and infinite values are not scaled
+  {
+    value: NaN,
+    format: { unit: 'bits' },
+    expected: 'NaN bits',
+  },
+  {
+    value: -Infinity,
+    format: { unit: 'decbits' },
+    expected: '-∞ bits',
+  },
 ];
 
 describe('formatBits', () => {
