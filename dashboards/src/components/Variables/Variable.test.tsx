@@ -127,7 +127,7 @@ describe('Variable', () => {
       renderVariable(listVariable(), { region: 'ap-south' });
 
       await expectValue('eu-west');
-      expect(screen.getByRole('combobox', { name: 'region' })).toHaveValue('eu-west');
+      await waitFor(() => expect(screen.getByRole('combobox', { name: 'region' })).toHaveValue('eu-west'));
     });
 
     it('orders the options with the configured sort and defaults to the first sorted one', async () => {
