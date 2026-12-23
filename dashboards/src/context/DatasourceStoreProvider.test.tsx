@@ -28,8 +28,8 @@ import {
   useListDatasourceSelectItems,
 } from '@perses-dev/plugin-system';
 import type { DashboardSpec, DatasourceSpec, UnknownSpec } from '@perses-dev/spec';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { keepPreviousData, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren, ReactElement } from 'react';
 
 const PROJECT = 'perses';
@@ -575,7 +575,50 @@ describe('DatasourceStoreProvider::useListDatasourceSelectItems', () => {
   });
 });
 
+function ClientEndpoint(): ReactElement {
+  const { data } = useDatasourceClient<{ endpoint: string }>({ kind: FAKE_PLUGIN_NAME, name: 'datasourceA' });
+  return <div>{data?.endpoint}</div>;
+}
+
 describe('DatasourceStoreProvider::useDatasourceClient', () => {
+  test('switches the client when the same datasource name resolves in another project', async () => {
+    const datasource = definedInProject({ name: 'datasourceA', default: false });
+    const api = {
+      getDatasource: async (project: string): Promise<DatasourceResource> => ({
+        ...datasource,
+        metadata: { ...datasource.metadata, project },
+      }),
+      getGlobalDatasource: vi.fn(),
+      listDatasources: vi.fn(),
+      listGlobalDatasources: vi.fn(),
+      buildProxyUrl: ({ project }: { project?: string }): string => '/proxy/' + project,
+    };
+    const registry = mockPluginRegistry({
+      kind: 'Datasource',
+      spec: { name: FAKE_PLUGIN_NAME },
+      plugin: {
+        ...FakeDataSourcePlugin,
+        createClient: (_, { proxyUrl }) => ({ endpoint: proxyUrl }),
+      },
+    });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { placeholderData: keepPreviousData } } });
+    const view = (project: string): ReactElement => (
+      <QueryClientProvider client={queryClient}>
+        <PluginRegistry {...registry}>
+          <DatasourceStoreProvider projectName={project} datasourceApi={api}>
+            <ClientEndpoint />
+          </DatasourceStoreProvider>
+        </PluginRegistry>
+      </QueryClientProvider>
+    );
+
+    const { rerender } = render(view('team-a'));
+    await screen.findByText('/proxy/team-a');
+    rerender(view('team-b'));
+    expect(screen.queryByText('/proxy/team-a')).not.toBeInTheDocument();
+    await screen.findByText('/proxy/team-b');
+  });
+
   test('passes fetch and fetchJson from the fetch provider to createClient', async () => {
     const createClient = vi.fn().mockReturnValue({});
     const plugin: MockPlugin = {
