@@ -12,6 +12,7 @@
 // limitations under the License.
 
 export * from './graph';
+export * from './color-overrides';
 export * from './theme';
 export * from './timeOption';
 export * from './timeZoneOption';
