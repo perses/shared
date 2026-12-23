@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
@@ -77,7 +77,13 @@ const close = () => setOpen(false);
   <DrawerContent>…</DrawerContent>
 </Drawer>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Drawer',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Drawer</code> is a modal side panel for editing flows. It is always controlled: Escape, a backdrop click or
@@ -110,7 +116,7 @@ const customizationCode = `/* Every drawer, in host CSS */
 // One drawer: DrawerStyle custom properties, or radius props
 <Drawer style={{ '--perses-drawer-bg': 'var(--perses-bg-overlay)' }} roundedLeft="none" …>`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <p>
       <code>anchor</code> picks the screen edge and is exposed as <code>data-anchor</code> for host CSS. Background,
@@ -212,7 +218,7 @@ function ConfirmingDrawer(): ReactElement {
   );
 }
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <p>
       The popup carries <code>data-open</code>, <code>data-starting-style</code> and <code>data-ending-style</code>{' '}
@@ -321,7 +327,7 @@ function FormDrawer(): ReactElement {
   );
 }
 
-export const Form: Story = () => (
+export const Form: StoryFn = () => (
   <Stack>
     <p>
       A drawer is usually an editing surface. Interacting with fields, popups and text inside <code>DrawerContent</code>{' '}
@@ -391,7 +397,7 @@ function SlotsDrawer(): ReactElement {
   );
 }
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> on <code>Drawer</code> and <code>DrawerHeader</code> to style their internal parts with{' '}

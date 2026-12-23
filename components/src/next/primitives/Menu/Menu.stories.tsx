@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useState } from 'react';
 import type { CSSProperties, MouseEvent, ReactElement } from 'react';
 
@@ -61,7 +61,13 @@ const basicCode = `<Menu trigger={<Button variant="outline">Actions</Button>}>
   <MenuItem onClick={remove}>Delete</MenuItem>
 </Menu>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Menu',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Menu</code> opens a list of actions from a <code>trigger</code>. It handles focus, arrow-key navigation,
@@ -118,7 +124,7 @@ function PlacementMenu({ placement, align }: Pick<MenuProps, 'placement' | 'alig
   );
 }
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="Item kinds" code={itemKindsCode}>
       <Menu trigger={moreTrigger}>
@@ -207,7 +213,7 @@ function ControlledMenu(): ReactElement {
   );
 }
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <p>
       Item state is exposed as <code>data-selected</code>, <code>data-disabled</code>, and <code>data-checked</code> for
@@ -281,7 +287,7 @@ function ContextMenuDemo(): ReactElement {
   );
 }
 
-export const ContextMenu: Story = () => (
+export const ContextMenu: StoryFn = () => (
   <Stack>
     <p>
       Omit <code>trigger</code> and pass <code>anchor</code> to open a menu at any element or point — for example a
@@ -306,7 +312,7 @@ const slotStylingCode = `const positionerSlots: MenuSlotProps = {
   <MenuItem>Edit</MenuItem>
 </Menu>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

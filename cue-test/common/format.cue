@@ -26,3 +26,15 @@ myFormatWithCustomLabel: #format & {
 	shortValues:   true
 	decimalPlaces: 1
 }
+
+defaultFormats: [...#format] & [
+	{},
+	{decimalPlaces: 2},
+	{customLabel: "requests"},
+]
+
+invalidFormats: [...matchN(0, [#format])] & [
+	{unit: "percent", shortValues: true},
+	{unit: "date-iso", decimalPlaces: 2},
+	{unit: "unknown"},
+]

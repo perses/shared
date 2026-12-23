@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -38,7 +38,13 @@ const fieldCode = `<TextField
 />
 // TextField associates its TextHelper with the input automatically.`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/TextHelper',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>TextHelper</code> is a small paragraph built on <code>Text</code>. It wraps within its parent without

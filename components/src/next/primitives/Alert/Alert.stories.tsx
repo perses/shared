@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { CSSProperties } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -31,7 +31,13 @@ const SmileyIcon = (
 const basicCode = `<Alert severity="info" icon="info">This is an info alert.</Alert>`;
 const customIconCode = `<Alert icon={<svg viewBox="0 0 640 640">…</svg>}>This alert uses a custom icon.</Alert>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Alert',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Alert</code> shows a status message. It accepts responsive style props — spacing (<code>p</code>,{' '}
@@ -59,7 +65,7 @@ const allSeveritiesCode = `<Alert severity="error" icon="error">This is a error 
 const noIconCode = `// icon is omitted by default
 <Alert severity="error">No icon by default for a error alert.</Alert>`;
 
-export const AllSeverities: Story = () => (
+export const AllSeverities: StoryFn = () => (
   <Stack>
     <Sample title="Severities with their default icons" code={allSeveritiesCode}>
       <div style={column}>
@@ -97,7 +103,7 @@ const slotStylingCode = `const statusSlots: AlertSlotProps = {
   This is an info alert.
 </Alert>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

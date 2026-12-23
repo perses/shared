@@ -279,11 +279,11 @@ as `data-label-placement` on the root.
 - Re-read story prose and JSDoc after behavior changes so defaults and descriptions stay accurate.
 - Run the affected workspace's checks and the repository validation required by the contributor guide.
 
-### Visual pass in Ladle before requesting review
+### Visual pass in Storybook before requesting review
 
 - Portaled popups open beside their trigger, in both dark and light mode.
 - Popup and page backgrounds are distinguishable in light mode. If you change a shared overlay token, check every component that uses it (Menu, Tooltip).
 - Selected, hovered, and focused states are distinct, including in `forced-colors` mode.
 - Density: padding applies on all four sides, and `sm` is the default size.
 - Disabled content fades once, not twice.
-- Compare before and after: run Ladle on the parent commit and on your branch (a `git worktree` on a second port works), and attach both screenshots to the PR.
+- Compare before and after: run Storybook on the parent commit and on your branch (a `git worktree` on a second port works), and attach both screenshots to the PR.
