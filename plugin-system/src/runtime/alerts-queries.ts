@@ -50,7 +50,7 @@ export function useAlertsQueries(definitions: AlertsQueryDefinition[]): Array<Us
       return {
         enabled: queryEnabled,
         queryKey: queryKey,
-        refetchOnMount: false,
+        refetchOnMount: true,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
         staleTime: 60_000,
