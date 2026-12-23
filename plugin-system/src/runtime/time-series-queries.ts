@@ -18,6 +18,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { TimeSeriesDataQuery, TimeSeriesQueryContext, TimeSeriesQueryMode, TimeSeriesQueryPlugin } from '../model';
 import { useDatasourceStore } from './datasources';
 import { usePlugin, usePluginRegistry, usePlugins } from './plugin-registry';
+import { getDataAtOtherTimeRange } from './time-range-queries';
 import { useTimeRange } from './TimeRangeProvider';
 import { filterVariableStateMap, getVariableValuesKey } from './utils';
 import { useAllVariableValues } from './variables';
@@ -28,6 +29,11 @@ export interface UseTimeSeriesQueryOptions {
 }
 
 export const TIME_SERIES_QUERY_KEY = 'TimeSeriesQuery';
+
+/**
+ * Positions of the time range and the step derived from it in a time series query key (see getQueryOptions).
+ */
+const TIME_RANGE_KEY_INDEXES = [3, 5];
 
 function getQueryOptions({
   plugin,
@@ -86,11 +92,14 @@ export const useTimeSeriesQuery = (
     version: definition.spec.plugin.metadata?.version,
     registry: definition.spec.plugin.metadata?.registry,
   });
+  const queryCache = useQueryClient().getQueryCache();
   const context = useTimeSeriesQueryContext();
   const { queryEnabled, queryKey } = getQueryOptions({ plugin, definition, context });
   return useQuery({
     enabled: (queryOptions?.enabled ?? true) || queryEnabled,
     queryKey: queryKey,
+    placeholderData: (): TimeSeriesData | undefined =>
+      getDataAtOtherTimeRange(queryCache, queryKey, TIME_RANGE_KEY_INDEXES),
     queryFn: ({ signal }) => {
       // The 'enabled' option should prevent this from happening, but make TypeScript happy by checking
       if (plugin === undefined) {
@@ -112,6 +121,7 @@ export function useTimeSeriesQueries(
   queryOptions?: Omit<QueryObserverOptions, 'queryKey'>,
 ): Array<UseQueryResult<TimeSeriesData>> {
   const { getPlugin } = usePluginRegistry();
+  const queryCache = useQueryClient().getQueryCache();
   const context = {
     ...useTimeSeriesQueryContext(),
     mode: options?.mode,
@@ -138,6 +148,11 @@ export function useTimeSeriesQueries(
         refetchOnReconnect: false,
         staleTime: Infinity,
         queryKey: queryKey,
+        // Keep showing this query's data from the previous time range, such as before a refresh, until the new data
+        // arrives, so that the panel updates in place instead of going back to its loading state.
+        placeholderData:
+          queryOptions?.placeholderData ??
+          ((): TimeSeriesData | undefined => getDataAtOtherTimeRange(queryCache, queryKey, TIME_RANGE_KEY_INDEXES)),
         queryFn: async ({ signal }: { signal: AbortSignal }): Promise<TimeSeriesData> => {
           const plugin = await getPlugin({
             kind: TIME_SERIES_QUERY_KEY,

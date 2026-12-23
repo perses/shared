@@ -13,12 +13,13 @@
 
 import type { ListVariableDefinition, VariableDefinition, VariableValue } from '@perses-dev/spec';
 import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 
 import type { GetVariableOptionsContext, VariableOption, VariablePlugin } from '../../model';
 import type { VariableStateMap } from '../../runtime';
 import { useAllVariableValues, useDatasourceStore, usePlugin, usePlugins, useTimeRange } from '../../runtime';
+import { getDataAtOtherTimeRange } from '../../runtime/time-range-queries';
 
 export function filterVariableList(data: VariableOption[], capturedRegexp: RegExp): VariableOption[] {
   const result: VariableOption[] = [];
@@ -103,8 +104,16 @@ export function useListVariablePluginValues(definition: ListVariableDefinition):
   const waitToLoad = dependsOnVariables.some((v) => dependentVariables[v]?.loading);
 
   const ctx = { ...variablePluginCtx, variables: dependentVariables };
+  const queryCache = useQueryClient().getQueryCache();
+  const config = getVariableQueryConfig(definition, ctx, variablePlugin, !!variablePlugin && !waitToLoad);
+  const { queryKey } = config;
 
-  return useQuery(getVariableQueryConfig(definition, ctx, variablePlugin, !!variablePlugin && !waitToLoad));
+  return useQuery({
+    ...config,
+    // Keep offering the options fetched for the previous time range, such as before a refresh, until the new ones
+    // arrive. The time range is the third part of the key (see getVariableQueryConfig).
+    placeholderData: (): VariableOption[] | undefined => getDataAtOtherTimeRange(queryCache, queryKey, [2]),
+  });
 }
 
 function resolveDefaultValue(definition: ListVariableDefinition, options: VariableOption[]): VariableValue {

@@ -17,6 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+import { isKeyedByTimeRange } from '../time-range-queries';
 import { getRefreshIntervalInMs } from './refresh-interval';
 import { useDisableAutoRefreshSetting } from './TimeRangeSettingsProvider';
 
@@ -95,31 +96,50 @@ export function TimeRangeProvider(props: TimeRangeProviderProps): ReactElement {
     [disableAutoRefresh, setRefreshInterval],
   );
 
-  // Refresh is called when clicking on the refresh button, it refreshes all queries including variables
-  const refresh = useCallback(() => {
-    setAbsoluteTimeRange(isRelativeTimeRange(timeRange) ? toAbsoluteTimeRange(timeRange) : timeRange);
-    queryClient
-      .invalidateQueries({ queryKey: ['query'] })
-      .finally(() => queryClient.removeQueries({ queryKey: ['query'], type: 'inactive' }));
-    queryClient
-      .invalidateQueries({ queryKey: ['variable'] })
-      .finally(() => queryClient.removeQueries({ queryKey: ['variable'], type: 'inactive' }));
-    queryClient
-      .invalidateQueries({ queryKey: ['annotation'] })
-      .finally(() => queryClient.removeQueries({ queryKey: ['annotation'], type: 'inactive' }));
-  }, [queryClient, timeRange]);
+  /**
+   * Resolves the time range again and refetches the queries under the given key prefixes.
+   *
+   * Queries that hold the absolute time range in their key (panels, variables, annotations) get a new key when the
+   * range moves to now, and fetch on their own, showing their data from the previous range until the new data arrives
+   * (see getDataAtOtherTimeRange). Invalidating them as well would refetch the range being replaced, while they are
+   * still mounted, and throw the answer away. So when the range moves, only the queries whose key holds no time range
+   * are invalidated. Inactive queries, left by earlier ranges, are removed first; the ones of the range being replaced
+   * stay until the next refresh, as the placeholders of the new ones.
+   */
+  const refreshQueries = useCallback(
+    (prefixes: string[], removeInactive: string[]) => {
+      if (isRelativeTimeRange(timeRange) && timeRange.end === undefined) {
+        for (const prefix of [...prefixes, ...removeInactive]) {
+          queryClient.removeQueries({ queryKey: [prefix], type: 'inactive' });
+        }
+        setAbsoluteTimeRange(toAbsoluteTimeRange(timeRange));
+        for (const prefix of prefixes) {
+          queryClient.invalidateQueries({
+            queryKey: [prefix],
+            predicate: (query) => !isKeyedByTimeRange(query.queryKey),
+          });
+        }
+        return;
+      }
+      // The range keeps its value, so do the query keys: refetch them in place.
+      setAbsoluteTimeRange(isRelativeTimeRange(timeRange) ? toAbsoluteTimeRange(timeRange) : timeRange);
+      for (const prefix of prefixes) {
+        queryClient.invalidateQueries({ queryKey: [prefix] }).finally(() => {
+          for (const removed of [prefix, ...removeInactive]) {
+            queryClient.removeQueries({ queryKey: [removed], type: 'inactive' });
+          }
+        });
+      }
+    },
+    [queryClient, timeRange],
+  );
 
-  // Auto refresh is only refreshing queries of panels, including their annotations
-  const autoRefresh = useCallback(() => {
-    setAbsoluteTimeRange(isRelativeTimeRange(timeRange) ? toAbsoluteTimeRange(timeRange) : timeRange);
-    queryClient.invalidateQueries({ queryKey: ['annotation'] }).finally(() => {
-      queryClient.removeQueries({ queryKey: ['annotation'], type: 'inactive' });
-    });
-    queryClient.invalidateQueries({ queryKey: ['query'] }).finally(() => {
-      queryClient.removeQueries({ queryKey: ['query'], type: 'inactive' });
-      queryClient.removeQueries({ queryKey: ['variable'], type: 'inactive' }); // Timerange is in queryKey, can lead to memory leak when using relative timerange
-    });
-  }, [queryClient, timeRange]);
+  // Refresh is called when clicking on the refresh button, it refreshes all queries including variables
+  const refresh = useCallback(() => refreshQueries(['query', 'variable', 'annotation'], []), [refreshQueries]);
+
+  // Auto refresh is only refreshing queries of panels, including their annotations. Variable queries hold the time
+  // range in their key too, so the inactive ones are removed to not keep one per refresh of a relative range.
+  const autoRefresh = useCallback(() => refreshQueries(['annotation', 'query'], ['variable']), [refreshQueries]);
 
   // Gate the timer only — do not rewrite refreshInterval / ?refresh= so re-enabling restores them.
   const refreshIntervalInMs = useMemo(
