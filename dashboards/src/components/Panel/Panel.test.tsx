@@ -469,6 +469,27 @@ describe('Panel', () => {
     expect(linkButton).toHaveAttribute('target', '_blank');
   });
 
+  it('keeps the hover-only panel actions visible while a links menu is open', async () => {
+    const definition = createTestPanel();
+    definition.spec.links = [
+      { url: 'https://example.com/a', name: 'Link A' },
+      { url: 'https://example.com/b', name: 'Link B' },
+    ];
+    await renderPanel(definition);
+
+    expect(getPanel()).not.toHaveAttribute('data-hover-locked');
+
+    userEvent.click(screen.getByRole('button', { name: 'Panel-links' }));
+    await screen.findByRole('menuitem', { name: 'Link A' });
+    expect(getPanel()).toHaveAttribute('data-hover-locked');
+
+    userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'Link A' })).not.toBeInTheDocument();
+    });
+    expect(getPanel()).not.toHaveAttribute('data-hover-locked');
+  });
+
   it('does not show description when panel does not have one', async () => {
     // Render a panel without a description set
     const withoutDescription = createTestPanel();
