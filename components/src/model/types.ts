@@ -26,6 +26,7 @@ export type UnitGroup =
   | 'Currency'
   | 'Temperature'
   | 'Electricity'
+  | 'Frequency'
   | 'Date';
 
 /**

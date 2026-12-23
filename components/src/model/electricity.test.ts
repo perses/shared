@@ -15,6 +15,10 @@ import type { UnitTestCase } from './types';
 import { formatValue } from './units';
 
 const ELECTRICITY_TESTS: UnitTestCase[] = [
+  { value: NaN, format: { unit: 'watts' }, expected: 'NaN W' },
+  { value: Infinity, format: { unit: 'watts' }, expected: '∞ W' },
+  { value: 1500, format: { unit: 'watts', shortValues: false, customLabel: 'load' }, expected: '1,500 load' },
+  { value: 1500, format: { unit: 'watts', decimalPlaces: 2, customLabel: 'load' }, expected: '1.50 k load' },
   { value: 1500, format: { unit: 'watts', shortValues: false }, expected: '1,500 W' },
   { value: 1500, format: { unit: 'volt-amperes-reactive', shortValues: false }, expected: '1,500 var' },
   { value: 1500, format: { unit: 'volt-amperes', shortValues: false }, expected: '1,500 VA' },
@@ -25,12 +29,10 @@ const ELECTRICITY_TESTS: UnitTestCase[] = [
   { value: 1500, format: { unit: 'ohms', shortValues: false }, expected: '1,500 Ω' },
   { value: 1500, format: { unit: 'volts', shortValues: false }, expected: '1,500 V' },
   { value: 1500, format: { unit: 'amperes', shortValues: false }, expected: '1,500 A' },
-  { value: 1500, format: { unit: 'hertz', shortValues: false }, expected: '1,500 Hz' },
   { value: 999, format: { unit: 'watts' }, expected: '999 W' },
   { value: 1000, format: { unit: 'watts' }, expected: '1 kW' },
   { value: 1_500_000, format: { unit: 'watts' }, expected: '1.5 MW' },
   { value: -1_500_000_000, format: { unit: 'watts' }, expected: '-1.5 GW' },
-  { value: 50_000, format: { unit: 'hertz' }, expected: '50 kHz' },
   { value: 2500, format: { unit: 'watt-hours' }, expected: '2.5 kWh' },
   { value: 0, format: { unit: 'amperes' }, expected: '0 A' },
   { value: 0.025, format: { unit: 'amperes' }, expected: '25 mA' },
@@ -42,7 +44,6 @@ const ELECTRICITY_TESTS: UnitTestCase[] = [
   { value: 0.025, format: { unit: 'amperes', shortValues: false }, expected: '0.025 A' },
   { value: -1256, format: { unit: 'volts', shortValues: true, decimalPlaces: 2 }, expected: '-1.26 kV' },
   { value: -1.256, format: { unit: 'watts', decimalPlaces: 2 }, expected: '-1.26 W' },
-  { value: 50, format: { unit: 'hertz', customLabel: 'cycles/s' }, expected: '50 cycles/s' },
   { value: 1500, format: { unit: 'watts', customLabel: 'load' }, expected: '1.5 k load' },
   { value: 0.025, format: { unit: 'amperes', customLabel: 'load' }, expected: '25 m load' },
   { value: -0.00012, format: { unit: 'ampere-hours', customLabel: 'load' }, expected: '-120 µ load' },

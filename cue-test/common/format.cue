@@ -29,10 +29,16 @@ myFormatWithCustomLabel: #format & {
 	decimalPlaces: 1
 }
 
-electricityFormats: [for u in ["watts", "volt-amperes-reactive", "volt-amperes", "watt-hours", "volt-ampere-reactive-hours", "volt-ampere-hours", "ampere-hours", "ohms", "volts", "amperes", "hertz"] {
+electricityFormats: [for u in ["watts", "volt-amperes-reactive", "volt-amperes", "watt-hours", "volt-ampere-reactive-hours", "volt-ampere-hours", "ampere-hours", "ohms", "volts", "amperes"] {
 	#format & {unit: u, decimalPlaces: 2, shortValues: true}
 }]
 
-migratedElectricityFormats: [for id in ["watt", "voltampreact", "voltamp", "watth", "amph", "ohm", "volt", "amp", "hertz"] {
+migratedElectricityFormats: [for id in ["watt", "voltampreact", "voltamp", "watth", "amph", "ohm", "volt", "amp"] {
 	#format & {unit: migrate.#mapping.unit[id]}
 }]
+
+frequencyFormat: #format & #frequencyFormat & {
+	unit:          migrate.#mapping.unit.hertz
+	decimalPlaces: 2
+	shortValues:   true
+}

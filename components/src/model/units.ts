@@ -25,6 +25,8 @@ import type { DecimalFormatOptions } from './decimal';
 import { formatDecimal, DECIMAL_GROUP_CONFIG, DECIMAL_UNIT_CONFIG } from './decimal';
 import type { ElectricityFormatOptions } from './electricity';
 import { ELECTRICITY_GROUP_CONFIG, ELECTRICITY_UNIT_CONFIG, formatElectricity } from './electricity';
+import type { FrequencyFormatOptions } from './frequency';
+import { FREQUENCY_GROUP_CONFIG, FREQUENCY_UNIT_CONFIG, formatFrequency } from './frequency';
 import type { PercentFormatOptions } from './percent';
 import { formatPercent, PERCENT_GROUP_CONFIG, PERCENT_UNIT_CONFIG } from './percent';
 import type { TemperatureFormatOptions } from './temperature';
@@ -53,6 +55,7 @@ export const UNIT_GROUP_CONFIG: Readonly<Record<UnitGroup, UnitGroupConfig>> = {
   Currency: CURRENCY_GROUP_CONFIG,
   Temperature: TEMPERATURE_GROUP_CONFIG,
   Electricity: ELECTRICITY_GROUP_CONFIG,
+  Frequency: FREQUENCY_GROUP_CONFIG,
   Date: DATE_GROUP_CONFIG,
 };
 export const UNIT_CONFIG = {
@@ -65,6 +68,7 @@ export const UNIT_CONFIG = {
   ...CURRENCY_UNIT_CONFIG,
   ...TEMPERATURE_UNIT_CONFIG,
   ...ELECTRICITY_UNIT_CONFIG,
+  ...FREQUENCY_UNIT_CONFIG,
   ...DATE_UNIT_CONFIG,
 } as const;
 
@@ -79,6 +83,7 @@ export type FormatOptions = (
   | CurrencyFormatOptions
   | TemperatureFormatOptions
   | ElectricityFormatOptions
+  | FrequencyFormatOptions
   | DateFormatOptions
 ) &
   WithCustomLabel;
@@ -112,6 +117,8 @@ export function formatValue(value: number, formatOptions?: FormatOptions): strin
     formatted = formatTemperature(value, formatOptions);
   } else if (isElectricityUnit(formatOptions)) {
     formatted = formatElectricity(value, formatOptions);
+  } else if (isFrequencyUnit(formatOptions)) {
+    formatted = formatFrequency(value, formatOptions);
   } else {
     const exhaustive: never = formatOptions;
     throw new Error(`Unknown unit options ${exhaustive}`);
@@ -199,4 +206,10 @@ export function isElectricityUnit(
   formatOptions: FormatOptions,
 ): formatOptions is ElectricityFormatOptions & WithCustomLabel {
   return getUnitGroup(formatOptions) === 'Electricity';
+}
+
+export function isFrequencyUnit(
+  formatOptions: FormatOptions,
+): formatOptions is FrequencyFormatOptions & WithCustomLabel {
+  return getUnitGroup(formatOptions) === 'Frequency';
 }
