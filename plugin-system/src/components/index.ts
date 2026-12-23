@@ -16,6 +16,7 @@ export * from './CalculationSelector';
 export * from './DatasourceEditorForm';
 export * from './DatasourceSelect';
 export * from './HTTPSettingsEditor';
+export * from './InterpolatedQuery';
 export * from './ItemSelectionActionsOptionsEditor';
 export * from './LayoutEditor';
 export * from './LegendOptionsEditor';

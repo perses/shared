@@ -344,11 +344,11 @@ describe('formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('decimal')).toBe(5);
     expect(getKeys('decimal')).toStrictEqual([
-      'decimal|true|compact|3|en-US',
-      'decimal|true|en-US',
-      'decimal|true|4|en-US',
-      'decimal|true|compact|4|en-US',
-      'decimal|true|compact|2|en-US',
+      'decimal|true|compact|3||en-US',
+      'decimal|true||||en-US',
+      'decimal|true|||4|en-US',
+      'decimal|true|compact||4|en-US',
+      'decimal|true|compact||2|en-US',
     ]);
   });
 });

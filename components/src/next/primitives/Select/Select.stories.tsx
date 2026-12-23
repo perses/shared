@@ -11,12 +11,13 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useEffect, useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
 import { Button } from '../Button';
+import { Card, CardContent } from '../Card';
 import { Chip } from '../Chip';
 import { EarthIcon, UnfoldMoreIcon } from '../Icon';
 import type { Size, Status } from '../types';
@@ -90,7 +91,13 @@ const basicCode = `const [unit, setUnit] = useState<SelectValue | null>('bytes')
   <SelectItem value="percent">Percent</SelectItem>
 </Select>`;
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Select',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Select</code> picks one or more <code>SelectItem</code>s from a dropdown list. It carries its own{' '}
@@ -112,6 +119,30 @@ const sizeCode = `// size: 'xs' | 'sm' | 'md' | 'lg'. The popup text and row hei
 ${code('label="Unit" size="lg" defaultValue="bytes"')}`;
 const statusCode = `// status: 'error' | 'warning' | 'success' | 'info'. status="error" also sets aria-invalid.
 ${code('label="Unit" status="error" defaultValue="bytes"')}`;
+const labelNotchedCode = `// labelPlacement="notched" sets the label in a gap in the top border, so the field is a single row tall.
+// The gap is cut from the border rather than painted over it, so it works on any background.
+// Without a visible label (aria-label, or a FormControl's FormLabel) the field falls back to "top".
+// A label wider than the field is clipped with an ellipsis.
+<Select label="Unit" labelPlacement="notched" defaultValue="bytes">
+  {units}
+</Select>
+<Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
+  {units}
+</Select>
+<Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
+  {units}
+</Select>`;
+const labelInlineCode = `// labelPlacement="inline" puts the label beside the control on the start side; helper text stays under the control.
+// Width props size the whole row. Without a visible label the field falls back to "top".
+<Select label="Unit" labelPlacement="inline" defaultValue="bytes">
+  {units}
+</Select>
+<Select label="Metrics" labelPlacement="inline" searchable multiple chips items={metricItems} />
+<Select label="Unit" labelPlacement="inline" status="error" helperText="Pick a unit">
+  {units}
+</Select>`;
+
 const fullWidthCode = `// fullWidth stretches the root and trigger to the container.
 ${code('label="Dashboard" fullWidth defaultValue="overview"')}`;
 const iconCode = `// icon replaces the chevron. Only the default chevron flips while the list is open; a custom icon stays still.
@@ -119,7 +150,7 @@ ${code('label="Unit" icon={<UnfoldMoreIcon />} defaultValue="bytes"')}`;
 const adornmentsCode = `// startElement and endElement sit inside the trigger, around the value.
 ${code('label="Time zone" startElement={<EarthIcon aria-hidden="true" />} endElement={<Chip size="xs">+00:00</Chip>} defaultValue="utc"')}`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="size" code={sizeCode}>
       <div style={rowStyle}>
@@ -138,6 +169,40 @@ export const Variants: Story = () => (
             {units}
           </Select>
         ))}
+      </div>
+    </Sample>
+
+    <Sample title='labelPlacement="notched"' code={labelNotchedCode}>
+      <div style={rowStyle}>
+        <Select label="Unit" labelPlacement="notched" defaultValue="bytes">
+          {units}
+        </Select>
+        <Select label="Metrics" labelPlacement="notched" searchable multiple chips items={metricItems} />
+        <Select label="Unit" labelPlacement="notched" status="error" helperText="Pick a unit">
+          {units}
+        </Select>
+        <Select label="A label too long for the field is clipped" labelPlacement="notched" defaultValue="bytes">
+          {units}
+        </Select>
+        <Card>
+          <CardContent>
+            <Select label="On a card" labelPlacement="notched" defaultValue="bytes">
+              {units}
+            </Select>
+          </CardContent>
+        </Card>
+      </div>
+    </Sample>
+
+    <Sample title='labelPlacement="inline"' code={labelInlineCode}>
+      <div style={rowStyle}>
+        <Select label="Unit" labelPlacement="inline" defaultValue="bytes">
+          {units}
+        </Select>
+        <Select label="Metrics" labelPlacement="inline" searchable multiple chips items={metricItems} />
+        <Select label="Unit" labelPlacement="inline" status="error" helperText="Pick a unit">
+          {units}
+        </Select>
       </div>
     </Sample>
 
@@ -187,7 +252,7 @@ const loadingCode = `// loading shows a spinner and sets aria-busy. Items stay u
 const emptyTextCode = `// emptyText replaces "No results" when there are no items and nothing is loading.
 <Select label="Metric" items={[]} emptyText="No metrics found" placeholder="Nothing to pick" />`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <Sample title="placeholder" code={placeholderCode}>
       <div style={rowStyle}>
@@ -319,7 +384,7 @@ function renderMetric(item: SelectItemData) {
 
 <Select label="Metric" items={metricItems} renderItem={renderMetric} defaultValue="up" />`;
 
-export const Options: Story = () => (
+export const Options: StoryFn = () => (
   <Stack>
     <p>
       Options come from <code>SelectItem</code> children, or from <code>items</code> when they come from data. Each item
@@ -421,7 +486,7 @@ const clearableCode = `// clearable shows a button while something is selected. 
 <Select label="Unit" clearable defaultValue="bytes" placeholder="Choose a unit">…</Select>
 <Select label="Metrics" clearable multiple defaultValue={['up', 'go_goroutines']} items={metricItems} />`;
 
-export const Selection: Story = () => (
+export const Selection: StoryFn = () => (
   <Stack>
     <p>
       How the selection shows in the field and how it is cleared. With <code>multiple chips</code> the selection shows
@@ -690,7 +755,7 @@ function ListHeaderSelect() {
   );
 }`;
 
-export const Searchable: Story = () => (
+export const Searchable: StoryFn = () => (
   <Stack>
     <p>
       <code>searchable</code> replaces the button with an input that filters the list as you type. It is fixed for the
@@ -816,7 +881,7 @@ const slotStylingCode = `const querySlots: SelectSlotProps = {
 
 <Select label="Metric" defaultValue="up" helperText="Pick a metric name" slotProps={querySlots}>…</Select>`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

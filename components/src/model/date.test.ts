@@ -305,6 +305,26 @@ const TEST_CASES: DateTestCase[] = [
     format: { unit: 'unix-timestamp-ms' } as DateFormatOptions,
     expected: '999999999000',
   },
+  {
+    value: -2208988800, // January 1, 1900 (seconds)
+    format: { unit: 'unix-timestamp' } as DateFormatOptions,
+    expected: '-2208988800',
+  },
+  {
+    value: -2208988800000, // Same but in milliseconds
+    format: { unit: 'unix-timestamp' } as DateFormatOptions,
+    expected: '-2208988800', // Should convert ms to seconds
+  },
+  {
+    value: -2208988800, // January 1, 1900 (seconds)
+    format: { unit: 'unix-timestamp-ms' } as DateFormatOptions,
+    expected: '-2208988800000', // Should convert to milliseconds
+  },
+  {
+    value: -2208988800000, // Same but already in milliseconds
+    format: { unit: 'unix-timestamp-ms' } as DateFormatOptions,
+    expected: '-2208988800000',
+  },
 
   // Fractional seconds handling
   {
@@ -469,6 +489,27 @@ describe('Date formatting', () => {
       const beforeEpoch = -86400; // December 31, 1969 (seconds)
       const beforeEpochResult = formatDate(beforeEpoch, { unit: 'date-iso' });
       expect(beforeEpochResult).toBe('1969-12-31');
+    });
+
+    it('should show values that are not a valid date instead of throwing', () => {
+      const units: Array<DateFormatOptions['unit']> = [
+        'datetime-iso',
+        'datetime-us',
+        'datetime-local',
+        'date-iso',
+        'date-us',
+        'date-local',
+        'time-local',
+        'time-iso',
+        'time-us',
+        'relative-time',
+      ];
+      for (const unit of units) {
+        expect(formatDate(NaN, { unit })).toBe('NaN');
+        expect(formatDate(Infinity, { unit })).toBe('Infinity');
+        expect(formatDate(-Infinity, { unit })).toBe('-Infinity');
+        expect(formatDate(1e19, { unit })).toBe('10000000000000000000');
+      }
     });
 
     it('should handle relative time with different locales', () => {

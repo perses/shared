@@ -208,7 +208,11 @@ function useValueFilter(
   }, [filter, optionsByValue, values, labelOf, hasSelectAll, contains]);
 }
 
-function SearchLabel({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | 'wrapperRef'>): ReactElement {
+function SearchLabel({
+  engine,
+  wrapperRef,
+  labelRef,
+}: Pick<SelectShellProps, 'engine' | 'wrapperRef'> & { labelRef: Ref<HTMLElement> }): ReactElement {
   const { label, labelId, slotProps } = engine;
   const handleClick = (event: MouseEvent<HTMLLabelElement>): void => {
     // A native label click would click the input, and the input opens the list on click.
@@ -217,6 +221,7 @@ function SearchLabel({ engine, wrapperRef }: Pick<SelectShellProps, 'engine' | '
   };
   return (
     <Field.Label
+      ref={labelRef}
       id={labelId}
       className={clsx('ps-Select__label', slotProps?.label?.className)}
       style={slotProps?.label?.style}
@@ -448,6 +453,7 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
     selectAll,
   } = props;
   const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const labelRef = useRef<HTMLElement>(null);
   const values = useMemo(() => options.map((option) => option.value), [options]);
   const hasSelectAll = selectAll !== undefined;
   const hasSelectableOption = useMemo(() => options.some((option) => !option.disabled), [options]);
@@ -531,7 +537,8 @@ export function SearchEngine(props: SelectEngineProps): ReactElement {
         Wrapper={Combobox.InputGroup}
         pressIsInside
         onClear={() => setInputValue('')}
-        label={hasContent(label) ? <SearchLabel engine={props} wrapperRef={wrapperRef} /> : null}
+        labelRef={labelRef}
+        label={hasContent(label) ? <SearchLabel engine={props} wrapperRef={wrapperRef} labelRef={labelRef} /> : null}
         field={<SearchField engine={props} labelOf={labelOf} />}
         trailing={hasContent(icon) ? <SearchToggle engine={props} /> : null}
         liveRegion={<SearchStatus loading={loading} loadingText={loadingText} emptyText={emptyText} open={open} />}

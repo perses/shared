@@ -17,6 +17,7 @@ import type { StateCreator } from 'zustand';
 import type { Middleware } from './common';
 import type { PanelGroupSlice } from './panel-group-slice';
 import type { PanelSlice } from './panel-slice';
+import type { TabsSlice } from './tabs-slice';
 
 /**
  * Slice that handles the visual editor state and related actions for deleting a Panel Group.
@@ -40,15 +41,17 @@ export interface DeletePanelGroupDialogState {
 
 export const createDeletePanelGroupSlice: StateCreator<
   // Actions in here need to modify both Panels and Panel Groups state
-  DeletePanelGroupSlice & PanelGroupSlice & PanelSlice,
+  DeletePanelGroupSlice & PanelGroupSlice & TabsSlice & PanelSlice,
   Middleware,
   [],
   DeletePanelGroupSlice
 > = (set, get) => ({
   deletePanelGroup(panelGroupId): void {
-    const { panelGroups, panelGroupOrder } = get();
+    const { panelGroups, panelGroupOrder, tabs } = get();
     const group = panelGroups[panelGroupId];
-    const idIndex = panelGroupOrder.findIndex((id) => id === panelGroupId);
+    const orderIndex = tabs === undefined ? -1 : tabs.findIndex((tab) => tab.panelGroupOrder.includes(panelGroupId));
+    const order = orderIndex === -1 ? panelGroupOrder : (tabs?.[orderIndex]?.panelGroupOrder ?? []);
+    const idIndex = order.findIndex((id) => id === panelGroupId);
     if (group === undefined || idIndex === -1) {
       throw new Error(`Panel group ${panelGroupId} not found`);
     }
@@ -59,7 +62,8 @@ export const createDeletePanelGroupSlice: StateCreator<
     set((draft) => {
       // Delete the panel group which also deletes all its items
       delete draft.panelGroups[panelGroupId];
-      draft.panelGroupOrder.splice(idIndex, 1);
+      const draftOrder = orderIndex === -1 ? draft.panelGroupOrder : draft.tabs?.[orderIndex]?.panelGroupOrder;
+      draftOrder?.splice(idIndex, 1);
 
       // Get all remaining panel keys in use
       const usedPanelKeys = getUsedPanelKeys(draft.panelGroups);
@@ -91,7 +95,7 @@ export const createDeletePanelGroupSlice: StateCreator<
 });
 
 // Helper to get the panel keys of all groups, returning a set to eliminate duplicates
-function getUsedPanelKeys(panelGroups: PanelGroupSlice['panelGroups']): Set<string> {
+export function getUsedPanelKeys(panelGroups: PanelGroupSlice['panelGroups']): Set<string> {
   const usedPanelKeys = new Set<string>();
   for (const group of Object.values(panelGroups)) {
     for (const panelKey of Object.values(group.itemPanelKeys)) {

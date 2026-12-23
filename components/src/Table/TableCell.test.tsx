@@ -13,6 +13,7 @@
 
 import { render, screen } from '@testing-library/react';
 
+import { getEmotionRuleText } from '../test/emotion-styles';
 import { TableCell } from './TableCell';
 
 describe('TableCell', () => {
@@ -62,6 +63,31 @@ describe('TableCell', () => {
         </TableCell>,
       );
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('expandOnHover', () => {
+    const props = { density: 'compact', isFirstColumn: false, isLastColumn: false } as const;
+
+    it('expands ordinary cells on hover by default', () => {
+      render(<TableCell {...props}>value</TableCell>);
+      const hoverRule = getEmotionRuleText(screen.getByRole('cell'), ':hover #original-cell');
+      expect(hoverRule).toContain('position: absolute');
+      expect(hoverRule).toContain('width: fit-content');
+      expect(hoverRule).toContain('white-space: nowrap');
+      expect(hoverRule).toContain('overflow: visible');
+    });
+
+    it('does not expand cells when expandOnHover is false but keeps the hover highlight', () => {
+      render(
+        <TableCell {...props} expandOnHover={false}>
+          value
+        </TableCell>,
+      );
+      const hoverRule = getEmotionRuleText(screen.getByRole('cell'), ':hover #original-cell');
+      expect(hoverRule).not.toContain('position: absolute');
+      expect(hoverRule).not.toContain('fit-content');
+      expect(hoverRule).toContain('outline');
     });
   });
 });

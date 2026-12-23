@@ -113,10 +113,14 @@ export function formatBits(bits: number, { unit = 'bits', shortValues, decimalPl
     .replace(/TB/g, 'Tb')
     .replace(/PB/g, 'Pb')
     .replace(/EB/g, 'Eb')
+    .replace(/ZB/g, 'Zb')
+    .replace(/YB/g, 'Yb')
     .replace(/KiB/g, 'Kib')
     .replace(/MiB/g, 'Mib')
     .replace(/GiB/g, 'Gib')
     .replace(/TiB/g, 'Tib')
     .replace(/PiB/g, 'Pib')
-    .replace(/EiB/g, 'Eib');
+    .replace(/EiB/g, 'Eib')
+    .replace(/ZiB/g, 'Zib')
+    .replace(/YiB/g, 'Yib');
 }

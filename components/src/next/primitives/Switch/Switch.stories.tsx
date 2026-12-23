@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useState } from 'react';
 import type { CSSProperties, ReactElement } from 'react';
 
@@ -54,7 +54,13 @@ function ControlledSwitch(): ReactElement {
   return <Switch checked={checked} onCheckedChange={setChecked} label="Enable feature" />;
 }
 
-export const Basic: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Switch',
+};
+
+export default meta;
+
+export const Basic: StoryFn = () => (
   <Stack>
     <p>
       <code>Switch</code> toggles a setting on or off. Pass <code>label</code> to render a clickable label, or{' '}
@@ -78,7 +84,7 @@ const variantsCode = `// size:  'xs' | 'sm' | 'md' | 'lg'
 <Switch size="lg" color="primary" disabled defaultChecked label="disabled" />`;
 const standaloneCode = `<Switch defaultChecked aria-label="Enable feature" />`;
 
-export const Variants: Story = () => (
+export const Variants: StoryFn = () => (
   <Stack>
     <Sample title="Colors and sizes — the last column shows the disabled state" code={variantsCode}>
       <div style={sizeGroups}>
@@ -137,7 +143,7 @@ const statesCode = `<Switch checked={false} disabled label="Disabled, off" />
 <Switch checked readOnly label="Read-only, on" />
 <Switch checked={false} readOnly label="Read-only, off" />`;
 
-export const States: Story = () => (
+export const States: StoryFn = () => (
   <Stack>
     <Sample title="Disabled and read only" code={statesCode}>
       <div style={grid}>
@@ -164,7 +170,7 @@ const slotStylingCode = `const featureSlots: SwitchSlotProps = {
 
 <Switch label="Enable feature" defaultChecked slotProps={featureSlots} />`;
 
-export const Slots: Story = () => (
+export const Slots: StoryFn = () => (
   <Stack>
     <p>
       Use <code>slotProps</code> to style internal parts with <code>className</code> or <code>style</code>, without

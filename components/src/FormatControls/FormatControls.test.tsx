@@ -205,6 +205,14 @@ describe('FormatControls', () => {
     });
   });
 
+  describe('with a throughput unit selected', () => {
+    it('shows that values are shortened by default and allows turning it off', () => {
+      renderFormatControls({ unit: 'ops/sec' });
+      expect(getShortValuesSwitch()).toBeEnabled();
+      expect(getShortValuesSwitch()).toBeChecked();
+    });
+  });
+
   describe('with a percent unit selected', () => {
     it('allows the user to modify the decimal places', () => {
       renderFormatControls({ unit: 'percent' });

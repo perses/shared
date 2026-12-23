@@ -13,14 +13,13 @@
 
 package common
 
-myJoinByColumnValueTransform: #joinByColumnValueTransform & { spec: columns: ["job", "instance"] }
-
+myJoinByColumnValueTransform: #joinByColumnValueTransform & {spec: columns: ["job", "instance"]}
 
 jsonExtractColumnFieldsTransform: #extractColumnFieldsTransform & {
 	kind: "ExtractColumnFields"
 	spec: {
-		column: "raw_data"
-		format: "JSON"
+		column:  "raw_data"
+		format:  "JSON"
 		matcher: "$.user.id"
 	}
 }
@@ -28,18 +27,18 @@ jsonExtractColumnFieldsTransform: #extractColumnFieldsTransform & {
 regexExtractColumnFieldsTransform: #extractColumnFieldsTransform & {
 	kind: "ExtractColumnFields"
 	spec: {
-		column: "message"
-		format: "Regex"
-		matcher: "ERROR: (.*)"
+		column:   "message"
+		format:   "Regex"
+		matcher:  "ERROR: (.*)"
+		disabled: true
 	}
 }
-
 
 genericExtractColumnFieldsTransform: #transform & {
 	kind: "ExtractColumnFields"
 	spec: {
-		column: "message"
-		format: "Regex"
+		column:  "message"
+		format:  "Regex"
 		matcher: "ERROR: (.*)"
 	}
 }
@@ -47,20 +46,20 @@ genericExtractColumnFieldsTransform: #transform & {
 splitDelimiterExtractColumnFieldsTransform: #extractColumnFieldsTransform & {
 	kind: "ExtractColumnFields"
 	spec: {
-		column: "message"
-		format: "SplitByDelimiter"
+		column:  "message"
+		format:  "SplitByDelimiter"
 		matcher: "="
 	}
 }
 
 myMergeColumnsTransform: #mergeColumnsTransform & {
 	spec: {
-		columns: ["job", "instance"]
+		columns:  ["job", "instance"]
 		name:     "job-instance"
 		disabled: true
 	}
 }
 
-myMergeIndexedColumnsTransform: #mergeIndexedColumnsTransform & { spec: column: "instance" }
+myMergeIndexedColumnsTransform: #mergeIndexedColumnsTransform & {spec: column: "instance"}
 
-mergeSeries: #mergeSeries & { spec: disabled: false }
+mergeSeries: #mergeSeries & {spec: disabled: false}

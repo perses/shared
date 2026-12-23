@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import { useCallback, useState } from 'react';
 
 import { Sample, Stack } from '../../stories/Sample';
@@ -48,7 +48,13 @@ const handleRowsPerPageChange = useCallback((value: number): void => {
   slotProps={paginationSlots}
 />`;
 
-export const Slots: Story = () => {
+const meta: Meta = {
+  title: 'Next/Primitives/Table/TablePagination',
+};
+
+export default meta;
+
+export const Slots: StoryFn = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const handleRowsPerPageChange = useCallback((value: number): void => {

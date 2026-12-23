@@ -68,11 +68,11 @@ describe('temperature formatValue', () => {
     const { countCacheItems, getKeys } = getFormatterStats();
     expect(countCacheItems('temperature')).toBe(5);
     expect(getKeys('temperature')).toStrictEqual([
-      'unit|celsius|1|en-GB|en-GB',
-      'unit|celsius|2|en-GB|en-GB',
-      'unit|fahrenheit|1|en-US|en-US',
-      'unit|fahrenheit|0|en-US|en-US',
-      'unit|celsius|0|en-GB|en-GB',
+      'unit|celsius||1|en-GB|en-GB',
+      'unit|celsius||2|en-GB|en-GB',
+      'unit|fahrenheit||1|en-US|en-US',
+      'unit|fahrenheit||0|en-US|en-US',
+      'unit|celsius||0|en-GB|en-GB',
     ]);
   });
 });

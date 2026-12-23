@@ -13,8 +13,19 @@
 
 package common
 
-myDsVarSelector: #datasourceSelector & {_kind: "MyDatasource"}
+let selector = #datasourceSelector & {#Kind: "MyDatasource"}
 
-myDsVarSelector: #datasourceSelector & {datasource: "$dsVar"}
+validSelectors: [...selector] & [
+	{},
+	{datasource: "$dsVar"},
+	{datasource: "${dsVar}"},
+	{datasource: {kind: "MyDatasource"}},
+	{datasource: {kind: "MyDatasource", name: "example"}},
+]
 
-myBracedDsVarSelector: #datasourceSelector & {datasource: "${dsVar}"}
+invalidSelectors: [...matchN(0, [selector])] & [
+	{datasource: {kind: "OtherDatasource"}},
+	{datasource: {name: "example"}},
+	{datasource: {kind: "MyDatasource", extra: true}},
+	{datasource: "not-a-variable"},
+]

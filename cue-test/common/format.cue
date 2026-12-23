@@ -29,6 +29,18 @@ myFormatWithCustomLabel: #format & {
 	decimalPlaces: 1
 }
 
+defaultFormats: [...#format] & [
+	{},
+	{decimalPlaces: 2},
+	{customLabel: "requests"},
+]
+
+invalidFormats: [...matchN(0, [#format])] & [
+	{unit: "percent", shortValues: true},
+	{unit: "date-iso", decimalPlaces: 2},
+	{unit: "unknown"},
+]
+
 electricityFormats: [for u in ["watts", "volt-amperes-reactive", "volt-amperes", "watt-hours", "volt-ampere-reactive-hours", "volt-ampere-hours", "ampere-hours", "ohms", "volts", "amperes"] {
 	#format & {unit: u, decimalPlaces: 2, shortValues: true}
 }]

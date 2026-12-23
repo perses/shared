@@ -14,9 +14,9 @@
 package common
 
 #datasourceSelector: {
-	_kind: string
-	datasource?: =~#variableSyntaxRegex | {
-		kind:  _kind
+	#Kind: string
+	datasource?: =~#variableSyntaxRegex | close({
+		kind!: #Kind
 		name?: string
-	}
+	})
 }

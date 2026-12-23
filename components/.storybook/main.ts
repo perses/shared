@@ -11,19 +11,17 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/** @type {import('@ladle/react').UserConfig} */
-export default {
-  stories: 'src/next/**/*.stories.tsx',
-  addons: {
-    width: {
-      // Each preset sits within the matching Perses media-query range.
-      options: {
-        xs: 414,
-        sm: 640,
-        md: 1024,
-        lg: 1280,
-        xl: 1536,
-      },
-    },
+import type { StorybookConfig } from '@storybook/react-vite';
+
+const config: StorybookConfig = {
+  stories: ['../src/next/**/*.stories.tsx'],
+  framework: '@storybook/react-vite',
+  features: {
+    controls: false,
+    actions: false,
+    interactions: false,
+    sidebarOnboardingChecklist: false,
   },
 };
+
+export default config;

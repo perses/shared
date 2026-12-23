@@ -22,9 +22,10 @@ import type { PersesCSSProperties, SlotStyleProps } from '../../types';
 import { useFormControlState } from '../formControlContext';
 import { hasContent } from '../hasContent';
 import { ChevronDownIcon } from '../Icon';
+import { hasFieldLabel } from '../shared/FieldNotch';
 import type { DisplayProps, RadiusProps, SizingProps, SpacingProps } from '../system';
 import { applyStyleProps, compileStyleProps, displayProps, radiusProps, sizingProps, spacingProps } from '../system';
-import type { Size, Status } from '../types';
+import type { FieldLabelPlacement, Size, Status } from '../types';
 import { BasicEngine } from './BasicEngine';
 import { collectItems, optionsFromItems } from './collectItems';
 import type { SelectOption } from './collectItems';
@@ -150,8 +151,9 @@ export interface SelectSlotProps {
 
 /**
  * Props shared by single and multiple selection. Spacing and sizing style props apply to the root; radius props
- * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet
- * (`inline-flex`, or `flex` with `fullWidth`) and is ignored if passed.
+ * apply to the wrapper. From the display group only `overflow` is accepted: `display` is fixed by the stylesheet.
+ * The root uses flex layout for `top` and `notched` labels and grid layout for `inline` labels, and is inline-level
+ * unless `fullWidth` is set.
  */
 interface SelectBaseProps
   extends
@@ -176,6 +178,15 @@ interface SelectBaseProps
   /** Visual status. `error` also sets `aria-invalid` on the trigger. */
   status?: Status;
   fullWidth?: boolean;
+  /**
+   * Where the visible label sits: above the control (`top`), in its top border (`notched`), or beside it on the start
+   * side (`inline`). Defaults to `top`, which is also used when there is no visible label.
+   *
+   * A `notched` label is clipped with an ellipsis when it is too long for the field, so use plain text. A status
+   * colours a `notched` label and its focus border. Clicking a `notched` label opens the list, like the rest of the
+   * control; a `top` label only names it.
+   */
+  labelPlacement?: FieldLabelPlacement;
   /** Control height and text size. The popup text and row height follow it; `md` keeps Menu's default density. */
   size?: Size;
   required?: boolean;
@@ -615,6 +626,7 @@ interface SelectFieldRootProps {
   size: Size;
   status: Status | undefined;
   fullWidth: boolean | undefined;
+  labelPlacement: FieldLabelPlacement;
   children: ReactNode;
 }
 
@@ -631,9 +643,15 @@ function SelectFieldRoot({
   size,
   status,
   fullWidth,
+  labelPlacement,
   children,
 }: SelectFieldRootProps): ReactElement {
-  const dataProps = { 'data-size': size, 'data-status': status, 'data-full-width': fullWidth || undefined };
+  const dataProps = {
+    'data-size': size,
+    'data-status': status,
+    'data-full-width': fullWidth || undefined,
+    'data-label-placement': labelPlacement,
+  };
   if (nested) {
     return (
       <div className={className} style={style} data-disabled={disabled || undefined} {...dataProps}>
@@ -650,6 +668,7 @@ function SelectFieldRoot({
 
 function SelectRoot({
   label,
+  labelPlacement = 'top',
   helperText,
   status: statusProp,
   fullWidth,
@@ -710,8 +729,10 @@ function SelectRoot({
     disabled: disabledProp,
     required: requiredProp,
   });
+  const hasLabel = hasFieldLabel(label);
   // Without its own label the select defers its label and helper text to the enclosing FormControl.
-  const nested = inFormControl && !hasContent(label);
+  const nested = inFormControl && !hasLabel;
+  const effectiveLabelPlacement = hasLabel ? labelPlacement : 'top';
   const isMultiple = multiple === true;
   // Only the search engine virtualizes; a basic-mode caller that bypasses the types still gets its full list.
   const isVirtualized = virtualized && searchable === true;
@@ -736,8 +757,9 @@ function SelectRoot({
       ...styleParts.domProps,
       id: id ?? generatedId,
     },
-    label,
+    label: hasLabel ? label : undefined,
     labelId,
+    labelPlacement: effectiveLabelPlacement,
     helperText: nested ? undefined : helperText,
     placeholder,
     icon,
@@ -791,6 +813,7 @@ function SelectRoot({
       size={size}
       status={status}
       fullWidth={fullWidth}
+      labelPlacement={effectiveLabelPlacement}
     >
       <Engine {...engineProps} />
     </SelectFieldRoot>

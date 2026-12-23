@@ -11,7 +11,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import type { Story } from '@ladle/react';
+import type { Meta, StoryFn } from '@storybook/react';
 import type { ComponentType, SVGProps } from 'react';
 
 import * as Icons from '.';
@@ -27,7 +27,13 @@ const itemStyle = { display: 'flex', alignItems: 'center', gap: '0.5rem' };
 const iconStyle = { fontSize: '1.25rem' };
 const labelStyle = { fontSize: '0.75rem' };
 
-export const Gallery: Story = () => (
+const meta: Meta = {
+  title: 'Next/Primitives/Icon/FontAwesomeIcons',
+};
+
+export default meta;
+
+export const Gallery: StoryFn = () => (
   <div style={galleryStyle}>
     {icons.map(([name, Icon]) => (
       <div key={name} style={itemStyle}>
