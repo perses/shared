@@ -11,12 +11,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import { ELECTRICITY_UNIT_CONFIG } from './electricity';
+import { FREQUENCY_UNIT_CONFIG } from './frequency';
+
 /**
  * Optional display override on standard formats.
  * `unit` remains the stable key (multi-axis, maps, UI config);
  * `customLabel` only changes the text shown after the scaled quantity.
  *
- * Data sizes (bytes/bits): keep SI/IEC scale (Ki, Mi, K, M, …) and replace the
+ * Data sizes, electricity, and frequency: keep SI/IEC scale (Ki, Mi, K, M, …) and replace the
  * base unit — e.g. "1.46 KiB" + "prout" → "1.46 Ki prout" (not "gigaprout").
  * Dates stay untouched (structured timestamps).
  */
@@ -51,6 +54,10 @@ const DATA_SIZE_UNITS = new Set([
   'bits/sec',
   'decbits/sec',
 ]);
+
+const SI_SYMBOLS = new Map(
+  Object.entries({ ...ELECTRICITY_UNIT_CONFIG, ...FREQUENCY_UNIT_CONFIG }).map(([key, config]) => [key, config.symbol]),
+);
 
 const CURRENCY_UNITS = new Set([
   'usd',
@@ -115,6 +122,12 @@ export function applyCustomLabel(formatted: string, customLabel?: string, unit?:
 
   if (unit && DATA_SIZE_UNITS.has(unit)) {
     return applyDataSizeCustomLabel(formatted, label);
+  }
+
+  const symbol = unit && SI_SYMBOLS.get(unit);
+  if (symbol && formatted.endsWith(symbol)) {
+    // Replace the base symbol while preserving the formatted quantity and its SI prefix.
+    return `${formatted.slice(0, -symbol.length).trimEnd()} ${label}`;
   }
 
   if (unit && CURRENCY_UNITS.has(unit)) {
