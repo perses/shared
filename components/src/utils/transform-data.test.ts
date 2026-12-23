@@ -212,6 +212,27 @@ describe('Merge Indexed Columns Transform', () => {
 });
 
 describe('Join By Column Transform', () => {
+  const join: Transform = { kind: 'JoinByColumnValue', spec: { columns: ['job', 'host'] } };
+
+  test('joins by configured columns regardless of field order', () => {
+    const rows = [
+      { job: 'api', host: 'prod', cpu: 1 },
+      { host: 'prod', job: 'api', mem: 2 },
+      { host: 'api', job: 'prod', mem: 3 },
+    ];
+
+    expect(transformData(rows, [join])).toEqual([
+      { job: 'api', host: 'prod', cpu: 1, mem: 2 },
+      { job: 'prod', host: 'api', mem: 3 },
+    ]);
+  });
+
+  test('keeps embedded delimiters and missing key positions distinct', () => {
+    const rows = [{ job: 'a|b', host: 'c' }, { job: 'a', host: 'b|c' }, { job: 'api' }, { host: 'api' }];
+
+    expect(transformData(rows, [join])).toEqual(rows);
+  });
+
   test('output should contain one row if column does not exist', () => {
     const input = generateMockFlattenQueriesResult();
 
