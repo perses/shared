@@ -34,3 +34,46 @@ export function isTagLink(link: Link | TaggableLink): boolean {
 export function isURLLink(link: Link): link is URLLink {
   return !isTagLink(link);
 }
+
+/** Any link being edited, including a draft between kinds. */
+interface LinkDraft {
+  name?: string;
+  tooltip?: string;
+  url?: string;
+  tags?: readonly string[] | null;
+  renderVariables?: boolean;
+  targetBlank?: boolean;
+  keepTime?: boolean;
+  includeVariables?: boolean;
+  placement?: Link['placement'];
+}
+
+/**
+ * Converts a link to a URL link, keeping the fields both kinds share and dropping the tags.
+ * `defaults` fills the URL-only options the link leaves unset.
+ */
+export function toURLLink(link: LinkDraft, defaults: Pick<URLLink, 'renderVariables' | 'targetBlank'> = {}): URLLink {
+  return {
+    name: link.name,
+    tooltip: link.tooltip,
+    url: link.url ?? '',
+    renderVariables: link.renderVariables ?? defaults.renderVariables,
+    targetBlank: link.targetBlank ?? defaults.targetBlank,
+    keepTime: link.keepTime,
+    includeVariables: link.includeVariables,
+    placement: link.placement,
+  };
+}
+
+/** Converts a link to a tag link, keeping the fields both kinds share and dropping the URL options. */
+export function toTagLink(link: LinkDraft): TagLink {
+  return {
+    name: link.name ?? '',
+    tooltip: link.tooltip,
+    tags: [...(link.tags ?? [])],
+    targetBlank: link.targetBlank,
+    keepTime: link.keepTime,
+    includeVariables: link.includeVariables,
+    placement: link.placement,
+  };
+}

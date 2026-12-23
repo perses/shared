@@ -32,7 +32,14 @@ import {
   Select,
   TextField,
 } from '@mui/material';
-import { InfoTooltip, LinkEditorForm } from '@perses-dev/components';
+import {
+  InfoTooltip,
+  LinkEditorCheckboxRow,
+  LinkStateCheckboxes,
+  toTagLink,
+  toURLLink,
+  URLLinkEditor,
+} from '@perses-dev/components';
 import type { FormEditorHandle } from '@perses-dev/components';
 import type { Link } from '@perses-dev/spec';
 import ArrowDown from 'mdi-material-ui/ArrowDown';
@@ -66,13 +73,10 @@ interface LinkRow {
   link: DashboardLink;
 }
 
-const DEFAULT_LINK: Link = {
-  url: '',
-  name: '',
-  tooltip: '',
-  renderVariables: true,
-  targetBlank: true,
-};
+// New dashboard links, and links switched to the URL kind, render variables and open in a new tab by default.
+const URL_LINK_DEFAULTS = { renderVariables: true, targetBlank: true };
+
+const DEFAULT_LINK: Link = { url: '', name: '', tooltip: '', ...URL_LINK_DEFAULTS };
 
 export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
   { links: initialLinks, onChange, onCancel }: DashboardLinksEditorProps,
@@ -170,30 +174,8 @@ export const DashboardLinksEditor = forwardRef(function DashboardLinksEditor(
       if (!row) {
         return;
       }
-      const link = row.link;
       row.kind = kind;
-      if (kind === 'tags') {
-        row.link = {
-          name: link.name,
-          tooltip: link.tooltip,
-          tags: link.tags ?? [],
-          targetBlank: link.targetBlank,
-          keepTime: link.keepTime,
-          includeVariables: link.includeVariables,
-          placement: link.placement,
-        };
-        return;
-      }
-      row.link = {
-        name: link.name,
-        tooltip: link.tooltip,
-        url: link.url ?? '',
-        renderVariables: link.renderVariables ?? true,
-        targetBlank: link.targetBlank ?? true,
-        keepTime: link.keepTime,
-        includeVariables: link.includeVariables,
-        placement: link.placement,
-      };
+      row.link = kind === 'tags' ? toTagLink(row.link) : toURLLink(row.link, URL_LINK_DEFAULTS);
     });
   };
 
@@ -363,39 +345,15 @@ function LinkTableRow({
               {tagMode ? (
                 <TagLinkFields link={link} onUpdate={onUpdate} />
               ) : (
-                <>
-                  <LinkEditorForm
-                    mode="modalEmbedded"
-                    url={{
-                      value: link.url ?? '',
-                      label: 'URL',
-                      error: { hasError: urlMissing, helperText: urlMissing ? 'URL is required' : undefined },
-                      placeholder: 'https://example.com/dashboard?var=$variable',
-                      onChange: (url) => onUpdate({ ...link, url, tags: undefined }),
-                    }}
-                    name={{
-                      value: link.name ?? '',
-                      label: 'Display Name',
-                      onChange: (name) => onUpdate({ ...link, name }),
-                    }}
-                    tooltip={{
-                      value: link.tooltip ?? '',
-                      label: 'Tooltip',
-                      onChange: (tooltip) => onUpdate({ ...link, tooltip }),
-                    }}
-                    renderVariables={{
-                      value: link.renderVariables ?? true,
-                      label: 'Replace variables in URL',
-                      onChange: (renderVariables) => onUpdate({ ...link, renderVariables }),
-                    }}
-                    newTabOpen={{
-                      value: link.targetBlank ?? true,
-                      label: 'Open in new tab',
-                      onChange: (targetBlank) => onUpdate({ ...link, targetBlank }),
-                    }}
-                  />
-                  <LinkStateFields link={link} onUpdate={onUpdate} />
-                </>
+                <URLLinkEditor
+                  link={link}
+                  urlError={urlMissing ? 'URL is required' : undefined}
+                  urlPlaceholder="https://example.com/dashboard?var=$variable"
+                  nameLabel="Display Name"
+                  renderVariablesLabel="Replace variables in URL"
+                  defaults={URL_LINK_DEFAULTS}
+                  onChange={onUpdate}
+                />
               )}
             </Box>
           </Collapse>
@@ -421,15 +379,6 @@ function TagLinkFields({
   return (
     <Stack gap={2}>
       <TextField
-        label="Display Name"
-        required
-        fullWidth
-        value={link.name ?? ''}
-        error={nameMissing}
-        helperText={nameMissing ? 'Name is required' : undefined}
-        onChange={(event) => onUpdate({ ...link, name: event.target.value })}
-      />
-      <TextField
         label="Tags"
         required
         fullWidth
@@ -452,53 +401,35 @@ function TagLinkFields({
           });
         }}
       />
-      <TextField
-        label="Tooltip"
-        fullWidth
-        value={link.tooltip ?? ''}
-        onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
-      />
-      <FormControlLabel
-        label="Open in new tab"
-        control={
-          <Checkbox
-            checked={link.targetBlank === true}
-            onChange={(event) => onUpdate({ ...link, targetBlank: event.target.checked })}
-          />
-        }
-      />
-      <LinkStateFields link={link} onUpdate={onUpdate} />
-    </Stack>
-  );
-}
-
-function LinkStateFields({
-  link,
-  onUpdate,
-}: {
-  link: DashboardLink;
-  onUpdate: (link: DashboardLink) => void;
-}): ReactElement {
-  return (
-    <Stack direction="row" gap={1}>
-      <FormControlLabel
-        label="Keep current time range"
-        control={
-          <Checkbox
-            checked={link.keepTime === true}
-            onChange={(event) => onUpdate({ ...link, keepTime: event.target.checked })}
-          />
-        }
-      />
-      <FormControlLabel
-        label="Include current variables"
-        control={
-          <Checkbox
-            checked={link.includeVariables === true}
-            onChange={(event) => onUpdate({ ...link, includeVariables: event.target.checked })}
-          />
-        }
-      />
+      <Stack direction="row" gap={1}>
+        <TextField
+          label="Display Name"
+          required
+          sx={{ flex: 1, minWidth: 0 }}
+          value={link.name ?? ''}
+          error={nameMissing}
+          helperText={nameMissing ? 'Name is required' : undefined}
+          onChange={(event) => onUpdate({ ...link, name: event.target.value })}
+        />
+        <TextField
+          label="Tooltip"
+          sx={{ flex: 1, minWidth: 0 }}
+          value={link.tooltip ?? ''}
+          onChange={(event) => onUpdate({ ...link, tooltip: event.target.value })}
+        />
+      </Stack>
+      <LinkEditorCheckboxRow>
+        <FormControlLabel
+          label="Open in new tab"
+          control={
+            <Checkbox
+              checked={link.targetBlank === true}
+              onChange={(event) => onUpdate({ ...link, targetBlank: event.target.checked })}
+            />
+          }
+        />
+        <LinkStateCheckboxes link={link} onChange={onUpdate} />
+      </LinkEditorCheckboxRow>
     </Stack>
   );
 }

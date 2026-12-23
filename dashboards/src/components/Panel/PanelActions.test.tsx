@@ -97,6 +97,29 @@ function RerenderHarness(): ReactElement {
 }
 
 describe('PanelActions links menu', () => {
+  it('only shows links with omitted or explicit header placement', async () => {
+    const links: Link[] = [
+      { url: 'https://example.com/default', name: 'Default header link' },
+      { url: 'https://example.com/data', name: 'Data link', placement: 'data' },
+      { url: 'https://example.com/header', name: 'Explicit header link', placement: 'header' },
+    ];
+    renderActions(<PanelActions descriptionTooltipId="d" links={links} queryResults={[]} showIcons="always" />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Panel-links' }));
+
+    expect(await screen.findByRole('menuitem', { name: 'Default header link' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Explicit header link' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Data link' })).not.toBeInTheDocument();
+  });
+
+  it('does not render a link action when all links are placed on panel data', () => {
+    const links: Link[] = [{ url: 'https://example.com/data', name: 'Data link', placement: 'data' }];
+    renderActions(<PanelActions descriptionTooltipId="d" links={links} queryResults={[]} showIcons="always" />);
+
+    expect(screen.queryByRole('link', { name: 'Data link' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Panel-links' })).not.toBeInTheDocument();
+  });
+
   it('stays open when panel actions rerender', async () => {
     renderActions(<RerenderHarness />);
 
