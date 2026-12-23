@@ -11,6 +11,30 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+function getJsonErrorMessage(json: unknown): string | undefined {
+  if (typeof json !== 'object' || json === null) {
+    return undefined;
+  }
+
+  const record = json as Record<string, unknown>;
+  if (typeof record.error === 'string' && record.error.length > 0) {
+    return record.error;
+  }
+
+  if (typeof record.error === 'object' && record.error !== null) {
+    const nestedMessage = (record.error as Record<string, unknown>).message;
+    if (typeof nestedMessage === 'string' && nestedMessage.length > 0) {
+      return nestedMessage;
+    }
+  }
+
+  if (typeof record.message === 'string' && record.message.length > 0) {
+    return record.message;
+  }
+
+  return undefined;
+}
+
 /**
  * Calls `globalThis.fetch` and determines which type of error to show for non-200 responses.
  */
@@ -19,12 +43,16 @@ export async function fetch(...args: Parameters<typeof globalThis.fetch>): Promi
   if (response.ok === false) {
     const contentType = response.headers.get('content-type');
     if (contentType?.includes('application/json')) {
-      const json = await response.clone().json();
-      if (json.error) {
-        throw new UserFriendlyError(json.error, response.status);
-      }
-      if (json.message) {
-        throw new UserFriendlyError(json.message, response.status);
+      try {
+        const json: unknown = await response.clone().json();
+        const errorMessage = getJsonErrorMessage(json);
+        if (errorMessage) {
+          throw new UserFriendlyError(errorMessage, response.status);
+        }
+      } catch (err) {
+        if (err instanceof UserFriendlyError) {
+          throw err;
+        }
       }
     }
 
