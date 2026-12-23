@@ -11,14 +11,14 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { TimeRangeProviderBasic } from '@perses-dev/plugin-system';
+import { TimeRangeProviderBasic, useVariableValues } from '@perses-dev/plugin-system';
 import type { ListVariableDefinition, VariableDefinition } from '@perses-dev/spec';
 import { DEFAULT_ALL_VALUE } from '@perses-dev/spec';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 
-import { VariableProvider, useVariableDefinitionStates } from '../../context';
+import { VariableProvider, useVariableDefinitionActions, useVariableDefinitionStates } from '../../context';
 import { renderWithContext } from '../../test';
 import { Variable } from './Variable';
 
@@ -65,6 +65,13 @@ function renderVariable(
   );
 }
 
+/** The value given to consumers, with the All value expanded into every option. */
+function ExpandedValue({ name }: { name: string }): ReactElement {
+  const value = useVariableValues([name])[name]?.value;
+  return <output data-testid="expanded">{JSON.stringify(value ?? null)}</output>;
+}
+
+const expandedValue = (): unknown => JSON.parse(screen.getByTestId('expanded').textContent ?? 'null');
 const currentValue = (): unknown => JSON.parse(screen.getByTestId('value').textContent ?? 'null');
 const expectValue = (expected: unknown): Promise<void> => waitFor(() => expect(currentValue()).toEqual(expected));
 const selectAll = (): HTMLElement => screen.getByRole('option', { name: /^Select all/ });
@@ -240,6 +247,31 @@ describe('Variable', () => {
       pick(screen.getByRole('option', { name: 'All' }));
 
       await expectValue(DEFAULT_ALL_VALUE);
+    });
+
+    it('still expands the All value into every option after the variable definitions are set again', async () => {
+      const definition = listVariable({ allowMultiple: true, allowAllValue: true });
+      function ApplyDefinitions(): ReactElement {
+        const { setVariableDefinitions } = useVariableDefinitionActions();
+        return <button onClick={() => setVariableDefinitions([{ ...definition }])}>apply</button>;
+      }
+      renderWithContext(
+        <TimeRangeProviderBasic initialTimeRange={{ pastDuration: '30m' }}>
+          <VariableProvider
+            initialVariableDefinitions={[definition]}
+            initialVariableValues={{ region: DEFAULT_ALL_VALUE }}
+          >
+            <Variable name="region" />
+            <ExpandedValue name="region" />
+            <ApplyDefinitions />
+          </VariableProvider>
+        </TimeRangeProviderBasic>,
+      );
+      await waitFor(() => expect(expandedValue()).toEqual(REGIONS));
+
+      await userEvent.click(screen.getByRole('button', { name: 'apply' }));
+
+      await waitFor(() => expect(expandedValue()).toEqual(REGIONS));
     });
 
     it('swaps the All option for the concrete options once one of them is picked', async () => {
