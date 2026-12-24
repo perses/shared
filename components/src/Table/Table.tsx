@@ -15,6 +15,7 @@ import { Stack, useTheme } from '@mui/material';
 import type {
   ColumnDef,
   ColumnVisibilityState,
+  PaginationState,
   ExpandedState,
   OnChangeFn,
   Row,
@@ -137,6 +138,14 @@ export function Table<TableData extends RowData>({
     [handleRowSelectionEvent],
   );
 
+  // Pagination is controlled by the parent. TanStack resets the page index to 0
+  // when the data, filters or sorting change, so forward that change to keep the
+  // parent's pagination in sync and avoid landing on an empty page.
+  const handlePaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    if (!pagination) return;
+    onPaginationChange?.(typeof updater === 'function' ? updater(pagination) : updater);
+  };
+
   const handleSortingChange: OnChangeFn<SortingState> = (sortingUpdater) => {
     const newSorting = typeof sortingUpdater === 'function' ? sortingUpdater(sorting) : sortingUpdater;
     onSortingChange?.(newSorting);
@@ -217,6 +226,7 @@ export function Table<TableData extends RowData>({
     enableRowSelection: !!checkboxSelection,
     onRowSelectionChange: handleRowSelectionChange,
     onSortingChange: handleSortingChange,
+    onPaginationChange: handlePaginationChange,
     onColumnVisibilityChange: setColumnVisibility,
     getSubRows: getSubRows,
     // For now, defaulting to sort by descending first. We can expose the ability
