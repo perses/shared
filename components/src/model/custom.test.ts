@@ -34,6 +34,11 @@ describe('supportsCustomLabel', () => {
 });
 
 describe('applyCustomLabel', () => {
+  it('preserves SI prefixes when replacing the base symbol', () => {
+    expect(applyCustomLabel('25 mA', 'load', 'amperes')).toBe('25 m load');
+    expect(applyCustomLabel('50 kHz', 'cycles/s', 'hertz')).toBe('50 k cycles/s');
+  });
+
   it('replaces spaced unit suffix', () => {
     expect(applyCustomLabel('1.5K ops/sec', 'pnr/mn', 'ops/sec')).toBe('1.5K pnr/mn');
   });

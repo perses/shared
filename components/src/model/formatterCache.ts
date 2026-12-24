@@ -12,7 +12,7 @@
 // limitations under the License.
 
 type FormatFn = (value: number | bigint) => string;
-type InputType = 'time' | 'temperature' | 'bytes' | 'bits' | 'decimal' | 'currency' | 'percent' | 'throughput';
+type InputType = 'time' | 'temperature' | 'bytes' | 'bits' | 'decimal' | 'currency' | 'percent' | 'throughput' | 'si';
 type Locals = 'en-US' | 'en-GB';
 
 /**
@@ -37,10 +37,12 @@ const BYTES_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
 const CURRENCY_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
 const PERCENT_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
 const TEMPERATURE_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
+const SI_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
 const THROUGHPUT_FORMATTER_CACHE = new Map<string, Intl.NumberFormat>();
 
 const ALL_FORMATTERS: Map<InputType, Map<string, Intl.NumberFormat>> = new Map([
   ['time', TIME_FORMATTER_CACHE],
+  ['si', SI_FORMATTER_CACHE],
   ['decimal', DECIMAL_FORMATTER_CACHE],
   ['bits', BITS_FORMATTER_CACHE],
   ['bytes', BYTES_FORMATTER_CACHE],
