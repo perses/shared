@@ -15,6 +15,7 @@ import { Stack, useTheme } from '@mui/material';
 import type {
   ColumnDef,
   ColumnVisibilityState,
+  PaginationState,
   ExpandedState,
   OnChangeFn,
   Row,
@@ -25,7 +26,7 @@ import type {
 } from '@tanstack/react-table';
 import { useTable } from '@tanstack/react-table';
 import type { ReactElement } from 'react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { useFuzzySearch } from './hooks/useFuzzySearch';
 import type { TableProps, TableFeatures } from './model/table-model';
@@ -137,6 +138,14 @@ export function Table<TableData extends RowData>({
     [handleRowSelectionEvent],
   );
 
+  // Pagination is controlled by the parent. TanStack resets the page index to 0
+  // when the data, filters or sorting change, so forward that change to keep the
+  // parent's pagination in sync and avoid landing on an empty page.
+  const handlePaginationChange: OnChangeFn<PaginationState> = (updater) => {
+    if (!pagination) return;
+    onPaginationChange?.(typeof updater === 'function' ? updater(pagination) : updater);
+  };
+
   const handleSortingChange: OnChangeFn<SortingState> = (sortingUpdater) => {
     const newSorting = typeof sortingUpdater === 'function' ? sortingUpdater(sorting) : sortingUpdater;
     onSortingChange?.(newSorting);
@@ -205,15 +214,6 @@ export function Table<TableData extends RowData>({
     return initTableColumns;
   }, [columns, defaultColumnConfig, hasItemActions, checkboxSelection, actionsColumn, checkboxColumn]);
 
-  // Pagination is controlled by the parent. When filtering or a data change
-  // leaves the current page past the last page with results, remember that page
-  // and show the last page that still has results until the parent catches up.
-  const [pageClamp, setPageClamp] = useState<{ fromPageIndex: number; toPageIndex: number }>();
-  const effectivePagination = useMemo(() => {
-    if (!pagination || pageClamp?.fromPageIndex !== pagination.pageIndex) return pagination;
-    return { ...pagination, pageIndex: pageClamp.toPageIndex };
-  }, [pagination, pageClamp]);
-
   const table = useTable({
     features: TABLE_FEATURES,
     ...fuzzySearchOptions,
@@ -222,10 +222,11 @@ export function Table<TableData extends RowData>({
     getRowId: getRowId,
     // manualPagination: true disables the paginated row model for this render,
     // allowing switching between paginated and unpaginated at runtime.
-    manualPagination: !effectivePagination,
+    manualPagination: !pagination,
     enableRowSelection: !!checkboxSelection,
     onRowSelectionChange: handleRowSelectionChange,
     onSortingChange: handleSortingChange,
+    onPaginationChange: handlePaginationChange,
     onColumnVisibilityChange: setColumnVisibility,
     getSubRows: getSubRows,
     // For now, defaulting to sort by descending first. We can expose the ability
@@ -238,27 +239,10 @@ export function Table<TableData extends RowData>({
       sorting,
       globalFilter: tableToolbarConfig?.isSearchEnabled ? globalFilter : undefined,
       columnVisibility,
-      ...(effectivePagination ? { pagination: effectivePagination } : {}),
+      ...(pagination ? { pagination } : {}),
       expanded,
     },
   });
-
-  const pageCount = pagination ? table.getPageCount() : 0;
-  const lastPageIndex = Math.max(pageCount - 1, 0);
-  const isPageOutOfRange = !!effectivePagination && effectivePagination.pageIndex > lastPageIndex;
-
-  if (pagination && isPageOutOfRange && pageClamp?.toPageIndex !== lastPageIndex) {
-    // Adjusting state during render makes React re-render with the clamped page
-    // before anything is shown.
-    setPageClamp({ fromPageIndex: pagination.pageIndex, toPageIndex: lastPageIndex });
-  } else if (pageClamp && pagination?.pageIndex !== pageClamp.fromPageIndex) {
-    setPageClamp(undefined);
-  }
-
-  useEffect(() => {
-    if (!pageClamp || !pagination || pagination.pageIndex !== pageClamp.fromPageIndex) return;
-    onPaginationChange?.({ pageIndex: pageClamp.toPageIndex, pageSize: pagination.pageSize });
-  }, [pageClamp, pagination, onPaginationChange]);
 
   // Use the row's stable core table rather than `table`, whose identity changes
   // with every state update and would otherwise remount all virtualized rows.
@@ -279,7 +263,7 @@ export function Table<TableData extends RowData>({
       onRowClick={handleRowClick}
       table={table}
       cellConfigs={cellConfigs}
-      pagination={effectivePagination}
+      pagination={pagination}
       onPaginationChange={onPaginationChange}
       toolbarConfig={{
         isSearchEnabled: tableToolbarConfig?.isSearchEnabled,

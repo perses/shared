@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import type { PaginationState } from '@tanstack/react-table';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
@@ -76,18 +76,18 @@ const goToNextPage = async (): Promise<void> => {
 };
 
 describe('table pagination', () => {
-  test('moves to the last page with results when the data shrinks below the current page', async () => {
+  test('resets to the first page when the data shrinks below the current page', async () => {
     const { rerender } = render(<PaginatedTable />);
     await goToNextPage();
     await goToNextPage();
     expect(getPageIndex()).toBe('2');
 
-    // 12 rows => 2 pages, so page index 1 is the last page.
+    // 12 rows => 2 pages, but the table resets to the first page.
     rerender(<PaginatedTable data={DATA.slice(0, 12)} />);
 
-    expect(getPageIndex()).toBe('1');
-    expect(screen.getByText('beta 10')).toBeInTheDocument();
-    expect(screen.getByText('beta 11')).toBeInTheDocument();
+    await waitFor(() => expect(getPageIndex()).toBe('0'));
+    expect(screen.getByText('alpha 0')).toBeInTheDocument();
+    expect(screen.getByText('alpha 4')).toBeInTheDocument();
   });
 
   test('moves to the first page when the search leaves a single page of results', async () => {
@@ -102,7 +102,7 @@ describe('table pagination', () => {
     expect(screen.getByText('alpha 4')).toBeInTheDocument();
   });
 
-  test('moves to the last page with results when a column filter shrinks the results', async () => {
+  test('resets to the first page when a column filter shrinks the results', async () => {
     render(<PaginatedTable />);
     await goToNextPage();
     await goToNextPage();
@@ -115,25 +115,33 @@ describe('table pagination', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: 'inactive' }));
 
     await userEvent.keyboard('{Escape}');
-    expect(getPageIndex()).toBe('1');
+    await waitFor(() => expect(getPageIndex()).toBe('0'));
     expect(screen.getAllByRole('row').map((row) => row.textContent)).toEqual(
-      expect.arrayContaining([expect.stringContaining('beta 22')]),
+      expect.arrayContaining([expect.stringContaining('beta 12')]),
     );
   });
 
-  test('keeps the current page when it is still within range', async () => {
-    const onPaginationChange = vi.fn();
-    const { rerender } = render(<PaginatedTable onPaginationChange={onPaginationChange} />);
+  test('resets to the first page when the data changes even if the current page is still within range', async () => {
+    const { rerender } = render(<PaginatedTable />);
     await goToNextPage();
     expect(getPageIndex()).toBe('1');
-    onPaginationChange.mockClear();
 
-    // 15 rows => 2 pages, page index 1 is still valid.
-    rerender(<PaginatedTable data={DATA.slice(0, 15)} onPaginationChange={onPaginationChange} />);
+    // 15 rows => 2 pages, page index 1 is still valid, but a data change resets the page.
+    rerender(<PaginatedTable data={DATA.slice(0, 15)} />);
 
-    expect(getPageIndex()).toBe('1');
-    expect(onPaginationChange).not.toHaveBeenCalled();
-    expect(screen.getByText('beta 10')).toBeInTheDocument();
+    await waitFor(() => expect(getPageIndex()).toBe('0'));
+    expect(screen.getByText('alpha 0')).toBeInTheDocument();
+  });
+
+  test('keeps the current page and page size when moving between pages', async () => {
+    const onPaginationChange = vi.fn();
+    render(<PaginatedTable onPaginationChange={onPaginationChange} />);
+    await goToNextPage();
+    await goToNextPage();
+
+    expect(getPageIndex()).toBe('2');
+    expect(onPaginationChange).toHaveBeenLastCalledWith({ pageIndex: 2, pageSize: 10 });
+    expect(screen.getByText('beta 20')).toBeInTheDocument();
   });
 
   test('goes to page 0 when there are no results left', async () => {
