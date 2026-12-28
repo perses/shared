@@ -272,4 +272,22 @@ describe('persesColumnToTanstackColumn', () => {
     ];
     expect(persesColumnsToTanstackColumns(persesColumns)).toMatchSnapshot();
   });
+
+  test('supports dotted flat keys, nested paths, and primitive properties like string length', () => {
+    const tanstackColumns = persesColumnsToTanstackColumns([
+      { accessorKey: 'k8s.node', header: 'Node' },
+      { accessorKey: 'data.name', header: 'Name' },
+      { accessorKey: 'data.name.length', header: 'Name Length' },
+      { accessorKey: 'missing.nested.path', header: 'Missing' },
+    ]);
+
+    const row = { 'k8s.node': 'node-1', data: { name: 'worker-1' } };
+    const getAccessor = (idx: number) =>
+      (tanstackColumns[idx] as { accessorFn?: (r: unknown) => unknown }).accessorFn;
+
+    expect(getAccessor(0)?.(row)).toBe('node-1');
+    expect(getAccessor(1)?.(row)).toBe('worker-1');
+    expect(getAccessor(2)?.(row)).toBe(8);
+    expect(getAccessor(3)?.(row)).toBeUndefined();
+  });
 });
