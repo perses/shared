@@ -198,6 +198,19 @@ export const escapeCsvValue = (value: unknown): string => {
   return stringValue;
 };
 
+/**
+ * Several series can end up with the same column name: same legend in two queries, or names that only differ by what
+ * `sanitizeColumnName` replaces or truncates. A suffix keeps one column per series.
+ */
+const getUniqueColumnName = (name: string, usedNames: Set<string>): string => {
+  let uniqueName = name;
+  for (let suffix = 2; usedNames.has(uniqueName); suffix++) {
+    uniqueName = `${name}_${suffix}`;
+  }
+  usedNames.add(uniqueName);
+  return uniqueName;
+};
+
 export interface ExportDataOptions {
   data: ExportableData;
 }
@@ -211,6 +224,7 @@ export const exportDataAsCSV = ({ data }: ExportDataOptions): Blob => {
   let csvString = '';
   const result: Record<string, Record<string, unknown>> = {};
   const seriesInfo: Array<{ legendName: string; columnName: string; originalName: string }> = [];
+  const usedColumnNames = new Set<string>();
   let validSeriesCount = 0;
 
   for (let i = 0; i < data.series.length; i++) {
@@ -229,7 +243,7 @@ export const exportDataAsCSV = ({ data }: ExportDataOptions): Blob => {
 
     const currentSeriesInfo = {
       legendName,
-      columnName: columnName || `Series_${i + 1}`,
+      columnName: getUniqueColumnName(columnName || `Series_${i + 1}`, usedColumnNames),
       originalName: series.name || '',
     };
 
