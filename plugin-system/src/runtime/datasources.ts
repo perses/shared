@@ -115,13 +115,16 @@ export function useListDatasourceSelectItems(
 }
 
 /**
- * Provides a convenience hook for getting a DatasourceClient for a given DatasourceSelector.
+ * Gets the client for the selector in the current project. While a new client loads, callers
+ * must wait for it before sending requests.
  */
 export function useDatasourceClient<Client>(selector: DatasourceSelector): UseQueryResult<Client> {
   const store = useDatasourceStore();
   return useQuery<Client>({
-    queryKey: ['getDatasourceClient', selector],
+    queryKey: ['getDatasourceClient', selector, store.project],
     queryFn: () => store.getDatasourceClient<Client>(selector),
+    // A host using keepPreviousData would otherwise send requests to the previous datasource.
+    placeholderData: undefined,
   });
 }
 
