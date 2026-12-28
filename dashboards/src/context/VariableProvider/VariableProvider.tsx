@@ -41,7 +41,12 @@ import { useStoreWithEqualityFn } from 'zustand/traditional';
 import type { ExternalVariableDefinition } from '../../model/VariableDefinition';
 import { hydrateVariableDefinitionStates } from './hydrationUtils';
 import { getInitalValuesFromQueryParameters, getURLQueryParamName, useVariableQueryParams } from './query-params';
-import { checkSavedDefaultVariableStatus, findVariableDefinitionByName, mergeVariableDefinitions } from './utils';
+import {
+  areVariableValuesEqual,
+  checkSavedDefaultVariableStatus,
+  findVariableDefinitionByName,
+  mergeVariableDefinitions,
+} from './utils';
 
 /**
  * This store is used to manipulate and read the definition of the variables and their state.
@@ -584,13 +589,6 @@ export function VariableProviderWithQueryParams({
       <PluginProvider builtinVariables={builtinVariables}>{children}</PluginProvider>
     </VariableDefinitionStoreContext.Provider>
   );
-}
-
-function areVariableValuesEqual(left: VariableValue, right: VariableValue): boolean {
-  if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-  }
-  return left === right;
 }
 
 function getVariableValueFromQueryParams(
