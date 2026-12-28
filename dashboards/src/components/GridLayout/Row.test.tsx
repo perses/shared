@@ -19,6 +19,7 @@ import { act, render } from '@testing-library/react';
 
 import { useViewPanelGroup } from '../../context';
 import type { PanelGroupDefinition, PanelGroupItemLayout } from '../../model';
+import { GridTitle } from './GridTitle';
 import { Row } from './Row';
 
 vi.mock('@snapgridjs/react', async (importOriginal) => ({
@@ -35,6 +36,7 @@ vi.mock('../../context', () => ({
   useRepeatVariableMaxValues: vi.fn(),
 }));
 vi.mock('./GridItemRenderer', () => ({ GridItemRenderer: vi.fn(() => null) }));
+vi.mock('./GridTitle', () => ({ GridTitle: vi.fn(() => null) }));
 
 function gridProps(): GridLayoutProps {
   const props = vi.mocked(SnapgridLayout).mock.lastCall?.[0];
@@ -124,5 +126,19 @@ describe('Row responsive editing', () => {
       expect.objectContaining({ x: 12, y: 0, w: 12 }),
     ]);
     expect(onLayoutChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Row collapse state', () => {
+  it('follows the collapse state when the panel group is edited', () => {
+    const group: PanelGroupDefinition = { ...groupDefinition, title: 'Group' };
+    const { rerender } = render(<Row panelGroupId={0} groupDefinition={group} />);
+    expect(vi.mocked(GridTitle).mock.lastCall?.[0].collapse?.isOpen).toBe(true);
+
+    rerender(<Row panelGroupId={0} groupDefinition={{ ...group, isCollapsed: true }} />);
+    expect(vi.mocked(GridTitle).mock.lastCall?.[0].collapse?.isOpen).toBe(false);
+
+    rerender(<Row panelGroupId={0} groupDefinition={{ ...group, isCollapsed: false }} />);
+    expect(vi.mocked(GridTitle).mock.lastCall?.[0].collapse?.isOpen).toBe(true);
   });
 });

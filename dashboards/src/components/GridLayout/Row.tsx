@@ -69,6 +69,12 @@ export function Row({
   const repeatVariableMaxValues = useRepeatVariableMaxValues();
 
   const [isOpen, setIsOpen] = useState(!groupDefinition.isCollapsed);
+  // The collapse state can be changed in the panel group editor: the group follows it without waiting for a reload
+  const [prevIsCollapsed, setPrevIsCollapsed] = useState(groupDefinition.isCollapsed);
+  if (prevIsCollapsed !== groupDefinition.isCollapsed) {
+    setPrevIsCollapsed(groupDefinition.isCollapsed);
+    setIsOpen(!groupDefinition.isCollapsed);
+  }
 
   const { expandedItemLayouts, repeatMeta } = useMemo(
     () =>
