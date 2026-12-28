@@ -12,7 +12,7 @@
 // limitations under the License.
 
 import type { VariableOption, VariableStateMap } from '@perses-dev/plugin-system';
-import { useAllVariableValues, usePlugin, usePlugins } from '@perses-dev/plugin-system';
+import { useAllVariableValues, usePlugin, usePlugins, useTimeRange } from '@perses-dev/plugin-system';
 import type { ListVariableDefinition, VariableDefinition } from '@perses-dev/spec';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
@@ -82,6 +82,14 @@ function makePluginQueryResult(
   } as UseQueryResult<VariablePlugin, Error>;
 }
 
+const MOCK_TIME_RANGE = vi.hoisted(
+  () =>
+    ({
+      absoluteTimeRange: { start: new Date('2023-01-01T00:00:00Z'), end: new Date('2023-01-02T00:00:00Z') },
+      refreshKey: 'refresh-key',
+    }) as unknown as ReturnType<typeof useTimeRange>,
+);
+
 vi.mock('../../runtime', async () => {
   const actual = await vi.importActual<typeof RuntimeModule>('../../runtime');
   return {
@@ -90,10 +98,7 @@ vi.mock('../../runtime', async () => {
     usePlugins: vi.fn(),
     useDatasourceStore: vi.fn().mockReturnValue({}),
     useAllVariableValues: vi.fn(),
-    useTimeRange: vi.fn().mockReturnValue({
-      absoluteTimeRange: { start: new Date('2023-01-01T00:00:00Z'), end: new Date('2023-01-02T00:00:00Z') },
-      refreshKey: 'refresh-key',
-    }),
+    useTimeRange: vi.fn().mockReturnValue(MOCK_TIME_RANGE),
   };
 });
 
@@ -189,6 +194,34 @@ describe('useListVariablePluginValues', () => {
       expectedCtx,
       expect.any(AbortSignal),
     );
+  });
+
+  it('keeps the options of the previous time range while the new ones load', async () => {
+    const options = [{ label: 'a', value: 'a' }];
+    const getVariableOptionsMock = vi
+      .fn()
+      .mockResolvedValueOnce({ data: options })
+      .mockReturnValueOnce(new Promise(() => {}));
+    vi.mocked(usePlugin).mockReturnValue(
+      makePluginQueryResult(makeVariablePlugin({ getVariableOptions: getVariableOptionsMock })),
+    );
+    vi.mocked(useAllVariableValues).mockReturnValue({});
+
+    const { result, rerender } = renderHookWithContext(() => useListVariablePluginValues(definition));
+    await waitFor(() => expect(result.current.data).toEqual(options));
+
+    try {
+      // A refresh of a relative time range moves it to now.
+      vi.mocked(useTimeRange).mockReturnValue({
+        absoluteTimeRange: { start: new Date('2023-01-01T00:01:00Z'), end: new Date('2023-01-02T00:01:00Z') },
+      } as ReturnType<typeof useTimeRange>);
+      rerender();
+
+      await waitFor(() => expect(getVariableOptionsMock).toHaveBeenCalledTimes(2));
+      expect(result.current).toMatchObject({ data: options, isPlaceholderData: true, isFetching: true });
+    } finally {
+      vi.mocked(useTimeRange).mockReturnValue(MOCK_TIME_RANGE);
+    }
   });
 });
 

@@ -177,6 +177,18 @@ describe('annotation query cache', () => {
     await waitFor(() => expect(getAnnotationData).toHaveBeenCalledTimes(4));
   });
 
+  it('keeps the annotations of the previous time range while the new ones load', async () => {
+    const { result, rerender } = renderHook(() => useAnnotations([definition])[0], { wrapper });
+    await waitFor(() => expect(result.current?.data).toEqual(data));
+    getAnnotationData.mockReturnValue(new Promise(() => {}));
+
+    runtime.timeRange = { ...runtime.timeRange, end: new Date('2026-01-03') };
+    rerender();
+
+    await waitFor(() => expect(getAnnotationData).toHaveBeenCalledTimes(2));
+    expect(result.current).toMatchObject({ data, isPlaceholderData: true, isFetching: true });
+  });
+
   it('participates in dashboard query refresh and updates every consumer', async () => {
     const { result } = renderHook(
       () => ({

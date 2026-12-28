@@ -12,12 +12,13 @@
 // limitations under the License.
 
 import type { AnnotationData, AnnotationSpec } from '@perses-dev/spec';
-import type { UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import type { QueryCache, UseQueryOptions, UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { AnnotationContext, AnnotationPlugin } from '../model';
 import { useDatasourceStore } from './datasources';
 import { usePlugin, usePlugins } from './plugin-registry';
+import { getDataAtOtherTimeRange } from './time-range-queries';
 import { useTimeRange } from './TimeRangeProvider';
 import { filterVariableStateMap, getVariableValuesKey } from './utils';
 import { useAllVariableValues } from './variables';
@@ -40,10 +41,12 @@ function getQueryOptions({
   plugin,
   definition,
   context,
+  queryCache,
 }: {
   plugin?: AnnotationPlugin;
   definition: AnnotationSpec;
   context: AnnotationContext;
+  queryCache: QueryCache;
 }): UseQueryOptions<AnnotationData[]> {
   const { variableState, absoluteTimeRange } = context;
   const dependencies = plugin?.dependsOn?.(definition.plugin.spec, context);
@@ -52,9 +55,12 @@ function getQueryOptions({
   // Only declared variable dependencies delay the query, like other query plugins.
   const waitToLoad = dependencies?.variables?.some((name) => variableState[name]?.loading) ?? false;
 
+  // ['annotation', spec] prefix: refreshed by TimeRangeProvider and invalidated by the annotation editor preview.
+  const queryKey = ['annotation', definition, absoluteTimeRange, variablesValueKey];
   return {
-    // ['annotation', spec] prefix: refreshed by TimeRangeProvider and invalidated by the annotation editor preview.
-    queryKey: ['annotation', definition, absoluteTimeRange, variablesValueKey],
+    queryKey,
+    // Keep showing the annotations of the previous time range, such as before a refresh, until the new ones arrive.
+    placeholderData: (): AnnotationData[] | undefined => getDataAtOtherTimeRange(queryCache, queryKey, [2]),
     enabled: plugin !== undefined && !waitToLoad,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
@@ -86,9 +92,11 @@ export function useAnnotations(definitions: AnnotationSpec[]): Array<UseQueryRes
     })),
   );
 
+  const queryCache = useQueryClient().getQueryCache();
+
   return useQueries({
     queries: definitions.map((definition, index) =>
-      getQueryOptions({ context, definition, plugin: pluginLoaderResponse[index]?.data }),
+      getQueryOptions({ context, definition, plugin: pluginLoaderResponse[index]?.data, queryCache }),
     ),
   });
 }
@@ -103,6 +111,7 @@ export function useAnnotationData(spec: AnnotationSpec): UseQueryResult<Annotati
     registry: spec.plugin.metadata?.registry,
   });
   const context = useAnnotationContext();
+  const queryCache = useQueryClient().getQueryCache();
 
-  return useQuery(getQueryOptions({ plugin, definition: spec, context }));
+  return useQuery(getQueryOptions({ plugin, definition: spec, context, queryCache }));
 }
