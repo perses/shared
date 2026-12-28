@@ -11,6 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+import escapeRegExp from 'lodash/escapeRegExp';
+
 import type { Transform } from '../model';
 
 /*
@@ -141,11 +143,11 @@ export function applyMergeIndexedColumnsTransform(
   column: string,
 ): Array<Record<string, unknown>> {
   const result: Array<Record<string, unknown>> = [];
+  // The column name is matched literally: it can contain regexp characters, like "count(*)" or "sum(bytes)"
+  const indexedColumnRegexp = new RegExp(`^${escapeRegExp(column)}( #\\d+)?$`);
 
   for (const entry of data) {
-    const indexedColumns = Object.keys(entry).filter((k) =>
-      new RegExp('^((' + column + ' #\\d+)|(' + column + '))$').test(k),
-    );
+    const indexedColumns = Object.keys(entry).filter((k) => indexedColumnRegexp.test(k));
     const indexedColumnValues: Record<string, unknown> = {};
 
     for (const indexedColumn of indexedColumns) {

@@ -451,3 +451,51 @@ describe('Join By Column Transform', () => {
     ]);
   });
 });
+
+describe('Column names with regexp characters', () => {
+  it('MergeIndexedColumns merges indexed columns named like "sum(bytes)"', () => {
+    const output = transformData(
+      [
+        { 'sum(bytes) #1': 1, host: 'a' },
+        { 'sum(bytes) #2': 2, host: 'b' },
+      ],
+      [{ kind: 'MergeIndexedColumns', spec: { column: 'sum(bytes)' } }],
+    );
+    expect(output).toEqual([
+      { 'sum(bytes)': 1, host: 'a' },
+      { 'sum(bytes)': 2, host: 'b' },
+    ]);
+  });
+
+  it('MergeIndexedColumns handles a column named "count(*)"', () => {
+    const output = transformData(
+      [{ 'count(*) #1': 1 }],
+      [{ kind: 'MergeIndexedColumns', spec: { column: 'count(*)' } }],
+    );
+    expect(output).toEqual([{ 'count(*)': 1 }]);
+  });
+
+  it('MergeIndexedColumns matches the column name literally', () => {
+    const output = transformData(
+      [{ 'a.b #1': 1, 'axb #1': 2 }],
+      [{ kind: 'MergeIndexedColumns', spec: { column: 'a.b' } }],
+    );
+    expect(output).toEqual([{ 'a.b': 1, 'axb #1': 2 }]);
+  });
+
+  it('MergeSeries merges a label named "count()"', () => {
+    const output = transformData(
+      [
+        { 'value #1': 1, 'count() #1': 'x' },
+        { 'value #2': 2, 'count() #2': 'x' },
+      ],
+      [{ kind: 'MergeSeries', spec: {} }],
+    );
+    expect(output).toEqual([{ 'value #1': 1, 'value #2': 2, 'count()': 'x' }]);
+  });
+
+  it('MergeSeries handles a label named "c++"', () => {
+    const output = transformData([{ 'value #1': 1, 'c++ #1': 'x' }], [{ kind: 'MergeSeries', spec: {} }]);
+    expect(output).toEqual([{ 'value #1': 1, 'c++': 'x' }]);
+  });
+});
