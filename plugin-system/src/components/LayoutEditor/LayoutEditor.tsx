@@ -42,6 +42,8 @@ export interface LayoutEditorProps {
 export function LayoutEditor({ control, variableDefinitionGroups, panelGroups }: LayoutEditorProps): ReactElement {
   const { formState, setValue } = useFormContext<PanelEditorValues>();
   const variableValues = useVariableValues();
+  // `field.value` falls back to the default value once the repeat variable is removed, so the current one is watched
+  const watchedRepeatVariable = useWatch({ control, name: 'layoutDefinition.repeatVariable' });
   const watchedRepeatVariableValue = useWatch({ control, name: 'layoutDefinition.repeatVariable.value' });
   const watchedAlignment = useWatch({ control, name: 'layoutDefinition.repeatVariable.alignment' });
   const watchedMaxPer = useWatch({ control, name: 'layoutDefinition.repeatVariable.maxPer' });
@@ -95,7 +97,7 @@ export function LayoutEditor({ control, variableDefinitionGroups, panelGroups }:
         name="layoutDefinition.repeatVariable"
         render={({ field }) => (
           <RepeatVariableEditor
-            value={field.value}
+            value={watchedRepeatVariable}
             onChange={field.onChange}
             errors={formState.errors.layoutDefinition?.repeatVariable ?? {}}
             variableDefinitionGroups={variableDefinitionGroups}

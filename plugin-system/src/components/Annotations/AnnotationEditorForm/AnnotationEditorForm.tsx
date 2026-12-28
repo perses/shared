@@ -135,6 +135,9 @@ export const AnnotationEditorForm = forwardRef(function AnnotationEditorForm(
     }
   }, [form, previewSpec, queryClient]);
 
+  // `field.value` falls back to the default value once the color is cleared, so the current one is watched
+  const watchedColor = useWatch({ control: form.control, name: 'display.color' });
+
   const processForm: SubmitHandler<AnnotationSpec> = (data: AnnotationSpec) => {
     // reset display attributes to undefined when empty, because we don't want to save empty strings
     onSave(data);
@@ -205,14 +208,14 @@ export const AnnotationEditorForm = forwardRef(function AnnotationEditorForm(
                 control={form.control}
                 name="display.color"
                 render={({ field }) => {
-                  const isEnabled = field.value !== undefined;
+                  const isEnabled = watchedColor !== undefined;
                   return (
                     <>
                       {isEnabled ? (
                         <OptionsColorPicker
                           size="medium"
                           label="annotation"
-                          color={field.value ?? DEFAULT_ANNOTATION_COLOR}
+                          color={watchedColor ?? DEFAULT_ANNOTATION_COLOR}
                           onColorChange={(color) => field.onChange(color)}
                           onClear={() => field.onChange(undefined)}
                         />
