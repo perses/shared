@@ -17,6 +17,7 @@ import type { FC } from 'react';
 import { useState } from 'react';
 
 import type { ValueMapping } from '../model';
+import { useArrayItemKeys } from '../utils';
 import { ValueMappingEditor } from './ValueMappingEditor';
 
 export interface ValueMappingsEditorProps {
@@ -26,12 +27,14 @@ export interface ValueMappingsEditorProps {
 
 export const ValueMappingsEditor: FC<ValueMappingsEditorProps> = ({ mappings, onChange }) => {
   const [valueMappings, setValueMappings] = useState<ValueMapping[]>(mappings);
+  const { getKey, onDelete: onKeyDelete } = useArrayItemKeys();
 
   function handleValueMappingChange(index: number, mapping: ValueMapping): void {
     const updatedValueMapings = [...valueMappings];
     updatedValueMapings[index] = mapping;
     setValueMappings(updatedValueMapings);
     onChange(updatedValueMapings);
+    onKeyDelete();
   }
 
   function handleAddValueMappingEditor(): void {
@@ -39,6 +42,7 @@ export const ValueMappingsEditor: FC<ValueMappingsEditorProps> = ({ mappings, on
     updatedValueMapings.push({ kind: 'Value', spec: { result: { value: '' } } } as ValueMapping);
     setValueMappings(updatedValueMapings);
     onChange(updatedValueMapings);
+    onKeyDelete();
   }
 
   function handleValueMappingDelete(index: number): void {
@@ -46,6 +50,7 @@ export const ValueMappingsEditor: FC<ValueMappingsEditorProps> = ({ mappings, on
     updatedValueMapings.splice(index, 1);
     setValueMappings(updatedValueMapings);
     onChange(updatedValueMapings);
+    onKeyDelete();
   }
 
   return (
@@ -65,7 +70,7 @@ export const ValueMappingsEditor: FC<ValueMappingsEditorProps> = ({ mappings, on
       <Stack gap={1.5} divider={<Divider flexItem orientation="horizontal" />}>
         {valueMappings.map((mapping, i) => (
           <ValueMappingEditor
-            key={i}
+            key={getKey(i)}
             mapping={mapping}
             onChange={(updatedMapping: ValueMapping) => handleValueMappingChange(i, updatedMapping)}
             onDelete={() => handleValueMappingDelete(i)}

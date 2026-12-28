@@ -23,6 +23,7 @@ import { useChartsTheme } from '../context/ChartsProvider';
 import { InfoTooltip } from '../InfoTooltip';
 import type { ThresholdOptions } from '../model';
 import { OptionsEditorControl, OptionsEditorGroup } from '../OptionsEditorLayout';
+import { useArrayItemKeys } from '../utils';
 import { ThresholdInput } from './ThresholdInput';
 
 export interface ThresholdsEditorProps {
@@ -47,6 +48,7 @@ export function ThresholdsEditor({
   const defaultThresholdColor = thresholds?.defaultColor ?? defaultColor;
 
   const steps = thresholds?.steps;
+  const { getKey, onDelete: onKeyDelete } = useArrayItemKeys();
   // every time a new threshold is added, we want to focus the recently added input
   const recentlyAddedInputRef = useRef<HTMLInputElement | null>(null);
   const focusRef = useRef(false);
@@ -121,6 +123,7 @@ export function ThresholdsEditor({
         }
       });
       onChange(updatedThresholds);
+      onKeyDelete();
     }
   };
 
@@ -201,7 +204,7 @@ export function ThresholdsEditor({
           .map((step, i) => (
             <ThresholdInput
               inputRef={i === steps.length - 1 ? recentlyAddedInputRef : undefined}
-              key={i}
+              key={getKey(i)}
               label={`T${i + 1}`}
               color={step.color ?? palette[i] ?? defaultThresholdColor}
               value={step.value}

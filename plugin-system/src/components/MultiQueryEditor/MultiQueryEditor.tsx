@@ -12,6 +12,7 @@
 // limitations under the License.
 
 import { Button, Stack } from '@mui/material';
+import { useArrayItemKeys } from '@perses-dev/components';
 import type { QueryDefinition, QueryPluginType } from '@perses-dev/spec';
 import { produce } from 'immer';
 import AddIcon from 'mdi-material-ui/Plus';
@@ -88,6 +89,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
   const { defaultInitialQueryDefinition, isLoading } = useDefaultQueryDefinition(queryTypes, filteredQueryPlugins);
   // State for which queries are collapsed
   const [queriesCollapsed, setQueriesCollapsed] = useState(queries.map(() => false));
+  const { getKey: getQueryKey, onDelete: onQueryKeyDelete } = useArrayItemKeys();
 
   // Query handlers
   const handleQueryChange = (index: number, queryDef: QueryDefinition): void => {
@@ -132,6 +134,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
       queriesCollapsed.splice(index, 1);
       return [...queriesCollapsed];
     });
+    onQueryKeyDelete();
   };
 
   const handleQueryCollapseExpand = (index: number): void => {
@@ -154,7 +157,7 @@ export const MultiQueryEditor = forwardRef<PluginEditorRef, MultiQueryEditorProp
           <QueryEditorContainer
             ref={ref}
             queryTypes={queryTypes}
-            key={i}
+            key={getQueryKey(i)}
             index={i}
             query={query}
             queryResult={queryResults?.[i]}

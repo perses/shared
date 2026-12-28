@@ -30,3 +30,4 @@ export * from './trace-data';
 export * from './types';
 export * from './text';
 export * from './url';
+export * from './useArrayItemKeys';
