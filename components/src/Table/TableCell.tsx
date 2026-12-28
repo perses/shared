@@ -159,9 +159,8 @@ export function TableCell({
         '&:hover #original-cell': {
           ...(expandOnHover
             ? {
-                position: 'absolute',
-                top: 0,
-                left: 0,
+                // Keep the content in the normal flow so the row keeps its height.
+                // `table-layout: fixed` lets it overflow without resizing the column.
                 zIndex: 10,
                 width: 'fit-content',
                 minWidth: '100%',

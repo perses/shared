@@ -69,10 +69,11 @@ describe('TableCell', () => {
   describe('expandOnHover', () => {
     const props = { density: 'compact', isFirstColumn: false, isLastColumn: false } as const;
 
-    it('expands ordinary cells on hover by default', () => {
+    it('expands ordinary cells on hover by default and keeps them in the normal flow', () => {
       render(<TableCell {...props}>value</TableCell>);
       const hoverRule = getEmotionRuleText(screen.getByRole('cell'), ':hover #original-cell');
-      expect(hoverRule).toContain('position: absolute');
+      // Absolute positioning would take the content out of the flow and collapse a single-column row.
+      expect(hoverRule).not.toContain('position: absolute');
       expect(hoverRule).toContain('width: fit-content');
       expect(hoverRule).toContain('white-space: nowrap');
       expect(hoverRule).toContain('overflow: visible');
