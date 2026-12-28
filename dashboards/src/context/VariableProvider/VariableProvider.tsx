@@ -376,14 +376,19 @@ function createVariableDefinitionStore({
   queryParams,
   initialVariableValues,
 }: VariableDefinitionStoreArgs): StoreApi<VariableDefinitionStore> {
-  const queryParamValues = getInitalValuesFromQueryParameters(queryParams ? queryParams[0] : {});
-  const initialParams = { ...queryParamValues, ...initialVariableValues };
+  const getInitialParams = (definitions: VariableDefinition[]): Record<string, VariableValue> => ({
+    ...getInitalValuesFromQueryParameters(
+      queryParams ? queryParams[0] : {},
+      mergeVariableDefinitions(definitions, externalVariableDefinitions),
+    ),
+    ...initialVariableValues,
+  });
   const store = createStore<VariableDefinitionStore>()(
     devtools(
       immer((set, get) => ({
         variableState: hydrateVariableDefinitionStates(
           initialVariableDefinitions,
-          initialParams,
+          getInitialParams(initialVariableDefinitions),
           externalVariableDefinitions,
         ),
         variableDefinitions: initialVariableDefinitions,
@@ -394,7 +399,7 @@ function createVariableDefinitionStore({
               state.variableDefinitions = definitions;
               state.variableState = hydrateVariableDefinitionStates(
                 definitions,
-                initialParams,
+                getInitialParams(definitions),
                 externalVariableDefinitions,
               );
             },
@@ -576,7 +581,13 @@ export function VariableProviderWithQueryParams({
   const queryParamValues = queryParams[0];
 
   useEffect(() => {
-    store.getState().setVariableValuesFromQueryParams(getInitalValuesFromQueryParameters(queryParamValues));
+    const { variableDefinitions, externalVariableDefinitions, setVariableValuesFromQueryParams } = store.getState();
+    setVariableValuesFromQueryParams(
+      getInitalValuesFromQueryParameters(
+        queryParamValues,
+        mergeVariableDefinitions(variableDefinitions, externalVariableDefinitions),
+      ),
+    );
   }, [queryParamValues, store]);
 
   return (

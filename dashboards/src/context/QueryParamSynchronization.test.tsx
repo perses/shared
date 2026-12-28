@@ -15,6 +15,7 @@ import { TimeRangeProviderBasic } from '@perses-dev/plugin-system';
 import type { VariableDefinition } from '@perses-dev/spec';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createMemoryHistory } from 'history';
+import { produce } from 'immer';
 import type { ReactElement } from 'react';
 
 import { createDashboardProviderSpy, getTestDashboard, renderWithContext } from '../test';
@@ -57,12 +58,18 @@ function VariableValue(): ReactElement {
 
 function MultipleVariableValue(): ReactElement {
   const variables = useVariableDefinitionStates(['instance']);
-  const { setVariableValue } = useVariableDefinitionActions();
+  const { setVariableDefinitions, setVariableValue } = useVariableDefinitionActions();
   return (
     <>
       <div data-testid="instance-value">{JSON.stringify(variables.instance?.value)}</div>
       <button type="button" onClick={() => setVariableValue('instance', ['second-instance'])}>
         Update instance
+      </button>
+      <button type="button" onClick={() => setVariableValue('instance', ['first-instance', 'second-instance'])}>
+        Select two instances
+      </button>
+      <button type="button" onClick={() => setVariableDefinitions(variableDefinitions)}>
+        Allow multiple
       </button>
     </>
   );
@@ -90,6 +97,21 @@ describe('query parameter synchronization', () => {
     expect(await screen.findByText('default-trace')).toBeInTheDocument();
   });
 
+  test('keeps the commas of a text variable value read from the URL', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/?var-traceId=first,second'] });
+    renderWithContext(
+      <TimeRangeProviderBasic initialTimeRange={{ pastDuration: '30m' }}>
+        <VariableProviderWithQueryParams initialVariableDefinitions={variableDefinitions}>
+          <VariableValue />
+        </VariableProviderWithQueryParams>
+      </TimeRangeProviderBasic>,
+      undefined,
+      history,
+    );
+
+    expect(await screen.findByText('first,second')).toBeInTheDocument();
+  });
+
   test('preserves array values for allowMultiple variables after URL synchronization', async () => {
     const history = createMemoryHistory({ initialEntries: ['/?var-instance=first-instance'] });
     renderWithContext(
@@ -114,6 +136,35 @@ describe('query parameter synchronization', () => {
 
     act(() => history.push('/?var-instance=$__all'));
     expect(await screen.findByText('"$__all"')).toBeInTheDocument();
+  });
+
+  test('splits the values of a variable that is changed to allow multiple values', async () => {
+    const history = createMemoryHistory({ initialEntries: ['/?var-instance=first-instance,second-instance'] });
+    const singleValueDefinitions = produce(variableDefinitions, (draft) => {
+      draft.forEach((definition) => {
+        if (definition.kind === 'ListVariable') {
+          definition.spec.allowMultiple = false;
+          definition.spec.defaultValue = 'default-instance';
+        }
+      });
+    });
+    renderWithContext(
+      <TimeRangeProviderBasic initialTimeRange={{ pastDuration: '30m' }}>
+        <VariableProviderWithQueryParams initialVariableDefinitions={singleValueDefinitions}>
+          <MultipleVariableValue />
+        </VariableProviderWithQueryParams>
+      </TimeRangeProviderBasic>,
+      undefined,
+      history,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Allow multiple' }));
+    expect(screen.getByTestId('instance-value')).toHaveTextContent('["first-instance","second-instance"]');
+
+    act(() => history.push('/'));
+    fireEvent.click(screen.getByRole('button', { name: 'Select two instances' }));
+    await waitFor(() => expect(history.location.search).toContain('var-instance='));
+    expect(screen.getByTestId('instance-value')).toHaveTextContent('["first-instance","second-instance"]');
   });
 
   test('updates the viewed panel when navigation changes query parameters', async () => {
