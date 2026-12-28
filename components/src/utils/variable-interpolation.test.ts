@@ -296,6 +296,20 @@ describe('replaceVariables() with custom formats', () => {
   });
 });
 
+describe('replaceVariables() with several formats of the same variable', () => {
+  const state = { job: { value: ['api', 'web'], loading: false } };
+
+  it.each([
+    ['${job:csv} ${job:pipe}', 'api,web api|web'],
+    ['$job ${job:csv}', '(api|web) api,web'],
+    ['${job} ${job:csv}', '(api|web) api,web'],
+    ['${job:csv} $job ${job}', 'api,web (api|web) (api|web)'],
+    ['${job:csv} ${job:pipe} ${job:csv}', 'api,web api|web api,web'],
+  ])('replaces each reference of %s with its own format', (text, expected) => {
+    expect(replaceVariables(text, state)).toEqual(expected);
+  });
+});
+
 describe('replaceVariable() inserts the value as is', () => {
   it.each([
     ['a$&b', 'x a$&b y'],
