@@ -18,18 +18,24 @@ import type { ReactElement, ReactNode } from 'react';
 export interface GridContainerProps {
   children: ReactNode;
   sx?: SxProps<Theme>;
+  isEditMode?: boolean;
 }
 
 export function GridContainer(props: GridContainerProps): ReactElement {
   return (
-    <SnapgridContainer sx={props.sx} data-testid="panel-group">
+    <SnapgridContainer isEditMode={props.isEditMode} sx={props.sx} data-testid="panel-group">
       {props.children}
     </SnapgridContainer>
   );
 }
 
-const SnapgridContainer = styled('section')(({ theme }) => ({
+const SnapgridContainer = styled('section', {
+  shouldForwardProp: (prop) => prop !== 'isEditMode',
+})<{ isEditMode?: boolean }>(({ theme, isEditMode }) => ({
   '& + &': { marginTop: theme.spacing(1) },
+  // Snapgrid sets touch-action: none on every tile so that it can be dragged. Outside edit mode nothing is
+  // draggable, and the setting would stop a vertical swipe that starts on a panel from scrolling the page.
+  ...(!isEditMode && { '& .snapgrid-item': { touchAction: 'auto !important' } }),
   '& .snapgrid-item > div': { height: '100%' },
   '& .snapgrid-item img': { pointerEvents: 'none', userSelect: 'none' },
   '& .snapgrid-placeholder': {

@@ -185,7 +185,7 @@ export function Row({
   );
 
   return (
-    <GridContainer sx={containerSx}>
+    <GridContainer sx={containerSx} isEditMode={isEditMode && !hasViewPanel}>
       {(groupDefinition.title || visibilityNotice) && (
         <GridTitle
           panelGroupId={panelGroupId}
