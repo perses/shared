@@ -432,6 +432,7 @@ declare module '@tanstack/table-core' {
     headerDescription?: TableColumnConfig<TData>['headerDescription'];
     cellDescription?: TableColumnConfig<TData>['cellDescription'];
     dataLink?: TableColumnConfig<TData>['dataLink'];
+    filterLabelFormatter?: TableColumnConfig<TData>['filterLabelFormatter'];
   }
 
   interface FilterFns {
@@ -517,6 +518,13 @@ export interface TableColumnConfig<TableData extends RowData, TValue extends Cel
    * a link with the value of the cell as the dynamic section
    */
   dataLink?: DataLink;
+
+  /**
+   * Optional formatter mapping each raw filter value to its display label in
+   * the column filter dropdown, allowing raw values to stay sortable while
+   * rendering formatted labels.
+   */
+  filterLabelFormatter?: (value: unknown) => string;
 }
 
 /**
@@ -537,6 +545,7 @@ export function persesColumnsToTanstackColumns<TableData extends RowData>(
       enableResizing,
       enableColumnFilter,
       filterFn,
+      filterLabelFormatter,
       sortingFn,
       ...otherProps
     }) => {
@@ -569,6 +578,7 @@ export function persesColumnsToTanstackColumns<TableData extends RowData>(
           headerDescription,
           cellDescription,
           dataLink,
+          ...(filterLabelFormatter ? { filterLabelFormatter } : {}),
         },
       };
     },

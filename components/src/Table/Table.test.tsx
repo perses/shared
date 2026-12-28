@@ -1446,5 +1446,63 @@ describe('table', () => {
 
       expect(activeCheckbox).toBeChecked();
     });
+
+    test('wires filterLabelFormatter through VirtualizedTable for numeric sort, display labels, and row filtering', () => {
+      const MIB = 1024 * 1024;
+      const GIB = 1024 * MIB;
+      const formatBytes = (value: unknown): string => {
+        const bytes = Number(value);
+        return bytes >= GIB ? `${bytes / GIB} GiB` : `${bytes / MIB} MiB`;
+      };
+      interface MemoryRow {
+        name: string;
+        memoryBytes: number;
+      }
+      const memoryData: MemoryRow[] = [
+        { name: 'pod-a', memoryBytes: 25 * GIB },
+        { name: 'pod-b', memoryBytes: 143 * MIB },
+        { name: 'pod-c', memoryBytes: 1.5 * GIB },
+      ];
+      const memoryColumns: Array<TableColumnConfig<MemoryRow>> = [
+        { accessorKey: 'name', header: 'Pod' },
+        {
+          accessorKey: 'memoryBytes',
+          header: 'Memory',
+          enableColumnFilter: true,
+          filterLabelFormatter: formatBytes,
+          cell: ({ getValue }) => formatBytes(getValue<number>()),
+        },
+      ];
+
+      render(
+        <VirtuosoMockContext.Provider value={{ viewportHeight: 600, itemHeight: MOCK_ITEM_HEIGHT }}>
+          <Table
+            data={memoryData}
+            columns={memoryColumns}
+            height={600}
+            width={400}
+            rowSelection={{}}
+            onRowSelectionChange={vi.fn()}
+            onRowMouseOver={vi.fn()}
+            onRowMouseOut={vi.fn()}
+          />
+        </VirtuosoMockContext.Provider>,
+      );
+
+      const [, memoryHeader] = screen.getAllByRole('columnheader');
+      if (!memoryHeader) throw new Error('Missing memory header');
+      userEvent.click(within(memoryHeader).getByRole('button', { name: /filter column/i }));
+
+      const labels = screen
+        .getAllByRole('checkbox')
+        .map((cb) => cb.closest('label')?.textContent?.trim() ?? '')
+        .filter((label) => Boolean(label) && label !== 'Select all');
+      expect(labels).toEqual(['143 MiB', '1.5 GiB', '25 GiB']);
+
+      userEvent.click(screen.getByRole('checkbox', { name: '1.5 GiB' }));
+      expect(screen.getByText('pod-c')).toBeInTheDocument();
+      expect(screen.queryByText('pod-a')).not.toBeInTheDocument();
+      expect(screen.queryByText('pod-b')).not.toBeInTheDocument();
+    });
   });
 });

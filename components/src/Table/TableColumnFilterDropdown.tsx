@@ -43,6 +43,8 @@ export interface TableColumnFilterDropdownProps {
    */
   filterValues: unknown[];
   onFilterChange: (values: unknown[]) => void;
+  /** Optional formatter mapping each raw filter value to its display label. Defaults to `String`. */
+  labelFormatter?: (value: unknown) => string;
 }
 
 const LIST_MAX_VISIBLE_ITEMS = 10;
@@ -66,10 +68,11 @@ function compareFilterValues(a: unknown, b: unknown): number {
 interface FilterItemContext {
   filterValues: unknown[];
   onToggle: (value: unknown) => void;
+  getLabel: (value: unknown) => string;
 }
 
 function renderFilterItem(_: number, [value]: [unknown, number], context: FilterItemContext): ReactElement {
-  const label = String(value);
+  const label = context.getLabel(value);
   const checked = context.filterValues.includes(value);
   return <FilterItem label={label} value={value} checked={checked} onToggle={context.onToggle} />;
 }
@@ -78,6 +81,7 @@ export function TableColumnFilterDropdown({
   uniqueValues,
   filterValues,
   onFilterChange,
+  labelFormatter,
 }: TableColumnFilterDropdownProps): ReactElement {
   const anchorRef = useRef<HTMLButtonElement>(null);
   const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
@@ -120,11 +124,16 @@ export function TableColumnFilterDropdown({
     return [...entries.entries()].toSorted(([a], [b]) => compareFilterValues(a, b));
   }, [uniqueValues, filterValues]);
 
+  const getLabel = useCallback(
+    (value: unknown): string => (labelFormatter ? labelFormatter(value) : String(value)),
+    [labelFormatter],
+  );
+
   const visibleEntries = useMemo(() => {
     if (!searchQuery) return sortedEntries;
     const lower = searchQuery.toLowerCase();
-    return sortedEntries.filter(([value]) => String(value).toLowerCase().includes(lower));
-  }, [sortedEntries, searchQuery]);
+    return sortedEntries.filter(([value]) => getLabel(value).toLowerCase().includes(lower));
+  }, [sortedEntries, searchQuery, getLabel]);
 
   const { isActive, allVisibleSelected, someVisibleSelected } = useMemo(() => {
     const active = filterValues.length > 0;
@@ -266,7 +275,7 @@ export function TableColumnFilterDropdown({
             style={{ height: Math.min(visibleEntries.length, LIST_MAX_VISIBLE_ITEMS) * itemHeight }}
             fixedItemHeight={itemHeight || undefined}
             data={visibleEntries}
-            context={{ filterValues, onToggle: handleToggleValue }}
+            context={{ filterValues, onToggle: handleToggleValue, getLabel }}
             itemContent={renderFilterItem}
           />
         </List>
