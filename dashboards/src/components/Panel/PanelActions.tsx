@@ -114,7 +114,8 @@ export const PanelActions: React.FC<PanelActionsProps> = ({
     return undefined;
   }, [descriptionTooltipId, description]);
 
-  const linksAction = links && links.length > 0 && <LinksDisplay links={links} variant="panel" />;
+  const headerLinks = links?.filter((link) => link.placement !== 'data');
+  const linksAction = headerLinks && headerLinks.length > 0 && <LinksDisplay links={headerLinks} variant="panel" />;
   const extraActions = editHandlers === undefined && extra;
 
   const queryStateIndicator = useMemo((): ReactNode | undefined => {

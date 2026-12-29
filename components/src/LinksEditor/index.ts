@@ -12,3 +12,5 @@
 // limitations under the License.
 
 export * from './LinkEditorForm';
+export * from './LinkStateCheckboxes';
+export * from './URLLinkEditor';

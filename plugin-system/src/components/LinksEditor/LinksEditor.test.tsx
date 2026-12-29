@@ -13,104 +13,69 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Link } from '@perses-dev/spec';
-import { screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
 import type { PanelEditorValues } from '../../model';
 import { panelEditorSchema } from '../../schema';
 import { renderWithContext } from '../../test';
 import { LinksEditor } from './LinksEditor';
 
-const tagLink: Link = { name: 'Related', tags: ['ops'], targetBlank: true };
-
-function Editor({ onLinks }: { onLinks: (links: Link[] | undefined) => void }): ReactElement {
-  const form = useForm<PanelEditorValues>({
-    defaultValues: {
-      groupId: 0,
-      panelDefinition: {
-        kind: 'Panel',
-        spec: {
-          plugin: { kind: 'TimeSeriesChart', spec: {} },
-          links: [tagLink],
-        },
-      },
-    },
-  });
-  const links = useWatch({ control: form.control, name: 'panelDefinition.spec.links' });
-  onLinks(links);
-  return <LinksEditor control={form.control} />;
-}
-
 describe('LinksEditor', () => {
-  test('edits a tag link without adding a url', async () => {
-    let links: Link[] | undefined;
-    renderWithContext(<Editor onLinks={(next) => (links = next)} />);
+  test('does not offer dashboards by tag links', () => {
+    renderWithContext(<SchemaEditor defaultLink={{ name: 'Docs', url: 'https://perses.dev' }} onSubmit={vi.fn()} />);
 
-    expect(screen.queryByRole('textbox', { name: 'URL' })).not.toBeInTheDocument();
-    const name = screen.getByRole('textbox', { name: 'Name' });
-    userEvent.clear(name);
-    userEvent.type(name, 'Services');
-
-    expect(links?.[0]).toEqual({ name: 'Services', tags: ['ops'], targetBlank: true });
+    expect(screen.queryByRole('combobox', { name: 'Kind' })).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'URL' })).toBeInTheDocument();
   });
 
-  test('shows the schema error when a tag link has no name', async () => {
+  test('saves an existing tag link as a URL link when a URL is entered', async () => {
     const onSubmit = vi.fn();
-    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
+    const sharedFields = {
+      name: 'Related dashboards',
+      tooltip: 'Related docs',
+      keepTime: true,
+      placement: 'data',
+    } as const;
+    renderWithContext(<SchemaEditor defaultLink={{ ...sharedFields, tags: ['ops'] }} onSubmit={onSubmit} />);
 
-    const name = screen.getByRole('textbox', { name: 'Name' });
-    userEvent.clear(name);
-    userEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByText('a tag link must set a name')).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
-  });
-
-  test('saves a URL and drops the tags when switching away from a tag link', async () => {
-    const onSubmit = vi.fn();
-    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
-
-    await userEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
-    await userEvent.click(await screen.findByRole('option', { name: 'URL' }));
-    await userEvent.type(screen.getByRole('textbox', { name: 'URL' }), 'https://perses.dev');
-
-    // The URL field debounces onChange, so Save sees the typed value only after that delay.
-    await waitFor(
-      async () => {
-        await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-        expect(onSubmit).toHaveBeenCalled();
-      },
-      { timeout: 2000 },
-    );
-    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([
-      { name: 'Related', url: 'https://perses.dev', targetBlank: true, renderVariables: false },
-    ]);
-  });
-
-  test('saves a valid tag link through the panel schema', async () => {
-    const onSubmit = vi.fn();
-    renderWithContext(<SchemaEditor defaultLink={tagLink} onSubmit={onSubmit} />);
+    const url = 'https://perses.dev';
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(screen.getByRole('textbox', { name: 'URL' }), { target: { value: url } });
+      await act(async () => {
+        await vi.runOnlyPendingTimersAsync();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
 
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
-    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([
-      { name: 'Related', tags: ['ops'], targetBlank: true },
-    ]);
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([{ ...sharedFields, url }]);
   });
 
-  test('requires a tag before saving a tag link', async () => {
+  test('saves a data placement and omits it again when switching back to the header menu', async () => {
     const onSubmit = vi.fn();
-    renderWithContext(<SchemaEditor defaultLink={{ name: 'Docs', url: 'https://perses.dev' }} onSubmit={onSubmit} />);
+    const urlLink: Link = { name: 'Details', url: 'https://perses.dev' };
+    renderWithContext(<SchemaEditor defaultLink={urlLink} onSubmit={onSubmit} />);
 
-    userEvent.click(screen.getByRole('combobox', { name: 'Kind' }));
-    userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
-    userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await userEvent.click(screen.getByRole('combobox', { name: 'Show link in' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Panel data' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(await screen.findByText('At least one tag is required')).toBeInTheDocument();
-    expect(onSubmit).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0].panelDefinition.spec.links).toEqual([{ ...urlLink, placement: 'data' }]);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Show link in' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Panel header menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
+    expect(onSubmit.mock.calls[1]?.[0].panelDefinition.spec.links).toEqual([urlLink]);
   });
 });
 

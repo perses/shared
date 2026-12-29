@@ -11,8 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-import { Checkbox, FormControlLabel, Stack } from '@mui/material';
-import type { ReactElement } from 'react';
+import { Checkbox, FormControlLabel, Stack, formControlLabelClasses } from '@mui/material';
+import type { ReactElement, ReactNode } from 'react';
 
 import { TextField } from '../controls';
 
@@ -32,10 +32,11 @@ export interface LinkEditorFormProps {
   tooltip?: Omit<LinkEditorFormField<string>, 'error'>;
   newTabOpen: Omit<LinkEditorFormField<boolean>, 'error'>;
   renderVariables?: Omit<LinkEditorFormField<boolean>, 'error'>;
+  additionalCheckboxes?: ReactNode;
 }
 
 export const LinkEditorForm = (props: LinkEditorFormProps): ReactElement => {
-  const { mode, url, name, newTabOpen, renderVariables, tooltip } = props;
+  const { mode, url, name, newTabOpen, renderVariables, tooltip, additionalCheckboxes } = props;
 
   return (
     <Stack direction="column" gap={2} flexGrow={1}>
@@ -74,7 +75,7 @@ export const LinkEditorForm = (props: LinkEditorFormProps): ReactElement => {
           )}
         </Stack>
       )}
-      <Stack direction="row" gap={1}>
+      <LinkEditorCheckboxRow>
         {renderVariables && (
           <FormControlLabel
             label={renderVariables.label}
@@ -100,7 +101,35 @@ export const LinkEditorForm = (props: LinkEditorFormProps): ReactElement => {
             />
           }
         />
-      </Stack>
+        {additionalCheckboxes}
+      </LinkEditorCheckboxRow>
     </Stack>
   );
 };
+
+export function LinkEditorCheckboxRow({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <Stack
+      direction="row"
+      gap={1}
+      sx={(theme) => ({
+        containerType: 'inline-size',
+        [theme.containerQueries.down(420)]: {
+          [`& > .${formControlLabelClasses.root}`]: {
+            flex: 1,
+            minWidth: 0,
+            mx: 0,
+            flexDirection: 'column',
+            textAlign: 'center',
+          },
+          [`& .${formControlLabelClasses.label}`]: {
+            maxWidth: '100%',
+            overflowWrap: 'anywhere',
+          },
+        },
+      })}
+    >
+      {children}
+    </Stack>
+  );
+}
