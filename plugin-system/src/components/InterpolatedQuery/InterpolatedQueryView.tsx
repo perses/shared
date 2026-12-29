@@ -12,9 +12,7 @@
 // limitations under the License.
 
 import { Box, IconButton, Stack, Tooltip, useTheme } from '@mui/material';
-import CheckIcon from 'mdi-material-ui/Check';
-import CloseIcon from 'mdi-material-ui/Close';
-import ContentCopyIcon from 'mdi-material-ui/ContentCopy';
+import { Check as CheckIcon, Close as CloseIcon, ContentCopy as ContentCopyIcon } from 'mdi-material-ui';
 import type { ReactElement, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 

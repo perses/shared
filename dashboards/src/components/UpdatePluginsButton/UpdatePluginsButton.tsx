@@ -13,7 +13,7 @@
 
 import { Badge, Button, Tooltip } from '@mui/material';
 import { useListPluginMetadata } from '@perses-dev/plugin-system';
-import UpdateIcon from 'mdi-material-ui/Update';
+import { Update as UpdateIcon } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 

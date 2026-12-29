@@ -25,9 +25,7 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
-import Close from 'mdi-material-ui/Close';
-import FilterVariant from 'mdi-material-ui/FilterVariant';
-import Magnify from 'mdi-material-ui/Magnify';
+import { Close, FilterVariant, Magnify } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import React, { forwardRef, useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Virtuoso } from 'react-virtuoso';

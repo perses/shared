@@ -12,9 +12,7 @@
 
 import { Box, Divider, IconButton, Link, Portal, Stack, Typography } from '@mui/material';
 import type { Exemplar, ExemplarLink, Labels } from '@perses-dev/spec';
-import LaunchIcon from 'mdi-material-ui/Launch';
-import Pin from 'mdi-material-ui/Pin';
-import PinOutline from 'mdi-material-ui/PinOutline';
+import { Launch as LaunchIcon, Pin, PinOutline } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { Fragment } from 'react';
 import { useResizeObserver } from 'use-resize-observer';

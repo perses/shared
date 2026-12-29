@@ -15,7 +15,7 @@ import type { Theme } from '@mui/material';
 import { IconButton, Link as LinkComponent, Menu, MenuItem, Chip, capitalize, Stack } from '@mui/material';
 import { InfoTooltip, sanitizeUrl } from '@perses-dev/components';
 import { useReplaceVariablesInString, useReplaceVariablesInUrl } from '@perses-dev/plugin-system';
-import LaunchIcon from 'mdi-material-ui/Launch';
+import { Launch as LaunchIcon } from 'mdi-material-ui';
 import type { MouseEvent, ReactElement } from 'react';
 import { useId, useState } from 'react';
 

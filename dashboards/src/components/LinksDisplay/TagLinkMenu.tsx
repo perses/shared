@@ -17,7 +17,7 @@ import { InfoTooltip } from '@perses-dev/components';
 import type { VariableStateMap } from '@perses-dev/plugin-system';
 import { useBuildDashboardUrl, useListDashboards, useReplaceVariablesInString } from '@perses-dev/plugin-system';
 import type { TimeRangeValue } from '@perses-dev/spec';
-import LaunchIcon from 'mdi-material-ui/Launch';
+import { Launch as LaunchIcon } from 'mdi-material-ui';
 import type { MouseEvent, ReactElement } from 'react';
 import { useState } from 'react';
 

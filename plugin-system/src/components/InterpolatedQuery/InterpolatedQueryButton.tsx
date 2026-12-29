@@ -13,7 +13,7 @@
 
 import type { IconButtonProps } from '@mui/material';
 import { IconButton, Tooltip } from '@mui/material';
-import VariableBoxIcon from 'mdi-material-ui/VariableBox';
+import { VariableBox as VariableBoxIcon } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 
 export const INTERPOLATED_QUERY_SHOW_LABEL = 'Show interpolated query';

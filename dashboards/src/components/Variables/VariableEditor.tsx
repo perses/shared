@@ -44,15 +44,17 @@ import {
   useResolveListVariableValues,
 } from '@perses-dev/plugin-system';
 import type { BuiltinVariableDefinition, VariableDefinition } from '@perses-dev/spec';
-import ArrowDown from 'mdi-material-ui/ArrowDown';
-import ArrowUp from 'mdi-material-ui/ArrowUp';
-import ExpandMoreIcon from 'mdi-material-ui/ChevronUp';
-import CloneIcon from 'mdi-material-ui/ContentCopy';
-import ContentDuplicate from 'mdi-material-ui/ContentDuplicate';
-import OpenInNewIcon from 'mdi-material-ui/OpenInNew';
-import PencilIcon from 'mdi-material-ui/Pencil';
-import AddIcon from 'mdi-material-ui/Plus';
-import TrashIcon from 'mdi-material-ui/TrashCan';
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronUp as ExpandMoreIcon,
+  ContentCopy as CloneIcon,
+  ContentDuplicate,
+  OpenInNew as OpenInNewIcon,
+  Pencil as PencilIcon,
+  Plus as AddIcon,
+  TrashCan as TrashIcon,
+} from 'mdi-material-ui';
 import type { ForwardedRef, ReactElement, Ref } from 'react';
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { useImmer } from 'use-immer';

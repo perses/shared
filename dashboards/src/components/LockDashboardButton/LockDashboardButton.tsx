@@ -14,8 +14,7 @@
 import { Button, Tooltip } from '@mui/material';
 import { Dialog } from '@perses-dev/components';
 import { useListPluginMetadata } from '@perses-dev/plugin-system';
-import LockOpenOutline from 'mdi-material-ui/LockOpenOutline';
-import LockOutline from 'mdi-material-ui/LockOutline';
+import { LockOpenOutline, LockOutline } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 

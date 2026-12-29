@@ -26,7 +26,7 @@ import {
 import type { FormEditorHandle } from '@perses-dev/components';
 import type { AnnotationSpec } from '@perses-dev/spec';
 import { useQueryClient } from '@tanstack/react-query';
-import InvertColorsIcon from 'mdi-material-ui/InvertColors';
+import { InvertColors as InvertColorsIcon } from 'mdi-material-ui';
 import type { DispatchWithoutAction, ForwardedRef, ReactElement } from 'react';
 import { forwardRef, useCallback, useImperativeHandle, useState } from 'react';
 import type { Control, SubmitHandler } from 'react-hook-form';

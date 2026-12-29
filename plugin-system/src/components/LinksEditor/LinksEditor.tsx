@@ -26,8 +26,7 @@ import {
 } from '@mui/material';
 import { isTagLink, LinkEditorForm } from '@perses-dev/components';
 import type { Link, TagLink, URLLink } from '@perses-dev/spec';
-import MinusIcon from 'mdi-material-ui/Minus';
-import PlusIcon from 'mdi-material-ui/Plus';
+import { Minus as MinusIcon, Plus as PlusIcon } from 'mdi-material-ui';
 import type { HTMLAttributes, ReactElement } from 'react';
 import { Fragment, useState } from 'react';
 import type { Control } from 'react-hook-form';

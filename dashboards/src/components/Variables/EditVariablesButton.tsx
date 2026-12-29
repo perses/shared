@@ -17,7 +17,7 @@ import { Drawer, InfoTooltip } from '@perses-dev/components';
 import type { FormEditorHandle } from '@perses-dev/components';
 import { useBuiltinVariableDefinitions } from '@perses-dev/plugin-system';
 import type { BuiltinVariableDefinition, VariableDefinition } from '@perses-dev/spec';
-import PencilIcon from 'mdi-material-ui/PencilOutline';
+import { PencilOutline as PencilIcon } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useRef, useState } from 'react';
 

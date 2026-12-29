@@ -24,9 +24,7 @@ import {
   Typography,
 } from '@mui/material';
 import { Drawer, ErrorAlert, ErrorBoundary } from '@perses-dev/components';
-import ArrowRight from 'mdi-material-ui/ArrowRight';
-import ChevronDown from 'mdi-material-ui/ChevronDown';
-import ChevronUp from 'mdi-material-ui/ChevronUp';
+import { ArrowRight, ChevronDown, ChevronUp } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useMemo, useState } from 'react';
 

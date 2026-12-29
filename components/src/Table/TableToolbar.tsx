@@ -14,11 +14,13 @@
 import { Checkbox, IconButton, InputAdornment, ListItemText, Menu, MenuItem, Stack, Tooltip } from '@mui/material';
 import type { Column, RowData } from '@tanstack/react-table';
 import { Subscribe } from '@tanstack/react-table';
-import Close from 'mdi-material-ui/Close';
-import Magnify from 'mdi-material-ui/Magnify';
-import UnfoldLess from 'mdi-material-ui/UnfoldLessHorizontal';
-import UnfoldMore from 'mdi-material-ui/UnfoldMoreHorizontal';
-import ViewColumn from 'mdi-material-ui/ViewColumn';
+import {
+  Close,
+  Magnify,
+  UnfoldLessHorizontal as UnfoldLess,
+  UnfoldMoreHorizontal as UnfoldMore,
+  ViewColumn,
+} from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useCallback, useState } from 'react';
 
