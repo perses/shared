@@ -35,6 +35,7 @@ export * from './Overlay';
 export * from './SettingsAutocomplete';
 export * from './SortSelector';
 export * from './Table';
+export * from './TagChip';
 export * from './ThresholdsEditor';
 export * from './TimeRangeSelector';
 export * from './TimeZoneSelector';
