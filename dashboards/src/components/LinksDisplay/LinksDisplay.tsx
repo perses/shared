@@ -19,6 +19,7 @@ import LaunchIcon from 'mdi-material-ui/Launch';
 import type { MouseEvent, ReactElement } from 'react';
 import { useId, useState } from 'react';
 
+import { usePanelHoverLock } from '../Panel/panel-hover-lock';
 import type { DashboardLink } from './dashboard-link';
 import { isTagLink } from './dashboard-link';
 import { WithTimeRange, WithVariables } from './link-state';
@@ -36,6 +37,7 @@ export function LinksDisplay({ links, variant }: LinksProps): ReactElement | nul
   const buttonId = `${variant}-links-button-${useId()}`;
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const isMenuOpened = Boolean(anchorEl);
+  usePanelHoverLock(isMenuOpened);
   const handleOpenMenu = (event: MouseEvent<HTMLButtonElement>): void => {
     // Prevent this from bubbling up to an ancestor OverflowMenu's onClick={handleClose},
     // which would close (and unmount) the overflow before this menu can open.

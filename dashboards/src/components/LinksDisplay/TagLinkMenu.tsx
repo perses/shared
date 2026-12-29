@@ -22,6 +22,7 @@ import type { MouseEvent, ReactElement } from 'react';
 import { useState } from 'react';
 
 import { useCurrentDashboardRef } from '../../context';
+import { usePanelHoverLock } from '../Panel/panel-hover-lock';
 import type { DashboardLink } from './dashboard-link';
 import { WithTimeRange, WithVariables } from './link-state';
 import type { TagLinkTarget } from './tag-links';
@@ -37,6 +38,7 @@ export function TagLinkMenu({
   appearance: TagLinkAppearance;
 }): ReactElement {
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  usePanelHoverLock(anchorEl !== null);
   const name = useReplaceVariablesInString(link.name) || link.name || 'Dashboards';
   const tooltip = useReplaceVariablesInString(link.tooltip);
 

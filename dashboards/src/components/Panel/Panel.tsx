@@ -22,6 +22,7 @@ import { memo, useId, useMemo, useState } from 'react';
 import { useResizeObserver } from 'use-resize-observer';
 
 import type { PanelGroupItemId } from '../../model';
+import { PanelHoverLockContext } from './panel-hover-lock';
 import { PanelContent } from './PanelContent';
 import type { PanelHeaderProps } from './PanelHeader';
 import { PanelHeader } from './PanelHeader';
@@ -95,6 +96,14 @@ export const Panel = memo(function Panel(props: PanelProps) {
   const headerId = `${generatedPanelId}-header`;
 
   const [contentElement, setContentElement] = useState<HTMLElement | null>(null);
+  const [hoverLockCount, setHoverLockCount] = useState(0);
+  const panelHoverLock = useMemo(
+    () => ({
+      lock: (): void => setHoverLockCount((count) => count + 1),
+      unlock: (): void => setHoverLockCount((count) => Math.max(0, count - 1)),
+    }),
+    [],
+  );
 
   const { width, height } = useResizeObserver({ ref: contentElement });
 
@@ -147,74 +156,77 @@ export const Panel = memo(function Panel(props: PanelProps) {
     itemActionsConfig?.enabled && itemActionsConfig.displayInHeader ? itemActionsConfig.actionsList : [];
 
   return (
-    <SelectionProvider>
-      <ItemActionsProvider>
-        <Card
-          component="section"
-          sx={combineSx(
-            {
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              flexFlow: 'column nowrap',
-              ':hover': { '--panel-hover': 'block' },
-            },
-            sx,
-          )}
-          variant="outlined"
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
-          aria-labelledby={headerId}
-          aria-describedby={headerId}
-          data-testid="panel"
-          {...others}
-        >
-          {!panelOptions?.hideHeader && (
-            <PanelHeader
-              extra={panelOptions?.extra?.({ panelDefinition: definition, panelGroupItemId })}
-              id={headerId}
-              title={definition.spec.display?.name ?? ''}
-              description={definition.spec.display?.description}
-              informationTooltip={informationTooltip}
-              queryResults={queryResults}
-              readHandlers={readHandlers}
-              editHandlers={editHandlers}
-              viewQueriesHandler={viewQueriesHandler}
-              links={definition.spec.links}
-              pluginActions={pluginActions}
-              itemActionsListConfig={itemActionsListConfig}
-              showIcons={showIcons}
-              sx={{ py: '2px', pl: '8px', pr: '2px' }}
-              dimension={contentDimensions}
-            />
-          )}
-          <CardContent
-            component="figure"
-            sx={{
-              position: 'relative',
-              overflow: 'hidden',
-              flexGrow: 1,
-              margin: 0,
-              padding: 0,
-              // Override MUI default style for last-child
-              ':last-child': {
-                padding: 0,
+    <PanelHoverLockContext.Provider value={panelHoverLock}>
+      <SelectionProvider>
+        <ItemActionsProvider>
+          <Card
+            component="section"
+            data-hover-locked={hoverLockCount > 0 ? 'true' : undefined}
+            sx={combineSx(
+              {
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                flexFlow: 'column nowrap',
+                ':hover, &[data-hover-locked]': { '--panel-hover': 'block' },
               },
-            }}
-            ref={setContentElement}
+              sx,
+            )}
+            variant="outlined"
+            onMouseEnter={handleMouseEnter}
+            onMouseLeave={handleMouseLeave}
+            aria-labelledby={headerId}
+            aria-describedby={headerId}
+            data-testid="panel"
+            {...others}
           >
-            <ErrorBoundary FallbackComponent={ErrorAlert} resetKeys={[definition.spec, queryResults]}>
-              <PanelContent
-                definition={definition}
-                panelPluginKind={definition.spec.plugin.kind}
-                spec={definition.spec.plugin.spec}
-                contentDimensions={contentDimensions}
+            {!panelOptions?.hideHeader && (
+              <PanelHeader
+                extra={panelOptions?.extra?.({ panelDefinition: definition, panelGroupItemId })}
+                id={headerId}
+                title={definition.spec.display?.name ?? ''}
+                description={definition.spec.display?.description}
+                informationTooltip={informationTooltip}
                 queryResults={queryResults}
+                readHandlers={readHandlers}
+                editHandlers={editHandlers}
+                viewQueriesHandler={viewQueriesHandler}
+                links={definition.spec.links}
+                pluginActions={pluginActions}
+                itemActionsListConfig={itemActionsListConfig}
+                showIcons={showIcons}
+                sx={{ py: '2px', pl: '8px', pr: '2px' }}
+                dimension={contentDimensions}
               />
-            </ErrorBoundary>
-          </CardContent>
-        </Card>
-      </ItemActionsProvider>
-    </SelectionProvider>
+            )}
+            <CardContent
+              component="figure"
+              sx={{
+                position: 'relative',
+                overflow: 'hidden',
+                flexGrow: 1,
+                margin: 0,
+                padding: 0,
+                // Override MUI default style for last-child
+                ':last-child': {
+                  padding: 0,
+                },
+              }}
+              ref={setContentElement}
+            >
+              <ErrorBoundary FallbackComponent={ErrorAlert} resetKeys={[definition.spec, queryResults]}>
+                <PanelContent
+                  definition={definition}
+                  panelPluginKind={definition.spec.plugin.kind}
+                  spec={definition.spec.plugin.spec}
+                  contentDimensions={contentDimensions}
+                  queryResults={queryResults}
+                />
+              </ErrorBoundary>
+            </CardContent>
+          </Card>
+        </ItemActionsProvider>
+      </SelectionProvider>
+    </PanelHoverLockContext.Provider>
   );
 });

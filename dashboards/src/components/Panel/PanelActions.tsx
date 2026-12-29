@@ -40,6 +40,7 @@ import {
 import { LinksDisplay } from '../LinksDisplay';
 import { HeaderIconButton } from './HeaderIconButton';
 import type { PanelOptions } from './Panel';
+import { usePanelHoverLock } from './panel-hover-lock';
 import { PanelDescriptionTooltip } from './PanelDescriptionTooltip';
 
 const noticeTypeToIcon: Record<Notice['type'], ReactNode> = {
@@ -375,6 +376,7 @@ export const OverflowMenu: React.FC<
   }>
 > = ({ children, title, icon, direction = 'row', placement = 'bottom', offsetX = -2, offsetY = -25 }) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  usePanelHoverLock(anchorEl !== null);
 
   // do not show overflow menu if there is no content (for example, edit actions are hidden)
   const hasContent = isValidElement(children) || (Array.isArray(children) && children.some(isValidElement));

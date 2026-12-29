@@ -21,12 +21,13 @@ import {
   VariableContext,
 } from '@perses-dev/plugin-system';
 import type { Link, VariableDefinition } from '@perses-dev/spec';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 
 import { AnnotationProvider, DashboardProvider, VariableProvider } from '../../context';
 import { getTestDashboard, renderWithContext } from '../../test';
+import { PanelHoverLockContext } from '../Panel/panel-hover-lock';
 import { LinksDisplay } from './LinksDisplay';
 
 const testTheme = createTheme({
@@ -55,6 +56,10 @@ const multiLinks: Link[] = [
   { name: 'Link B', url: '/explore?q=pod', targetBlank: true },
   { name: 'Link C', url: '/explore?q=service', targetBlank: true },
 ];
+
+const lockPanelHover = vi.fn();
+const unlockPanelHover = vi.fn();
+const panelHoverLock = { lock: lockPanelHover, unlock: unlockPanelHover };
 
 function renderLinks(
   ui: ReactElement,
@@ -92,6 +97,26 @@ describe('LinksDisplay', () => {
     const buttons = container.querySelectorAll('button[id^="panel-links-button-"]');
     expect(buttons.length).toBe(2);
     expect(buttons[0]?.id).not.toBe(buttons[1]?.id);
+  });
+
+  it('keeps the panel hover locked while the menu is open', async () => {
+    lockPanelHover.mockClear();
+    unlockPanelHover.mockClear();
+    renderLinks(
+      <PanelHoverLockContext.Provider value={panelHoverLock}>
+        <LinksDisplay links={multiLinks} variant="panel" />
+      </PanelHoverLockContext.Provider>,
+    );
+
+    userEvent.click(screen.getByRole('button', { name: 'Panel-links' }));
+    await screen.findByRole('menuitem', { name: 'Link A' });
+    expect(lockPanelHover).toHaveBeenCalledTimes(1);
+
+    userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('menuitem', { name: 'Link A' })).not.toBeInTheDocument();
+    });
+    expect(unlockPanelHover).toHaveBeenCalledTimes(1);
   });
 
   describe('empty URLs', () => {

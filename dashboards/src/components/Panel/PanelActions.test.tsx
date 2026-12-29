@@ -20,7 +20,7 @@ import {
 } from '@perses-dev/plugin-system';
 import type { LogQueryResult } from '@perses-dev/plugin-system';
 import type { Link, PanelDefinition, QueryDefinition } from '@perses-dev/spec';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
@@ -29,6 +29,7 @@ import { VariableProvider } from '../../context';
 import { renderWithContext } from '../../test';
 import { LinksDisplay } from '../LinksDisplay';
 import { Panel } from './Panel';
+import { PanelHoverLockContext } from './panel-hover-lock';
 import { OverflowMenu, PanelActions } from './PanelActions';
 
 const testTheme = createTheme({
@@ -39,6 +40,10 @@ const testLinks: Link[] = [
   { url: 'https://example.com/a', name: 'Link A' },
   { url: 'https://example.com/b', name: 'Link B' },
 ];
+
+const lockPanelHover = vi.fn();
+const unlockPanelHover = vi.fn();
+const panelHoverLock = { lock: lockPanelHover, unlock: unlockPanelHover };
 
 describe('OverflowMenu', () => {
   // Regression test for https://github.com/perses/perses/issues/3654
@@ -71,6 +76,28 @@ describe('OverflowMenu', () => {
 
     expect(await screen.findByRole('menuitem', { name: 'Link A' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Link B' })).toBeInTheDocument();
+  });
+
+  it('locks the panel hover while the overflow menu is open', async () => {
+    lockPanelHover.mockClear();
+    unlockPanelHover.mockClear();
+    renderActions(
+      <PanelHoverLockContext.Provider value={panelHoverLock}>
+        <OverflowMenu title="My Panel">
+          <button>Overflow action</button>
+        </OverflowMenu>
+      </PanelHoverLockContext.Provider>,
+    );
+
+    userEvent.click(screen.getByRole('button', { name: 'show panel actions for My Panel' }));
+    expect(await screen.findByRole('button', { name: 'Overflow action' })).toBeInTheDocument();
+    expect(lockPanelHover).toHaveBeenCalledTimes(1);
+
+    userEvent.click(screen.getByRole('button', { name: 'Overflow action' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Overflow action' })).not.toBeInTheDocument();
+    });
+    expect(unlockPanelHover).toHaveBeenCalledTimes(1);
   });
 });
 
