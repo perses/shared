@@ -24,9 +24,7 @@ import {
 import type { AbsoluteTimeRange, DurationString, RelativeTimeRange } from '@perses-dev/spec';
 import { parseDurationString } from '@perses-dev/spec';
 import { milliseconds } from 'date-fns';
-import ZoomOut from 'mdi-material-ui/MinusCircleOutline';
-import ZoomIn from 'mdi-material-ui/PlusCircleOutline';
-import RefreshIcon from 'mdi-material-ui/Refresh';
+import { MinusCircleOutline as ZoomOut, PlusCircleOutline as ZoomIn, Refresh as RefreshIcon } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useCallback } from 'react';
 

@@ -29,7 +29,7 @@ import {
   styled,
 } from '@mui/material';
 import type { MUIStyledCommonProps } from '@mui/system';
-import CloseIcon from 'mdi-material-ui/Close';
+import { Close as CloseIcon } from 'mdi-material-ui';
 import type { MouseEvent, ReactElement } from 'react';
 
 import { combineSx } from '../utils';

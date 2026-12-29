@@ -20,8 +20,7 @@ import {
   useListPluginMetadata,
   usePluginRegistry,
 } from '@perses-dev/plugin-system';
-import ChevronLeft from 'mdi-material-ui/ChevronLeft';
-import ChevronRight from 'mdi-material-ui/ChevronRight';
+import { ChevronLeft, ChevronRight } from 'mdi-material-ui';
 import type { ReactElement, ReactNode } from 'react';
 import { useMemo } from 'react';
 

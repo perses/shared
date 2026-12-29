@@ -13,8 +13,7 @@
 
 import { Button } from '@mui/material';
 import { Dialog, InfoTooltip } from '@perses-dev/components';
-import TabsIcon from 'mdi-material-ui/Tab';
-import TabRemoveIcon from 'mdi-material-ui/TabRemove';
+import { Tab as TabsIcon, TabRemove as TabRemoveIcon } from 'mdi-material-ui';
 import type { ReactElement } from 'react';
 import { useState } from 'react';
 

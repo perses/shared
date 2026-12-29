@@ -16,8 +16,7 @@ import { AppBar, Box, IconButton, useMediaQuery, useScrollTrigger, useTheme } fr
 import { useTimeZone } from '@perses-dev/components';
 import type { TimeZoneOption } from '@perses-dev/components';
 import { useTimeZoneParams } from '@perses-dev/plugin-system';
-import PinOffOutline from 'mdi-material-ui/PinOffOutline';
-import PinOutline from 'mdi-material-ui/PinOutline';
+import { PinOffOutline, PinOutline } from 'mdi-material-ui';
 import type { MouseEventHandler, ReactElement } from 'react';
 import { useMemo, useState, useCallback, memo } from 'react';
 

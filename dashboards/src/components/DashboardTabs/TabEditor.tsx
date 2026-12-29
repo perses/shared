@@ -13,11 +13,13 @@
 
 import { Button, IconButton, Stack, TextField } from '@mui/material';
 import { Dialog, InfoTooltip } from '@perses-dev/components';
-import ArrowLeftIcon from 'mdi-material-ui/ArrowLeft';
-import ArrowRightIcon from 'mdi-material-ui/ArrowRight';
-import DeleteIcon from 'mdi-material-ui/DeleteOutline';
-import PencilIcon from 'mdi-material-ui/PencilOutline';
-import AddIcon from 'mdi-material-ui/Plus';
+import {
+  ArrowLeft as ArrowLeftIcon,
+  ArrowRight as ArrowRightIcon,
+  DeleteOutline as DeleteIcon,
+  PencilOutline as PencilIcon,
+  Plus as AddIcon,
+} from 'mdi-material-ui';
 import type { FormEvent, ReactElement } from 'react';
 import { useState } from 'react';
 
