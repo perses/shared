@@ -12,6 +12,7 @@
 // limitations under the License.
 
 import {
+  Autocomplete,
   Button,
   Stack,
   Box,
@@ -405,6 +406,12 @@ function LinkTableRow({
   );
 }
 
+// Splits on commas so that a pasted list still gives one tag each
+function parseTags(value: string[]): string[] {
+  const tags = value.flatMap((entry) => entry.split(',')).map((tag) => tag.trim().toLowerCase());
+  return Array.from(new Set(tags)).filter((tag) => tag.length > 0);
+}
+
 function TagLinkFields({
   link,
   onUpdate,
@@ -412,7 +419,6 @@ function TagLinkFields({
   link: DashboardLink;
   onUpdate: (link: DashboardLink) => void;
 }): ReactElement {
-  const [tagsText, setTagsText] = useState((link.tags ?? []).join(', '));
   const nameMissing = (link.name?.trim() ?? '') === '';
   const tags = link.tags ?? [];
   const tagsMissing = tags.length === 0;
@@ -429,28 +435,26 @@ function TagLinkFields({
         helperText={nameMissing ? 'Name is required' : undefined}
         onChange={(event) => onUpdate({ ...link, name: event.target.value })}
       />
-      <TextField
-        label="Tags"
-        required
-        fullWidth
-        value={tagsText}
-        error={tagsMissing || tagConstraint !== undefined}
-        helperText={
-          tagsMissing
-            ? 'At least one tag is required'
-            : (tagConstraint ?? 'Comma-separated. A dashboard must have every tag.')
-        }
-        onChange={(event) => {
-          const text = event.target.value;
-          setTagsText(text);
-          onUpdate({
-            ...link,
-            tags: text
-              .split(',')
-              .map((tag) => tag.trim())
-              .filter((tag) => tag.length > 0),
-          });
-        }}
+      <Autocomplete
+        multiple
+        freeSolo
+        // Keeps a tag that was typed without pressing Enter
+        autoSelect
+        options={[]}
+        value={tags}
+        onChange={(_, value) => onUpdate({ ...link, tags: parseTags(value) })}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label="Tags"
+            required
+            placeholder="Type a tag and press Enter"
+            error={tagsMissing || tagConstraint !== undefined}
+            helperText={
+              tagsMissing ? 'At least one tag is required' : (tagConstraint ?? 'A dashboard must have every tag.')
+            }
+          />
+        )}
       />
       <TextField
         label="Tooltip"
