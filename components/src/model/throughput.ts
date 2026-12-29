@@ -104,25 +104,30 @@ export const THROUGHPUT_UNIT_CONFIG: Readonly<Record<ThroughputUnit, UnitConfig>
   },
 };
 
+// Unscaled values read "bits/sec" or "bytes/sec", scaled ones "Kib/s", "KiB/s", ... NaN and infinite values are never scaled.
+function dataRateDenominator(value: number, threshold: number): string {
+  return Math.abs(value) < threshold || !Number.isFinite(value) ? 'sec' : 's';
+}
+
 export function formatThroughput(value: number, { unit, shortValues, decimalPlaces }: ThroughputFormatOptions): string {
   // special case for data throughput
   if (unit === 'bits/sec') {
-    const denominator = Math.abs(value) < 1024 ? 'sec' : 's';
+    const denominator = dataRateDenominator(value, 1024);
     return formatBits(value, { unit: 'bits', shortValues, decimalPlaces }) + '/' + denominator;
   }
 
   if (unit === 'decbits/sec') {
-    const denominator = Math.abs(value) < 1000 ? 'sec' : 's';
+    const denominator = dataRateDenominator(value, 1000);
     return formatBits(value, { unit: 'decbits', shortValues, decimalPlaces }) + '/' + denominator;
   }
 
   if (unit === 'decbytes/sec') {
-    const denominator = Math.abs(value) < 1000 ? 'sec' : 's';
+    const denominator = dataRateDenominator(value, 1000);
     return formatBytes(value, { unit: 'decbytes', shortValues, decimalPlaces }) + '/' + denominator;
   }
 
   if (unit === 'bytes/sec') {
-    const denominator = Math.abs(value) < 1024 ? 'sec' : 's';
+    const denominator = dataRateDenominator(value, 1024);
     return formatBytes(value, { unit: 'bytes', shortValues, decimalPlaces }) + '/' + denominator;
   }
 

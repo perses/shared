@@ -131,6 +131,11 @@ const LARGEST_TO_SMALLEST_TIME_UNITS: TimeUnits[] = [
  * Negative values are compared by magnitude, so -90 seconds is shown as -1.5 minutes.
  */
 function getValueAndKindForNaturalNumbers(value: number, unit: TimeUnits): { value: number; unit: TimeUnits } {
+  // NaN and infinite values have no magnitude to pick a unit from, so they keep the configured unit.
+  if (!Number.isFinite(value)) {
+    return { value, unit };
+  }
+
   const valueInSeconds = value * TIME_UNITS_IN_SECONDS[unit];
 
   // Initialize for TS

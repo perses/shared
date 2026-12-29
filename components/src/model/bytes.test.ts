@@ -351,6 +351,17 @@ const BYTES_TESTS: UnitTestCase[] = [
     format: { unit: 'bytes' },
     expected: '-1 KiB',
   },
+  // NaN and infinite values are not scaled
+  {
+    value: NaN,
+    format: { unit: 'bytes' },
+    expected: 'NaN bytes',
+  },
+  {
+    value: Infinity,
+    format: { unit: 'decbytes' },
+    expected: '∞ bytes',
+  },
 ];
 
 describe('formatValue', () => {

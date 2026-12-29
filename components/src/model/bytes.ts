@@ -62,7 +62,8 @@ export function formatBytes(bytes: number, { unit = 'bytes', shortValues, decima
   const threshold = isDecimal ? 1000 : 1024;
 
   // If we're showing the entire value, we can use Intl.NumberFormat.
-  if (!shouldShortenValues(shortValues) || Math.abs(bytes) < threshold) {
+  // NaN and infinite values can't be scaled to KiB, MiB, ... so they are shown in bytes too.
+  if (!shouldShortenValues(shortValues) || Math.abs(bytes) < threshold || !Number.isFinite(bytes)) {
     const formatterOptions: Intl.NumberFormatOptions = {
       style: 'unit',
       unit: 'byte',

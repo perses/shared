@@ -83,6 +83,17 @@ const THROUGHPUT_TESTS: UnitTestCase[] = [
     format: { unit: 'bits/sec' },
     expected: '1 Kib/s',
   },
+  // NaN and infinite data rates are not scaled
+  {
+    value: NaN,
+    format: { unit: 'bits/sec' },
+    expected: 'NaN bits/sec',
+  },
+  {
+    value: Infinity,
+    format: { unit: 'bytes/sec' },
+    expected: '∞ bytes/sec',
+  },
 ];
 
 describe('formatValue', () => {
