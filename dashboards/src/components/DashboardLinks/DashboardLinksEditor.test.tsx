@@ -44,7 +44,7 @@ function rowByName(name: string): HTMLElement {
 }
 
 describe('DashboardLinksEditor', () => {
-  test('keeps the tag draft on the same link when the row moves', async () => {
+  test('keeps a typed tag on the same link when the row moves', async () => {
     render(<DashboardLinksEditor links={links} onChange={vi.fn()} onCancel={vi.fn()} />);
 
     const editButtons = screen.getAllByRole('button', { name: 'Edit link' });
@@ -55,9 +55,9 @@ describe('DashboardLinksEditor', () => {
     userEvent.click(firstEdit);
     userEvent.click(await screen.findByRole('combobox', { name: 'Kind' }));
     userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
-    userEvent.type(await screen.findByRole('textbox', { name: 'Tags' }), 'foo,');
+    userEvent.type(await screen.findByRole('combobox', { name: 'Tags' }), 'foo');
 
-    expect(await screen.findByRole('textbox', { name: 'Tags' })).toHaveValue('foo,');
+    expect(screen.getByRole('combobox', { name: 'Tags' })).toHaveValue('foo');
 
     const moveDown = screen.getAllByRole('button', { name: 'Move link down' })[0];
     if (moveDown === undefined) {
@@ -68,7 +68,7 @@ describe('DashboardLinksEditor', () => {
     expect(screen.getAllByRole('rowheader').map((cell) => cell.textContent)).toEqual(['Second', 'First']);
     expect(within(rowByName('First')).getByText('foo')).toBeInTheDocument();
     expect(within(rowByName('Second')).getByText('https://example.com/second')).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Tags' })).toHaveValue('foo,');
+    expect(screen.getByRole('button', { name: 'foo' })).toBeInTheDocument();
   });
 
   test('disables apply when a tag exceeds the spec limit and says why', () => {
@@ -102,12 +102,29 @@ describe('DashboardLinksEditor', () => {
     userEvent.click(await screen.findByRole('combobox', { name: 'Kind' }));
     userEvent.click(await screen.findByRole('option', { name: 'Dashboards by tag' }));
     await userEvent.type(screen.getByRole('textbox', { name: 'Display Name' }), 'Related');
-    await userEvent.type(screen.getByRole('textbox', { name: 'Tags' }), 'ops, traffic');
+    await userEvent.type(screen.getByRole('combobox', { name: 'Tags' }), 'Ops, traffic{enter}ops{enter}');
     userEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
     expect(onChange).toHaveBeenCalledWith([
       { name: 'Related', tags: ['ops', 'traffic'], tooltip: '', targetBlank: true },
     ]);
+  });
+
+  test('removes a tag from its chip', () => {
+    const onChange = vi.fn();
+    render(
+      <DashboardLinksEditor
+        links={[{ name: 'Menu', tags: ['ops', 'traffic'] }]}
+        onChange={onChange}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    userEvent.click(screen.getByRole('button', { name: 'Edit link' }));
+    userEvent.click(within(screen.getByRole('button', { name: 'ops' })).getByTestId('CancelIcon'));
+    userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(onChange).toHaveBeenCalledWith([{ name: 'Menu', tags: ['traffic'] }]);
   });
 
   test('disables apply when switching to tags with no tags', async () => {
