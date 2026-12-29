@@ -141,10 +141,13 @@ export function applyMergeIndexedColumnsTransform(
   column: string,
 ): Array<Record<string, unknown>> {
   const result: Array<Record<string, unknown>> = [];
+  const indexedColumnPrefix = `${column} #`;
 
   for (const entry of data) {
-    const indexedColumns = Object.keys(entry).filter((k) =>
-      new RegExp('^((' + column + ' #\\d+)|(' + column + '))$').test(k),
+    const indexedColumns = Object.keys(entry).filter(
+      (k) =>
+        k === column ||
+        (k.startsWith(indexedColumnPrefix) && /^\d+$/.test(k.slice(indexedColumnPrefix.length))),
     );
     const indexedColumnValues: Record<string, unknown> = {};
 

@@ -80,6 +80,41 @@ describe('Merge Indexed Columns Transform', () => {
     expect(output).toEqual(input);
   });
 
+  test('merges columns whose names contain regexp metacharacters', () => {
+    const input = [
+      { 'count(*) #1': 1, 'count(*) #2': 2, other: 'x' },
+      { 'count(*) #1': 3, other: 'y' },
+    ];
+
+    const mergeTransform: Transform = {
+      kind: 'MergeIndexedColumns',
+      spec: {
+        column: 'count(*)',
+      },
+    };
+
+    const output = transformData(input, [mergeTransform]);
+    expect(output).toEqual([
+      { other: 'x', ['count(*)']: 1 },
+      { other: 'x', ['count(*)']: 2 },
+      { other: 'y', ['count(*)']: 3 },
+    ]);
+  });
+
+  test('does not merge unrelated columns that the column name matches as a regexp', () => {
+    const input = [{ 'a.b #1': 1, 'axb #1': 2 }];
+
+    const mergeTransform: Transform = {
+      kind: 'MergeIndexedColumns',
+      spec: {
+        column: 'a.b',
+      },
+    };
+
+    const output = transformData(input, [mergeTransform]);
+    expect(output).toEqual([{ 'axb #1': 2, ['a.b']: 1 }]);
+  });
+
   test('output should have instance column merged', () => {
     const input = generateMockFlattenQueriesResult();
 
