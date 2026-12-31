@@ -12,6 +12,7 @@
 // limitations under the License.
 
 import type { Transform } from '../model';
+import { transformSampleKey } from '../model/transforms';
 
 /*
  * Join: Regroup rows with equal cell value in a column.
@@ -35,6 +36,7 @@ import type { Transform } from '../model';
 export function applyJoinTransform(
   data: Array<Record<string, unknown>>,
   columns: string[],
+  preserve: readonly string[] = [],
 ): Array<Record<string, unknown>> {
   // If column is undefined or empty, return data as is
   if (columns.length === 0) {
@@ -44,10 +46,7 @@ export function applyJoinTransform(
   const rowHashed: { [key: string]: Record<string, unknown> } = {};
 
   for (const row of data) {
-    const rowHash = Object.keys(row)
-      .filter((k) => columns.includes(k))
-      .map((k) => row[k])
-      .join('|');
+    const rowHash = joinRowHash(row, columns, preserve);
 
     const rowHashedValue = rowHashed[rowHash];
     if (rowHashedValue) {
@@ -57,6 +56,36 @@ export function applyJoinTransform(
     }
   }
   return Object.values(rowHashed);
+}
+
+/** True when key is the sample column or an indexed form such as "timestamp #1". */
+function matchesSampleKey(key: string, base: string): boolean {
+  return key === base || key.startsWith(base + ' #') || key.startsWith(base + '#');
+}
+
+function joinRowHash(row: Record<string, unknown>, columns: string[], preserve: readonly string[]): string {
+  const parts: unknown[] = [];
+  const used = new Set<string>();
+  const add = (key: string): void => {
+    if (used.has(key) || !Object.hasOwn(row, key)) {
+      return;
+    }
+    used.add(key);
+    parts.push(row[key]);
+  };
+  for (const key of Object.keys(row)) {
+    if (columns.includes(key)) {
+      add(key);
+    }
+  }
+  for (const base of preserve) {
+    for (const key of Object.keys(row)) {
+      if (matchesSampleKey(key, base)) {
+        add(key);
+      }
+    }
+  }
+  return parts.join('|');
 }
 
 /*
@@ -182,7 +211,10 @@ export function applyMergeIndexedColumnsTransform(
  * | 1630000000 | 1        | 5        | /         | test:44  | prd |
  * | 1630000000 | 2        | 6        | /boot/efi | test:44  | prd |
  */
-export function applyMergeSeriesTransform(data: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
+export function applyMergeSeriesTransform(
+  data: Array<Record<string, unknown>>,
+  preserve: readonly string[] = [],
+): Array<Record<string, unknown>> {
   let result: Array<Record<string, unknown>> = [...data];
 
   const labelColumns = Array.from(
@@ -198,7 +230,7 @@ export function applyMergeSeriesTransform(data: Array<Record<string, unknown>>):
     result = applyMergeIndexedColumnsTransform(result, label);
   }
 
-  result = applyJoinTransform(result, labelColumns);
+  result = applyJoinTransform(result, labelColumns, preserve);
 
   return result;
 }
@@ -295,6 +327,20 @@ export function applyPivotByLabelTransform(
   });
 }
 
+/** Sample columns declared by enabled transforms that still have to run. */
+function sampleKeysAfter(transforms: Transform[], index: number): string[] {
+  const keys: string[] = [];
+  for (const [later, transform] of transforms.entries()) {
+    if (later <= index) continue;
+    for (const key of transformSampleKey(transform)) {
+      if (!keys.includes(key)) {
+        keys.push(key);
+      }
+    }
+  }
+  return keys;
+}
+
 /*
  * Transforms query data with the given transforms
  */
@@ -302,6 +348,7 @@ export function transformData(
   data: Array<Record<string, unknown>>,
   transforms: Transform[],
 ): Array<Record<string, unknown>> {
+  const steps = transforms ?? [];
   let result: Array<Record<string, unknown>> = data;
   // Only skip final alpha sort when the last *enabled* transform is PivotByLabel
   // (pivot already orders: row column first, then labels). Intermediate pivots must
@@ -309,14 +356,15 @@ export function transformData(
   let lastEnabledKind: Transform['kind'] | undefined;
 
   // Apply transforms by their orders
-  for (const transform of transforms ?? []) {
+  for (const [index, transform] of steps.entries()) {
     if (transform.spec.disabled) continue;
     lastEnabledKind = transform.kind;
+    const preserve = sampleKeysAfter(steps, index);
 
     switch (transform.kind) {
       case 'JoinByColumnValue': {
         if (transform.spec.columns && transform.spec.columns.length > 0) {
-          result = applyJoinTransform(result, transform.spec.columns);
+          result = applyJoinTransform(result, transform.spec.columns, preserve);
         }
         break;
       }
@@ -333,7 +381,7 @@ export function transformData(
         break;
       }
       case 'MergeSeries': {
-        result = applyMergeSeriesTransform(result);
+        result = applyMergeSeriesTransform(result, preserve);
         break;
       }
       case 'PivotByLabel': {

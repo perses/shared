@@ -95,3 +95,18 @@ const TRANSFORMS_REQUIRING_EACH_SAMPLE: ReadonlySet<Transform['kind']> = new Set
 export function transformRequiresEachSample(kind: Transform['kind']): boolean {
   return TRANSFORMS_REQUIRING_EACH_SAMPLE.has(kind);
 }
+
+/**
+ * Columns that identify one sample.
+ * Grouping transforms keep these columns in their key when a later enabled transform declares them.
+ * PivotByLabel uses rowField (default timestamp) and rowColumnName when it differs.
+ * Indexed names such as "timestamp #1" match the base name.
+ */
+export function transformSampleKey(transform: Transform): readonly string[] {
+  if (transform.spec.disabled || transform.kind !== 'PivotByLabel') {
+    return [];
+  }
+  const rowField = transform.spec.rowField?.trim() || 'timestamp';
+  const rowColumnName = transform.spec.rowColumnName?.trim() || rowField;
+  return rowColumnName === rowField ? [rowField] : [rowField, rowColumnName];
+}

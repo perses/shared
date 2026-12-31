@@ -347,6 +347,82 @@ describe('Join By Column Transform', () => {
     expect(output).toEqual(result);
   });
 
+  it('keeps one row per timestamp when PivotByLabel follows a join', () => {
+    const input: Array<Record<string, unknown>> = [
+      { timestamp: 100, farm: 'A', value: 1 },
+      { timestamp: 100, farm: 'B', value: 2 },
+      { timestamp: 200, farm: 'A', value: 3 },
+      { timestamp: 200, farm: 'B', value: 4 },
+    ];
+
+    const output = transformData(input, [
+      { kind: 'JoinByColumnValue', spec: { columns: ['farm'] } },
+      { kind: 'PivotByLabel', spec: { columnLabel: 'farm', rowColumnName: 'Time' } },
+    ]);
+
+    expect(output).toEqual([
+      { Time: 200, A: 3, B: 4 },
+      { Time: 100, A: 1, B: 2 },
+    ]);
+  });
+
+  it('joins across timestamps when no later transform needs each sample', () => {
+    const input: Array<Record<string, unknown>> = [
+      { timestamp: 100, farm: 'A', value: 1 },
+      { timestamp: 200, farm: 'A', value: 3 },
+    ];
+
+    const output = transformData(input, [{ kind: 'JoinByColumnValue', spec: { columns: ['farm'] } }]);
+
+    expect(output).toEqual([{ farm: 'A', timestamp: 200, value: 3 }]);
+  });
+
+  it('ignores a disabled PivotByLabel when joining', () => {
+    const input: Array<Record<string, unknown>> = [
+      { timestamp: 100, farm: 'A', value: 1 },
+      { timestamp: 200, farm: 'A', value: 3 },
+    ];
+
+    const output = transformData(input, [
+      { kind: 'JoinByColumnValue', spec: { columns: ['farm'] } },
+      { kind: 'PivotByLabel', spec: { columnLabel: 'farm', disabled: true } },
+    ]);
+
+    expect(output).toEqual([{ farm: 'A', timestamp: 200, value: 3 }]);
+  });
+
+  it('keeps indexed timestamps apart when PivotByLabel follows', () => {
+    const input: Array<Record<string, unknown>> = [
+      { 'timestamp #1': 100, farm: 'A', value: 1 },
+      { 'timestamp #1': 200, farm: 'A', value: 3 },
+    ];
+
+    const output = transformData(input, [
+      { kind: 'JoinByColumnValue', spec: { columns: ['farm'] } },
+      { kind: 'PivotByLabel', spec: { columnLabel: 'farm' } },
+    ]);
+
+    expect(output).toEqual([
+      { timestamp: 200, A: 3 },
+      { timestamp: 100, A: 1 },
+    ]);
+  });
+
+  it('lets a join after PivotByLabel collapse rows', () => {
+    const input: Array<Record<string, unknown>> = [
+      { timestamp: 100, farm: 'A', value: 1 },
+      { timestamp: 200, farm: 'A', value: 1 },
+    ];
+
+    const output = transformData(input, [
+      { kind: 'PivotByLabel', spec: { columnLabel: 'farm' } },
+      { kind: 'JoinByColumnValue', spec: { columns: ['A'] } },
+    ]);
+
+    // Pivot emits newest first, and join keeps the last row.
+    expect(output).toEqual([{ A: 1, timestamp: 100 }]);
+  });
+
   it('applies PivotByLabel to build a time × label matrix', () => {
     const input: Array<Record<string, unknown>> = [
       { timestamp: 100, farm_short: 'FARM_B', value: 0 },
