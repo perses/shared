@@ -13,6 +13,7 @@
 
 export * from './AlignSelector';
 export * from './ColorPicker';
+export * from './ColorOverridesEditor';
 export * from './ContentWithLegend';
 export * from './controls';
 export * from './Dialog';

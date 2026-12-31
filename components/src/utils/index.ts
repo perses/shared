@@ -14,6 +14,7 @@
 export * from './axis';
 export * from './browser-storage';
 export * from './chart-actions';
+export * from './color-overrides';
 export * from './combine-sx';
 export * from './data-field-interpolation';
 export * from './format';
