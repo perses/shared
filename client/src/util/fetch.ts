@@ -12,6 +12,32 @@
 // limitations under the License.
 
 /**
+ * Extracts a human-readable error message from a JSON error response body, if one is present.
+ * Handles plain string errors (`{ error: '...' }`), object-shaped errors with a message
+ * (`{ error: { code: '...', message: '...' } }`), and top-level messages (`{ message: '...' }`).
+ * Returns `undefined` when no usable message is found.
+ */
+function getErrorMessage(json: unknown): string | undefined {
+  if (typeof json !== 'object' || json === null) {
+    return undefined;
+  }
+  const { error, message } = json as { error?: unknown; message?: unknown };
+  if (typeof error === 'string' && error.length > 0) {
+    return error;
+  }
+  if (typeof error === 'object' && error !== null) {
+    const errorMessage = (error as { message?: unknown }).message;
+    if (typeof errorMessage === 'string' && errorMessage.length > 0) {
+      return errorMessage;
+    }
+  }
+  if (typeof message === 'string' && message.length > 0) {
+    return message;
+  }
+  return undefined;
+}
+
+/**
  * Calls `globalThis.fetch` and determines which type of error to show for non-200 responses.
  */
 export async function fetch(...args: Parameters<typeof globalThis.fetch>): Promise<Response> {
@@ -19,12 +45,10 @@ export async function fetch(...args: Parameters<typeof globalThis.fetch>): Promi
   if (response.ok === false) {
     const contentType = response.headers.get('content-type');
     if (contentType?.includes('application/json')) {
-      const json = await response.clone().json();
-      if (json.error) {
-        throw new UserFriendlyError(json.error, response.status);
-      }
-      if (json.message) {
-        throw new UserFriendlyError(json.message, response.status);
+      const json: unknown = await response.clone().json();
+      const errorMessage = getErrorMessage(json);
+      if (errorMessage !== undefined) {
+        throw new UserFriendlyError(errorMessage, response.status);
       }
     }
 
